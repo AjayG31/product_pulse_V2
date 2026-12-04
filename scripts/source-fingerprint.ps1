@@ -60,7 +60,8 @@ function Get-FingerprintFiles {
     param([Parameter(Mandatory = $true)][string]$Directory)
 
     foreach ($entry in Get-ChildItem -LiteralPath $Directory -Force) {
-        if ($entry.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+        # OneDrive cloud files can have ReparsePoint even though they are ordinary source files.
+        if ($entry.LinkType -in @("Junction", "SymbolicLink")) {
             continue
         }
 
@@ -90,6 +91,10 @@ foreach ($relative in $rootFiles) {
 foreach ($root in $includeRoots) {
     $path = Join-Path $repoRoot ($root.Replace("/", "\"))
     if (Test-Path -LiteralPath $path -PathType Container) {
+        $directory = Get-Item -LiteralPath $path -Force
+        if ($directory.LinkType -in @("Junction", "SymbolicLink")) {
+            continue
+        }
         foreach ($file in Get-FingerprintFiles -Directory $path) {
             $relative = $file.FullName.Substring($repoRoot.Length + 1).Replace("\", "/")
             $relativePaths.Add($relative)

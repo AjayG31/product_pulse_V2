@@ -1,10 +1,10 @@
 # ProductPulse UI/UX Specification
 
-**Version:** 0.4.3  
+**Version:** 0.4.4\
 **Status:** Approved — Design Baseline  
-**Approval date:** 22 November 2026; scoped taxonomy-version display clarification approved 24 November 2026  
+**Approval date:** 22 November 2026; scoped taxonomy-version display clarification approved 24 November 2026; scoped taxonomy contract amendment approved 4 December 2026\
 **Requirements source:** PRD v1.7  
-**Related specifications:** Architecture v1.6 (Approved); AI_SPEC v1.2 (Approved — Design Baseline); Tech Stack v1.2.1; Detection Specification v1.1 (Draft clarification; v1.0 remains the Approved Design Baseline); Alert Specification v0.3 (Draft); API_SPEC.yaml v1.5.4 (Approved — Design Baseline, conditional); Data Model v1.5.5 (Approved — Design Baseline, conditional); Security v1.1; Decision Register v2.3.
+**Related specifications:** Architecture v1.6 (Approved); AI_SPEC v1.3 (Approved — Design Baseline with scoped amendment); Tech Stack v1.2.1; Detection Specification v1.1 (Draft clarification with scoped approvals; v1.0 remains the Approved Design Baseline); Alert Specification v0.3 (Draft); API_SPEC.yaml v1.5.5 (Approved — Design Baseline, conditional); Data Model v1.5.6 (Approved — Design Baseline, conditional); Security v1.1; Decision Register v2.4.
 
 ## 1. Purpose and approval boundary
 
@@ -14,12 +14,15 @@ The API is the authorization and validation boundary. UI visibility and client v
 
 The original conditional design baseline was approved on 21 November 2026; this revision records the Product Owner-approved PP-003 authentication, PP-004 ingestion, and PP-007 operational decisions dated 22 November 2026, 23 November M3 retry and ingestion-recovery display contracts, and 24 November taxonomy-version applicability display contract. It does not approve the draft Detection or Alert specifications or authorize the M3 implementation milestone or application code. The API and Data Model conditional design baselines are reflected here; exact readiness degradation/provider-health assessment parameters remain pending for the operations specification. This approval does not activate detection, notification routes, or other functionality whose prerequisites remain unresolved. Implementation remains subject to the pending decisions documented in this specification and its related contracts.
 
+The 4 December 2026 amendment records the Product Owner's scoped approval of the initial apparel taxonomy policy, confirmed Other display, and read-only display of approval evidence for an immutable taxonomy version. The proposed M5 scope is backend PP-038 and PP-039. Taxonomy screen delivery belongs to PP-040 and requires separate implementation authorization.
+
 ### 1.1 Governing display rules
 
 - Display only values and states returned by the API. Do not compute KPI definitions, alert thresholds, detection severity, coverage sufficiency, recipient routing, or delivery success in the browser.
 - Keep record counts, return-record counts, and returned-unit counts distinct. Never label feedback counts as a product failure or return rate.
 - Do not show an undefined metric as zero. A null value with PENDING_DEFINITION is displayed as “Definition pending.”
 - Exclude pending, failed, needs-review, uncertain, invalid, or otherwise non-definitive classifications from confirmed defect counts. Show processing or coverage incompleteness separately.
+- Display the API's confirmed complaint totals. An eligible feedback record with a definitive `other_product_defect` label contributes once, including when the record also contains a specific issue. Use the returned Other category wherever the API supports that breakdown. An Other label has no specific issue code or logical defect ID and provides no cluster evidence, incident, or notification. A separately evidenced specific label may appear in its own cluster or associated incident when returned by the API.
 - Show LINKAGE_PENDING product analytics in a separately labelled context. Such records do not establish supplier/batch incidents or automatic notifications.
 - Show UTC event times and the exact API-provided event window. Do not substitute the user's local timezone for event-window calculations.
 - Keep automatic detection and automatic notification activation visibly pending until DAI-06 coverage policy/calibration, PB-01 threshold calibration, and the applicable evaluation/provider/routing gates are resolved. The approved taxonomy-version policy requires one explicit version per aggregate context; it does not activate detection.
@@ -154,7 +157,7 @@ Show last successful import, classification, and detection recomputation; queued
 - Filters for source type, product, supplier, batch, event-time range, category/defect, and classification state as supported by the API.
 - Detail view shows the original record and source lineage, model and contract metadata allowed by the API, structured labels, evidence excerpt, and associated incident(s).
 - Distinguish COMPLETED defect, COMPLETED no-defect, NEEDS_REVIEW, queued/in-progress, and failed states. A non-definitive state is not a no-defect label.
-- Display only taxonomy values returned by the API. Candidate category and issue-code examples in AI_SPEC are not an approved seed and must not be hard-coded as active filter values.
+- Display only taxonomy values returned by the API. Active filter values come from the applicable server-returned taxonomy. For a definitive `other_product_defect` label, show its category and source evidence and leave the specific issue code and logical defect ID absent. Keep that label distinct from NEEDS_REVIEW. Show incident links only where the API returns them for eligible specific evidence.
 - Source records are read-only for both application roles. No edit or re-ingest action appears.
 
 **API mapping:** GET /feedback; GET /feedback/{feedback_id}. Use dashboard or product trend endpoints only for aggregate context, not to reconstruct classifications in the browser.
@@ -259,7 +262,7 @@ Use the opaque preview token and content hash returned by the server; do not inv
 **Purpose:** Present the Admin-only, versioned configuration and user operations exposed by the API.
 
 **Sections**
-- **Taxonomy:** list versions, inspect categories/issues, create immutable drafts, activate only a reviewed and approved taxonomy version. Do not hard-code candidate AI_SPEC codes as active values.
+- **Taxonomy:** list versions, inspect saved immutable content, and create immutable drafts. Show the saved version's server-returned `content_sha256` and matching `owner_approval` evidence on detail. Display the approval reference and timestamp when the API returns a matching trusted record. A null `owner_approval` means the saved content has no matching approval. Inspection is read-only, and only the server-controlled Product Owner record attests review. Provide no approval-authoring control. The later PP-040 screen may offer Admin activation only for a draft with matching approval evidence, subject to server validation. The same transaction retires the previous active version during a switch. Provide no standalone retirement control. Show active values only from the server's approved active version.
 - **Detection rules:** list versions, create drafts with an explicit taxonomy_version_id, show calibration/activation state, and permit activation only after PB-01 and DAI-06 parameters and the applicable evaluation gates are resolved and the backend accepts activation. The taxonomy-version applicability rule is approved but does not activate detection. Until remaining gates pass, display “Pending calibration” and keep active detection unavailable.
 - **Recipient directory and groups:** list/manage approved sandbox/capture recipients, groups, and membership history. No arbitrary address entry, supplier group, or real-send setup. The final directory and routing rules remain pending.
 - **Notification routing:** list/create immutable inactive route definitions and show the fixed 86,400-second same-severity cooldown. Do not provide a cooldown override. Keep route activation disabled until routing precedence, fallback, provider, and related pending decisions are approved.
@@ -429,7 +432,7 @@ These are conceptual UI responsibilities, not a component-library selection.
 3. Admin activation is attempted only after dependent approval gates are resolved.
 
 **Acceptance criteria**
-- UI-AC20: Taxonomy candidates are not shown as active unless returned by an active approved version.
+- UI-AC20: Show active taxonomy values only from the server's approved active version. Admin version detail shows the immutable content and digest, with the approval reference and timestamp only for a server-attested match. Inspection cannot record approval, and a draft without matching approval cannot be activated. A later authorized activation flow offers no standalone retirement control.
 - UI-AC21: Detection and route activation remain blocked/pending until their explicit calibration and provider/routing dependencies are approved.
 - UI-AC22: User management supports Admin/Business User create, deactivate, and Admin-assisted temporary-password reset; no self-registration or Viewer option appears. Temporary passwords are handed directly to the verified user outside ProductPulse.
 - UI-AC23: Configuration and operational pages omit secrets, raw provider payloads, and filesystem paths.
@@ -450,7 +453,7 @@ The following items remain unresolved and constrain this UI:
 7. **Readiness contract:** ARC-08 approves the role-visible coarse readiness endpoint and its informational-only semantics. Exact degradation thresholds and provider-health assessment parameters remain pending for the operations specification; the API must return UNKNOWN until readiness can be established. INACTIVE detection is not zero defects. The endpoint does not expose Admin configuration or authorize actions, and this approval does not activate detection or notifications.
 8. **CSV mapping contract:** PRD §5.3 explicitly requires mapping. DAI-08 approves Admin mapping to required and optional targets, uniqueness, optional-source IGNORE, confirmation blocking for missing required targets, and immutable preview/hash binding. These semantics are captured in the approved conditional API and Data Model design baselines; dependent behavior remains subject to documented implementation prerequisites.
 9. **Filter consistency:** The warning list uses the API-supported subset allowed by PRD §6.2. The UI visibly marks category_code and source_type as unapplied to incident rows and carries only compatible filters into drill-downs.
-10. **Contract approval:** API_SPEC v1.5.4 and Data Model v1.5.5 are approved as conditional design baselines; API v1.5.3 and Data Model v1.5.4 were their previous approved versions. Remaining implementation and unrelated decision gates still apply.
+10. **Contract approval:** API_SPEC v1.5.5 and Data Model v1.5.6 record the scoped 4 December 2026 taxonomy amendment to the conditional design baselines. Remaining implementation and unrelated decision gates still apply.
 11. **Frontend choices:** Exact chart conventions and design tokens remain open; approved authentication/recovery behavior is defined in SECURITY.md and API_SPEC.yaml.
 12. **Upload contract:** The 20,000,000-byte file-part limit, 50,000 logical-row cap, encoding, timestamp, field-length, parser-version, and report behavior are approved and shown consistently with API_SPEC.yaml. Synthetic uploads, previews, row reasons, and rejection reports remain available through the capstone period without automatic per-artifact expiry; removal occurs through documented reset/reseed after backup and reference/audit checks under OPS-03.
 13. **Performance:** Dashboard p95 and post-classification display targets are targets to validate, not guarantees. The 30-second poll is not a processing SLA.

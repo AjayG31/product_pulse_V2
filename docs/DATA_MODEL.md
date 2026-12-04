@@ -1,12 +1,12 @@
  ProductPulse SQLite Data Model
 
-**Version:** 1.5.5  
-**Status:** Approved — Design Baseline  
+**Version:** 1.5.6<br>
+**Status:** Approved — Design Baseline with the 4 December scoped taxonomy amendment<br>
 **Requirements source:** [PRD](PRD.md) v1.7
 **Architecture:** [Architecture](ARCHITECTURE.md) v1.6, Approved  
-**Decision basis:** [Decision Register](DECISION_REGISTER.md) v2.3; [Tech Stack](TECH_STACK.md) v1.2.1; [Detection Spec](DETECTION_SPEC.md) v1.1 draft clarification; [Alert Spec](ALERT_SPEC.md) v0.3 draft  
-**Date:** 24 November 2026  
-**Approval date:** 22 November 2026; M3 and classification-attempt contract clarifications: 23 November 2026; taxonomy-version applicability clarification: 24 November 2026
+**Decision basis:** [Decision Register](DECISION_REGISTER.md) v2.4, [Tech Stack](TECH_STACK.md) v1.2.1, [Detection Spec](DETECTION_SPEC.md) v1.1 draft clarification, and [Alert Spec](ALERT_SPEC.md) v0.3 draft<br>
+**Date:** 4 December 2026<br>
+**Approval history:** 22 November baseline, 23 November M3 and classification-attempt clarifications, 24 November aggregation-version clarification, and 4 December scoped taxonomy amendment.
 
 ## 1. Purpose and approval boundary
 
@@ -74,6 +74,7 @@ erDiagram
     BACKGROUND_JOBS o|--o{ FEEDBACK_LINKAGE_EVENTS : recomputes
 
     TAXONOMY_VERSIONS ||--o{ TAXONOMY_CATEGORIES : defines
+    TAXONOMY_VERSIONS ||--o| TAXONOMY_VERSION_APPROVALS : reviewed_as
     TAXONOMY_VERSIONS ||--o{ DETECTION_RULE_VERSIONS : selected_for
     TAXONOMY_VERSIONS o|--o{ BACKGROUND_JOBS : detection_snapshot
     TAXONOMY_VERSIONS ||--o{ DETECTION_RESULTS : evaluated_under
@@ -402,13 +403,28 @@ Never invent identifiers. Reconciliation does not alter event time, source text,
 |---|---|---:|---|---|
 | taxonomy_version_id | TEXT | No | None | Primary key. |
 | version_label | TEXT | No | None | UNIQUE human-readable version. |
+| content_sha256 | TEXT | No | None | UNIQUE lowercase SHA-256 of the immutable canonical content below. |
 | state | TEXT | No | None | CHECK: DRAFT, ACTIVE, RETIRED. |
 | created_by | TEXT | No | None | FK to users.user_id; Admin-only configuration. |
 | created_at | TEXT | No | None | UTC creation time. |
 | activated_at | TEXT | Yes | None | UTC activation time. |
 | retired_at | TEXT | Yes | None | UTC retirement time. |
 
-At most one active version should be enforced with a partial unique index. DRAFT requires activated_at/retired_at null; ACTIVE requires activated_at non-null and retired_at null; RETIRED requires both timestamps, with retired_at not earlier than activated_at. Initial category/issue-code contents are not approved merely because they appear as examples in the PRD.
+Enforce at most one active version with the existing partial unique index. DRAFT requires activated_at/retired_at null. ACTIVE requires activated_at non-null and retired_at null. RETIRED requires both timestamps, with retired_at no earlier than activated_at. Version label, categories and issue mappings are immutable after creation. Draft creation persists the contents, computed digest, idempotency result and append-only creation audit together. Migration computes digests from previously persisted contents and creates neither review evidence nor new versions. Stop on incompatible duplicate legacy codes without silently deleting or merging mappings.
+
+Canonical content is a UTF-8 JSON object with `version_label`, `categories`, and `issue_codes`. Categories contain the saved `category_code`, `category_kind`, and `display_name`. Issue rows contain saved `active` as a Boolean, `category_code`, `specific_issue_code`, `logical_defect_id`, `display_name`, and the corresponding immutable `meaning_description`. Sort categories by `category_code` and issue rows by `specific_issue_code`, using binary UTF-8 order. Sort object keys in the same order and serialize compact JSON with standard JSON escaping, unescaped non-ASCII characters, and no BOM or trailing newline. Serialize the exact stored values. Exclude the generated version ID, lifecycle and audit fields. Array order in the draft request therefore has no effect on its content digest.
+
+#### taxonomy_version_approvals
+
+An immutable, server-controlled record of Product Owner approval for a persisted version's exact content. An authorized server-side provisioning path records evidence after human review. Taxonomy HTTP requests have no approval-write surface. An approved policy and a valid draft can exist before this record is present.
+
+| Column | SQLite type | Null | Default | Key / constraints / meaning |
+|---|---|---|---|---|
+| content_sha256 | TEXT | No | None | Primary key and FK to taxonomy_versions.content_sha256. |
+| approval_reference | TEXT | No | None | Safe opaque reference to the Product Owner's approval of the reviewed content. |
+| approved_at | TEXT | No | None | Recorded UTC approval time. |
+
+Before activation, recompute the target draft's stored content digest and verify that it equals both the persisted digest and the trusted approval record. Reject missing or mismatched evidence and invalid content. Apply the target activation, retirement of the previous active version, success record for idempotency, and append-only audit in one short SQLite transaction. Record the Admin actor, previous and new identifiers and states, matching digest, approval reference and approval time. The existing partial index enforces one ACTIVE row under concurrent attempts. Approval records and historical rows survive later switches. Legacy rows without a trusted match cannot be treated as approved solely because their stored state is ACTIVE.
 
 #### taxonomy_categories
 
@@ -443,7 +459,7 @@ Normalized specific issues within a taxonomy version/category.
 | display_name | TEXT | No | None | Human-readable issue label. |
 | active | INTEGER | No | None | CHECK 0 or 1; versioned value, no implicit default. |
 
-Constraint: UNIQUE(taxonomy_version_id, category_code, specific_issue_code, logical_defect_id) supplies the exact parent key used by classification labels. Each taxonomy version/code maps to one logical defect; new meaning requires a new logical identifier.
+Enforce `UNIQUE(taxonomy_version_id, specific_issue_code)` across category boundaries. Keep `UNIQUE(taxonomy_version_id, category_code, specific_issue_code, logical_defect_id)` as the exact parent key for classifications. A specific issue belongs to a DEFECT category other than `other_product_defect`. Approvals bind active flags and the exact saved semantic mapping. An omitted API `active` value materializes as true under the existing API default before persistence and digest calculation. The database itself has no implicit default. Draft authoring may add a new stable identifier with a declared meaning or reference an existing identifier with the same saved meaning. A changed meaning needs a new code and logical identifier. Human review determines semantic equivalence. The scoped initial apparel registry and its excluded candidate codes are defined in AI_SPEC v1.3.
 
 #### classifications
 
@@ -496,6 +512,8 @@ One primary and optional secondary label per classification, with duplicate issu
 | label_order | INTEGER | No | None | CHECK 0 for PRIMARY, 1 for SECONDARY; UNIQUE(classification_id, label_order). |
 
 Constraints: CHECK that specific_issue_code and logical_defect_id are either both null or both non-null. Composite FK (taxonomy_version_id, category_code) references taxonomy_categories; composite FK (taxonomy_version_id, category_code, specific_issue_code, logical_defect_id) references taxonomy_issue_codes. The category FK covers labels without a specific issue code. Composite FK (classification_id, taxonomy_version_id) references classifications and requires the label's taxonomy version to match its parent classification; UNIQUE(classification_id, taxonomy_version_id) on classifications supplies this SQLite parent key. Use a partial unique index on (classification_id, specific_issue_code) for non-null issue codes so one issue cannot be duplicated as both primary and secondary. Also declare UNIQUE(classification_id, label_role, logical_defect_id) and UNIQUE(classification_id, taxonomy_version_id, label_role, logical_defect_id) for evidence references. The schema cannot prove evidence grounding; the backend validator must.
+
+For a definitive defect, only a grounded `other_product_defect` label can have both issue identifiers null. A secondary label represents a distinct defect and requires evidence grounding for both labels. Reject duplicate Other labels even though SQLite's non-null issue index cannot detect them. Count an eligible qualifying feedback record with Other once in the relevant confirmed total. Omit the Other label from logical-defect breakdowns and automatic cluster evidence, incidents, and notifications. An independently supported co-label with an approved specific code remains eligible under its own rules. The NO_DEFECT and UNCERTAIN outcomes retain null issue identifiers and their existing separate semantics. These classifier and counting clauses govern later work beyond PP-038/039.
 
 ### 4.6 Durable work, retries, and source coverage
 
@@ -748,7 +766,7 @@ Append-only audit for account/configuration/ingestion/admin actions not already 
 
 Constraints: source_ingestion_job_id, source_preview_id, and source_row_number are either all null or all non-null. Composite FK (source_preview_id, source_ingestion_job_id) references ingestion_jobs(preview_id, job_id), and composite FK (source_preview_id, source_row_number) references upload_preview_rows(preview_id, row_number). For every product, supplier, or batch value created or changed from a reference-file row, write an audit event whose resource_type/resource_id identify the entity and whose source fields identify the exact preview row selected for application. The preview row remains the exact input snapshot; before/after audit snapshots record the applied values, including reference conflict resolutions. Authentication/security events use safe stable action codes for successful login/logout, account create/deactivate/reset/change, session revocation, and authorization denial. Failed-login/throttle detail uses a restricted redacted security log. Seed-origin changes include the seed manifest reference in the audit snapshot. Admin notification retries use an append-only `NOTIFICATION_RETRY_REQUESTED` audit event with the request idempotency key; lease reconciliation uses a safe system audit event.
 
-Audit snapshots may contain only allow-listed state fields: status, active flag, user role, must_change_password, configuration version, threshold severity, routing scope/key, recipient-group IDs, notification type/trigger kind/status/attempt count, safe provider error code, import processing mode, upload kind, linkage status, product/supplier/batch catalog IDs, aggregate row counts, and a synthetic seed manifest reference. They must never contain raw feedback, names or email addresses, password hashes, session identifiers, CSRF tokens, API keys, arbitrary message subject/body, provider payloads, filesystem paths, or raw exception text. Use separate protected records for data that the PRD requires to be retained, such as an explicitly confirmed manual notification message.
+Audit snapshots may contain only allow-listed state fields: status, active flag, user role, must_change_password, configuration version, threshold severity, routing scope/key, recipient-group IDs, notification type/trigger kind/status/attempt count, safe provider error code, import processing mode, upload kind, linkage status, product/supplier/batch catalog IDs, aggregate row counts, and a synthetic seed manifest reference. Taxonomy configuration snapshots can also hold the affected version IDs, lifecycle states, content SHA-256, safe opaque approval reference and UTC approval time. Keep entire manifests and the raw taxonomy command key out of taxonomy audit snapshots. Snapshots must never contain raw feedback, names or email addresses, password hashes, session identifiers, CSRF tokens, API keys, arbitrary message subject/body, provider payloads, filesystem paths, or raw exception text. Use separate protected records for data that the PRD requires to be retained, such as an explicitly confirmed manual notification message.
 
 ### 4.8 Notification directory, outbox, and delivery
 
@@ -1009,7 +1027,7 @@ These are carried forward, not approved by this document.
 | OPS-03 retention and backup | Development policy approved; deployment-specific parameters deferred | Retain synthetic artifacts through the capstone period without automatic per-artifact expiry. Back up before every migration and reset/reseed using a quiesced SQLite backup plus referenced artifacts. Deployment-specific periodic cadence and backup retention remain open. |
 | DAI-05 model identifier and final classification contract | Selection method Approved; model ID/schema details open | Store actual model, prompt, and schema versions per attempt; no model is selected. |
 | DAI-04 taxonomy changes/reclassification and cross-version identity | Approved | Preserve the taxonomy version on each attempt; group only explicitly equivalent issue meanings by stable logical_defect_id. Changed meanings use a new ID; no automatic merge or blanket historical reclassification is implied. |
-| PP-005 classification-attempt authority and aggregation applicability | Within-version attempt selection approved 23 November 2026; one explicit taxonomy version per aggregation context approved 24 November 2026; initial taxonomy seed and other_product_defect issue-code policy remain open | Do not count attempts additively. Persist the selected version on each aggregate context; no fallback or cross-version count merge. |
+| PP-005 classification-attempt authority and aggregation applicability | Within-version attempt selection approved 23 November 2026 and explicit aggregation context approved 24 November 2026. Scoped seed policy, confirmed Other and activation proof approved 4 December 2026. | Use one qualifying attempt per source and selected version. Count eligible Other in confirmed totals and omit its label from cluster inputs. Operational activation requires a matching approval of the actual persisted version. |
 | SEC-01/02 session settings/account recovery/email identity | Approved 22 November 2026 | users and sessions store canonical email identity, Argon2id hash, forced-change state, absolute expiry, idle activity, and revocation; Security/API specify cookie and CSRF controls. |
 | ARC-05 recipient directory, route/fallback details, email sink | Sandbox/local adapter boundary Approved; concrete details open | Recipient groups/rules and exact snapshots are represented; route precedence, fallback and provider remain for ALERT_SPEC.md. |
 | PB-04 notification edge cases | Fixed 86,400-second cooldown per incident/severity across all routes, escalation bypass, and SYSTEM_DECISION suppression audit Approved; timestamp anchor and re-crossing/severity-decrease/recurrence details remain open | Persist event kind, rule version, incident, severity, and suppression decision; do not encode unapproved edge behavior. |
@@ -1028,7 +1046,7 @@ The prior v1.1 model was checked against earlier PRD/register/spec revisions. In
 
 The prior Approved v1.1 baseline had no identified structural blocker. v1.5.5 includes the approved authentication/account fields, parser/preview/conflict contracts, PP-007 operational policy, 23 November M3 retry/linkage-recomputation and attempt-selection clarifications, and the 24 November explicit taxonomy-version applicability contract. DAI-08 and ARC-08 remain Approved. PB-06 continues to bound unresolved-link handling. Deployment-specific periodic backup cadence and backup retention remain open under OPS-03.
 
-Other downstream dependencies remain open: PP-005's initial taxonomy seed and other_product_defect issue-code policy; coverage scope/completeness parameters and PB-01 thresholds remain Pending Calibration; the BATCH_POLL budget, provider-specific notification retry limits, provider verification support for uncertain outcomes, deployment-specific periodic backup cadence/retention, and SQLite runtime verification before deployment remain for their owning specifications. The within-version authoritative-attempt and explicit per-context taxonomy-version rules are approved; the initial seed and issue-code policy remain gated.
+Coverage scope and completeness parameters and PB-01 thresholds remain Pending Calibration. Provider-specific notification retry limits, verification of uncertain notification outcomes, deployment-specific backup cadence and retention, and SQLite runtime verification before deployment remain for their owning specifications. The 4 December Batch monitoring policy still needs the separate durable claim and recovery design before PP-017 can use it. The approved apparel policy still requires an actual persisted seed version and its review record before operational activation.
 
-Version 1.5.4 was the previous approved conditional baseline; v1.5.5 is the current conditional Approved — Design Baseline with PP-014's unchanged `CLASSIFICATION max_attempts=3` snapshot, the 23 November INGESTION/RECONCILIATION/historical DETECTION retry budgets, the linkage-triggered historical recomputation boundary, the approved within-version selection rule, and the explicit aggregation taxonomy-version fields and semantics approved 24 November. Other pending calibration and deployment-specific operational decisions remain unchanged.
+Version 1.5.6 adds the 4 December approved content-digest, approval record, taxonomy lifecycle and confirmed Other clauses to v1.5.5. The prior baseline includes the existing PP-014 and M3 retry budgets, linkage-triggered historical recomputation, approved within-version attempt selection, and explicit aggregation-version semantics. Work-context assignment, overflow execution and Batch recovery still need their own aligned implementation contracts before the classifier work starts.
 

@@ -21,6 +21,10 @@ from productpulse.ingestion_jobs_api import router as ingestion_jobs_router
 from productpulse.linkage_api import router as linkage_router
 from productpulse.product_api import router as product_router
 from productpulse.settings import Settings
+from productpulse.taxonomy_api import router as taxonomy_router
+
+
+_PRIVATE_ROUTE_PREFIXES = ("/auth/", "/admin/users", "/admin/ingestion", "/admin/reconciliation", "/admin/taxonomies")
 
 
 class HealthResponse(BaseModel):
@@ -54,14 +58,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request.state.request_id = uuid.uuid4().hex
         response = await call_next(request)
         response.headers["X-Request-ID"] = request_id(request)
-        if request.url.path.startswith(("/auth/", "/admin/users", "/admin/ingestion", "/admin/reconciliation")):
+        if request.url.path.startswith(_PRIVATE_ROUTE_PREFIXES):
             response.headers["Cache-Control"] = "no-store"
         return response
 
     @app.exception_handler(ApiError)
     async def handle_api_error(request: Request, error: ApiError) -> JSONResponse:
         response = problem_response(request, error)
-        if request.url.path.startswith(("/auth/", "/admin/users", "/admin/ingestion", "/admin/reconciliation")):
+        if request.url.path.startswith(_PRIVATE_ROUTE_PREFIXES):
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -87,7 +91,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             },
             status_code=422,
         )
-        if request.url.path.startswith(("/auth/", "/admin/users", "/admin/ingestion", "/admin/reconciliation")):
+        if request.url.path.startswith(_PRIVATE_ROUTE_PREFIXES):
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -109,7 +113,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             status_code=status_code,
             headers=error.headers,
         )
-        if request.url.path.startswith(("/auth/", "/admin/users")):
+        if request.url.path.startswith(("/auth/", "/admin/users", "/admin/taxonomies")):
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -126,6 +130,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(linkage_router)
     app.include_router(conflicts_router)
     app.include_router(product_router)
+    app.include_router(taxonomy_router)
 
     return app
 

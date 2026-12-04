@@ -1,0 +1,27 @@
+{
+  "version_label": "Synthetic apparel taxonomy review v1",
+  "categories": [
+    {"category_code": "functional_failure", "display_name": "Functional failure", "category_kind": "DEFECT"},
+    {"category_code": "sizing_fit", "display_name": "Sizing / fit", "category_kind": "DEFECT"},
+    {"category_code": "material_durability", "display_name": "Material / durability", "category_kind": "DEFECT"},
+    {"category_code": "appearance_finish", "display_name": "Appearance / finish", "category_kind": "DEFECT"},
+    {"category_code": "packaging_leakage_shipping_damage", "display_name": "Packaging / leakage / shipping damage", "category_kind": "DEFECT"},
+    {"category_code": "performance_overheating_battery", "display_name": "Performance / overheating / battery", "category_kind": "DEFECT"},
+    {"category_code": "other_product_defect", "display_name": "Other product defect", "category_kind": "DEFECT"},
+    {"category_code": "no_defect_non_actionable", "display_name": "No defect / non-actionable", "category_kind": "NO_DEFECT"},
+    {"category_code": "uncertain_needs_review", "display_name": "Uncertain / needs review", "category_kind": "UNCERTAIN"}
+  ],
+  "issue_codes": [
+    {"category_code": "functional_failure", "specific_issue_code": "zipper_failure", "logical_defect_id": "synthetic-ld-001", "display_name": "Zipper failure", "meaning_description": "Zipper stops functioning or cannot perform its intended fastening function."},
+    {"category_code": "sizing_fit", "specific_issue_code": "too_small", "logical_defect_id": "synthetic-ld-002", "display_name": "Too small", "meaning_description": "Reported size is smaller than needed or represented."},
+    {"category_code": "sizing_fit", "specific_issue_code": "too_large", "logical_defect_id": "synthetic-ld-003", "display_name": "Too large", "meaning_description": "Reported size is larger than needed or represented."},
+    {"category_code": "sizing_fit", "specific_issue_code": "fit_discomfort", "logical_defect_id": "synthetic-ld-004", "display_name": "Fit discomfort", "meaning_description": "Reported fit is uncomfortable without a more specific issue."},
+    {"category_code": "material_durability", "specific_issue_code": "fabric_tear", "logical_defect_id": "synthetic-ld-005", "display_name": "Fabric tear", "meaning_description": "Material tears during ordinary intended use."},
+    {"category_code": "material_durability", "specific_issue_code": "premature_wear", "logical_defect_id": "synthetic-ld-006", "display_name": "Premature wear", "meaning_description": "Material wears out earlier than reasonably expected from the described use."},
+    {"category_code": "appearance_finish", "specific_issue_code": "appearance_defect", "logical_defect_id": "synthetic-ld-007", "display_name": "Appearance defect", "meaning_description": "Visible appearance is defective beyond a preference mismatch."},
+    {"category_code": "appearance_finish", "specific_issue_code": "finish_defect", "logical_defect_id": "synthetic-ld-008", "display_name": "Finish defect", "meaning_description": "Surface, stitching, coating, or finish is described as defective."},
+    {"category_code": "packaging_leakage_shipping_damage", "specific_issue_code": "packaging_damage", "logical_defect_id": "synthetic-ld-009", "display_name": "Packaging damage", "meaning_description": "Packaging arrives damaged and the report identifies it as a quality issue."},
+    {"category_code": "packaging_leakage_shipping_damage", "specific_issue_code": "shipping_damage", "logical_defect_id": "synthetic-ld-010", "display_name": "Shipping damage", "meaning_description": "Product is damaged in transit, as explicitly reported."},
+    {"category_code": "performance_overheating_battery", "specific_issue_code": "performance_failure", "logical_defect_id": "synthetic-ld-011", "display_name": "Performance failure", "meaning_description": "Product performance fails against a specific intended apparel performance claim in a way not covered by a more specific approved code."}
+  ]
+}

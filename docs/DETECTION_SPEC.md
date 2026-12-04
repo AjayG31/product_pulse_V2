@@ -3,14 +3,14 @@
 **Version:** 1.1  
 **Status:** Draft clarification pending review; v1.0 remains the Approved — Design Baseline  
 **Prior approval date:** 21 November 2026  
-**Clarification dates:** 21, 23, and 24 November 2026  
+**Clarification dates:** 21, 23, and 24 November 2026 and 4 December 2026\
 **Requirements source:** [PRD](PRD.md) v1.7  
-**Related decisions:** Decision Register v2.3; PB-01 Pending Calibration; PB-03 Approved; PB-04 Approved with notification edge cases open; PB-05 definitions pending; PB-06 Approved; PB-09 Approved; DAI-04 Approved; PP-005 attempt selection and taxonomy-version applicability approved; DAI-06 linkage-recomputation boundary approved, coverage parameters Pending Calibration; EV-01/02/03 Pending Calibration  
-**Related contracts:** [Architecture](ARCHITECTURE.md) v1.6 Approved; [Data Model](DATA_MODEL.md) v1.5.5 Approved — Design Baseline (conditional); [API](API_SPEC.yaml) v1.5.4 Approved — Design Baseline (conditional); [Alert Specification](ALERT_SPEC.md) v0.3 Draft; [AI Specification](AI_SPEC.md) v1.2 Approved — Design Baseline with scoped clarification
+**Related decisions:** Decision Register v2.4; PB-01 Pending Calibration; PB-03 Approved; PB-04 Approved with notification edge cases open; PB-05 definitions pending; PB-06 Approved; PB-09 Approved; DAI-04 Approved; 4 December catch-all counting and cluster exclusion approved; PP-005 attempt selection and taxonomy-version applicability approved; DAI-06 linkage-recomputation boundary approved, coverage parameters Pending Calibration; EV-01/02/03 Pending Calibration\
+**Related contracts:** [Architecture](ARCHITECTURE.md) v1.6 Approved; [Data Model](DATA_MODEL.md) v1.5.6 Approved — Design Baseline (conditional); [API](API_SPEC.yaml) v1.5.5 Approved — Design Baseline (conditional); [Alert Specification](ALERT_SPEC.md) v0.3 Draft; [AI Specification](AI_SPEC.md) v1.3 Approved — Design Baseline with scoped amendment
 
 ## Approval boundary and terminology
 
-The PRD remains the product-requirements source of truth. The Product Owner approved v1.0 as a conditional design baseline on 21 November 2026. This v1.1 document remains a draft clarification. On 23 November, the Product Owner approved two scoped clarifications in this document: (1) DAI-06 linkage-triggered recomputation uses exact approved identifiers, preserves LINKAGE_PENDING, rebuilds aggregates from source facts, leaves unestablished coverage UNKNOWN, and cannot change incidents, notifications, or detection activation; and (2) PP-005 attempt selection chooses the latest validated definitive completion per source record and applicable taxonomy version, using persisted completion order and a unique ID tie-breaker, without additive attempts or loss of historical traceability. On 24 November, the Product Owner approved the explicit taxonomy-version applicability policy below. The 21 November clarification that non-definitive classifications are excluded from confirmed defect counts and automatic detection remains gated also remains in the approval boundary. The rest of v1.1 remains draft.
+The PRD remains the product-requirements source of truth. The Product Owner approved v1.0 as a conditional design baseline on 21 November 2026. This v1.1 document remains a draft clarification. On 23 November, the Product Owner approved two scoped clarifications in this document: (1) DAI-06 linkage-triggered recomputation uses exact approved identifiers, preserves LINKAGE_PENDING, rebuilds aggregates from source facts, leaves unestablished coverage UNKNOWN, and cannot change incidents, notifications, or detection activation; and (2) PP-005 attempt selection chooses the latest validated definitive completion per source record and applicable taxonomy version, using persisted completion order and a unique ID tie-breaker, without additive attempts or loss of historical traceability. On 24 November, the Product Owner approved the explicit taxonomy-version applicability policy below. The 21 November clarification that non-definitive classifications are excluded from confirmed defect counts and automatic detection remains gated also remains in the approval boundary. On 4 December, the Product Owner approved the scoped catch-all counting and cluster-evidence clauses in §§2 and 10. The rest of v1.1 remains draft.
 
 Labels used below:
 
@@ -71,11 +71,15 @@ A feedback record is eligible for a given logical-defect cluster only when all o
 
 Count one distinct feedback record at most once in a given cluster and period, even if it repeats the same issue in its text or multiple labels map to that logical defect. If PRIMARY and SECONDARY labels map to the same logical_defect_id, count the feedback once and cite PRIMARY in detection_evidence. Use SECONDARY only when no valid PRIMARY label maps to that cluster. A record may contribute once to each of two distinct logical-defect clusters when it has validated distinct defect labels. The counting unit is a feedback record, not the return_quantity.
 
+### Approved definitive catch-all counting (4 December 2026)
+
+`other_product_defect` is the sole definitive defect label with null specific issue code and null logical defect ID. It requires affirmative source evidence and no matching specific issue in the applicable approved taxonomy version. An eligible record containing that label contributes once to confirmed complaint totals. The Other label supplies no cluster count or evidence and cannot cause an incident or notification. A separate specific label on the same record may qualify for its own cluster under the existing rules when the source evidence supports both distinct issues. For example, a report with a broken zipper and a separately evidenced unmatched defect counts as one confirmed complaint and may supply specific evidence to the zipper cluster. The unmatched defect supplies no cluster evidence.
+
 ### Approved classification-attempt selection rule (23 November 2026)
 
 For each feedback record and applicable `taxonomy_version_id`, select the latest successfully completed, fully validated classification attempt. A qualifying result has `status=COMPLETED`, `needs_review=false`, a definitive outcome, and validated labels. Order by persisted UTC `completed_at DESC`, then unique `classification_id COLLATE BINARY DESC` when timestamps tie. Failed, pending, invalid/terminal-failed, and needs-review attempts never replace a qualifying completed result. Preserve all immutable attempts and audit/source traceability. Count a source record at most once in an applicable cluster/window context; attempts are never additive. The existing rule allowing one record to contribute to distinct logical-defect clusters via distinct validated labels remains in force.
 
-This rule selects the latest valid result within the one applicable taxonomy version for each context. The initial taxonomy seed and other_product_defect issue-code policy remain unapproved; they do not change the version-selection rule.
+This rule selects the latest valid result within the one applicable taxonomy version for each context, including a validated definitive catch-all result.
 
 ### Approved taxonomy-version applicability policy (24 November 2026)
 
@@ -239,7 +243,7 @@ For a zero baseline, display “No prior observed complaints,” baseline_28d_co
 | Metric | Detection specification |
 |---|---|
 | Cluster complaints | Distinct fully linked, validated defect feedback records for one logical_defect_id and period. This is a record count, not a failure rate. |
-| Product unique defect feedback | Distinct fully linked feedback with a completed validated defect classification, counted once per product even if multiple issue labels apply. |
+| Product unique defect feedback | Distinct fully linked feedback with a completed validated defect classification, including eligible records with `other_product_defect`. Count each record once per product even when it contains multiple issue labels. |
 | Product pending defects | LINKAGE_PENDING defect records with valid product identity, separately labeled and excluded from fully linked totals and incidents. |
 | Returns / returned units | Keep return-record count and known return_quantity separate; neither is a sales denominator. |
 | Active warnings, critical warnings, products at risk | PB-05 has approved glossary creation only; definitions are not approved. Until defined, API_SPEC.yaml returns null and PENDING_DEFINITION rather than invented values. |
@@ -249,7 +253,7 @@ Filters on dashboard charts do not change detection-rule windows or the persiste
 
 ### Persisted result contract
 
-The DATA_MODEL.md v1.5.5 detection_results row is the storage contract. Required semantic fields are:
+The DATA_MODEL.md v1.5.6 detection_results row is the storage contract. Required semantic fields are:
 
 | Field | Meaning |
 |---|---|
@@ -263,7 +267,7 @@ The DATA_MODEL.md v1.5.5 detection_results row is the storage contract. Required
 | classification coverage | `COMPLETE`, `INCOMPLETE`, or `UNKNOWN` with assessed and definitive-complete record counts for the relevant windows. |
 | decision_state / severity | NO_TRIGGER, TRIGGERED, or INSUFFICIENT_COVERAGE; severity MEDIUM/HIGH/CRITICAL only for a validated trigger. |
 
-API_SPEC.yaml v1.5.4 (Approved — Design Baseline, conditional) retains paginated `GET /detection-results` for ADMIN and BUSINESS_USER roles. It returns rationale for `NO_TRIGGER`, `INSUFFICIENT_COVERAGE`, and `TRIGGERED` evaluations, including the exact taxonomy version, evidence and unclassified counts by period, baseline source-coverage status, classification-completeness assessment, rule and coverage-policy versions, evaluation time, thresholds, and coverage declarations. This read-only list applies the existing page/page_size limits and backend authorization. Results from different taxonomy versions remain separate and may be filtered by version. IncidentDetail continues to expose the latest rationale for an incident.
+API_SPEC.yaml v1.5.5 (Approved — Design Baseline, conditional) retains paginated `GET /detection-results` for ADMIN and BUSINESS_USER roles. It returns rationale for `NO_TRIGGER`, `INSUFFICIENT_COVERAGE`, and `TRIGGERED` evaluations, including the exact taxonomy version, evidence and unclassified counts by period, baseline source-coverage status, classification-completeness assessment, rule and coverage-policy versions, evaluation time, thresholds, and coverage declarations. This read-only list applies the existing page/page_size limits and backend authorization. Results from different taxonomy versions remain separate and may be filtered by version. IncidentDetail continues to expose the latest rationale for an incident.
 
 The existing detection rule API fixes observed_window_days=7 and baseline_window_days=28 and carries per-severity minimum_observed_count and nullable minimum_observed_to_baseline_ratio. Null ratio means count-only behavior for a complete zero baseline. It does not make the PRD hypothesis values active defaults.
 
@@ -301,7 +305,7 @@ If a newer source/coverage/classification snapshot becomes current while a resul
 
 ## 12. Planted-defect scenarios and sentiment-baseline comparison
 
-The synthetic seed must include 10,000 review/return records across at least 35 UTC event-time days, explicit complete-coverage intervals, normal patterns, non-defects, ambiguous cases, late arrivals, data-quality/linkage failures, and planted defect clusters. PRD examples include zippers, stitching, sizing/fit, material, finish, and packaging. The initial taxonomy seed and code spellings remain subject to AI_SPEC/DAI-04 governance; examples do not approve taxonomy values.
+The synthetic seed must include 10,000 review/return records across at least 35 UTC event-time days, explicit complete-coverage intervals, normal patterns, non-defects, ambiguous cases, late arrivals, data-quality/linkage failures, and planted defect clusters. PRD examples include zippers, stitching, sizing/fit, material, finish, and packaging. Use the approved initial-apparel policy in AI_SPEC/DAI-04 and the approved immutable version for exact taxonomy values. Scenario examples cannot approve seed content.
 
 For each planted episode, retain evaluation-only truth metadata sufficient to identify the target product/supplier/batch/logical defect, onset and event interval, planted feedback identities, scenario split, and whether its source/linkage/coverage conditions make it eligible for automatic detection. Keep development episodes separate from the locked held-out episodes. Do not tune on held-out scenarios.
 
@@ -321,6 +325,7 @@ Implement tests for the cases below once the required calibration and test-tool 
 - Result identity, evidence, unclassified counts, and API output remain scoped to one explicit taxonomy version; equivalent logical_defect_id values across versions do not merge historical counts.
 - Result fingerprint changes when relevant classification state changes from pending to definitive no-defect, when completeness assessments change, or when the coverage-policy version changes; identical snapshots remain idempotent.
 - One record contributes once to each distinct logical defect, but never twice to the same logical_defect_id cluster/period.
+- A definitive Other-only eligible record contributes one confirmed complaint and supplies zero cluster evidence. A record with Other and a separately grounded specific issue still contributes one confirmed complaint. Only the specific label may supply cluster evidence under the existing eligibility rules.
 - Cross-taxonomy versions with explicitly shared logical_defect_id join one cluster; a changed meaning/new ID remains separate.
 - Formula correctness for nonzero baseline, fractional normalized baseline, exact equality at each configured boundary, highest qualifying severity, complete zero baseline, and ratio null/no infinity.
 - Incomplete/unknown/gapped source or classification coverage yields INSUFFICIENT, null severity and ratio when the approved coverage policy requires it, even when partial baseline counts are nonzero; no automatic incident/outbox is allowed for a required insufficient baseline.
@@ -369,7 +374,7 @@ Implement tests for the cases below once the required calibration and test-tool 
 | PRD §14; AC17; EV-01/EV-03/EV-04 | Planted-episode recall, false positives, locked held-out data, and identical-stream baseline comparison (§12–13). |
 | PRD AC24; AI_SPEC §§3, 7, 11 | Only definitive completed classifications count; failures/uncertainty reduce visible coverage and are not NO_DEFECT (§2, 5, 13). |
 | DATA_MODEL §§4.7, 5–6 | Cluster, immutable result, evidence, coverage snapshot, incident and idempotency fields (§§2, 9, 11). |
-| API_SPEC dashboard, incident, detection-result, detection-rule, and source-coverage contracts | API_SPEC v1.5.4 carries explicit taxonomy-version selection/echo, unclassified counts, and version-scoped results while preserving calibration-pending rule activation (§10). |
+| API_SPEC dashboard, incident, detection-result, detection-rule, and source-coverage contracts | API_SPEC v1.5.5 carries explicit taxonomy-version selection/echo, unclassified counts, and version-scoped results while preserving calibration-pending rule activation (§10). |
 
 ## 15. Open decisions and calibration dependencies
 
@@ -382,7 +387,7 @@ Implement tests for the cases below once the required calibration and test-tool 
 | Evaluation instant and scheduled detection/reconciliation cadence | Windows are defined; operational cadence is open under OPS-02/ARC-04. | Worker scheduling and freshness promises. |
 | Historical recomputation retention and cadence | PB-09 approves immutable historical recomputation without incident/outbox application; retained horizon and operational cadence remain open. | Selecting retention and scheduled reconciliation parameters. |
 | Severity decreases/re-crossings and notification interaction | PB-04 core cooldown/escalation approved; edge cases belong to ALERT_SPEC. | Complete automatic notification behavior. |
-| Detection result read API | Retained in API_SPEC.yaml v1.5.4 Approved — Design Baseline as paginated read-only `GET /detection-results`. | Contract is specified; backend implementation remains downstream. |
+| Detection result read API | Retained in API_SPEC.yaml v1.5.5 Approved — Design Baseline as paginated read-only `GET /detection-results`. | Contract is specified; backend implementation remains downstream. |
 | PB-05 definitions for active warnings, critical warnings, products at risk | Metric-glossary creation approved; definitions pending. | Returning numeric values for those KPIs. |
 | EV-01 held-out data size and minimum representation | Pending Calibration. | Locking held-out evaluation or claiming stable evaluation metrics. |
 | EV-02 class-specific classification gates | Pending Calibration under AI_SPEC.md; no final class gates are set here. | Finalizing classification evaluation or dependent held-out gates. |
@@ -391,7 +396,7 @@ Implement tests for the cases below once the required calibration and test-tool 
 
 ## 16. Consistency review and approval boundary
 
-The v1.0 approval review used AGENTS.md and PRD v1.6, Decision Register v1.2, Architecture v1.3, Data Model v1.2 (Draft update), API_SPEC.yaml v1.1.0 (Approved at that review), AI_SPEC.md v1.0, and TECH_STACK.md v0.7. Current linked baselines API_SPEC.yaml v1.5.4, DATA_MODEL.md v1.5.5, and UI_SPEC.md v0.4.3 are Approved — Design Baselines subject to documented conditions; AI_SPEC.md v1.2 includes the scoped approved attempt-selection and applicability clarifications; ALERT_SPEC.md v0.3 remains Draft.
+The v1.0 approval review used AGENTS.md and PRD v1.6, Decision Register v1.2, Architecture v1.3, Data Model v1.2 (Draft update), API_SPEC.yaml v1.1.0 (Approved at that review), AI_SPEC.md v1.0, and TECH_STACK.md v0.7. Current linked baselines API_SPEC.yaml v1.5.5, DATA_MODEL.md v1.5.6, and UI_SPEC.md v0.4.4 are Approved — Design Baselines subject to documented conditions; AI_SPEC.md v1.3 records the scoped approved taxonomy amendment; ALERT_SPEC.md v0.3 remains Draft.
 
 Consistency findings:
 
@@ -399,9 +404,9 @@ Consistency findings:
 - Where PRD §9.1 says no automatic warning under insufficient history, this specification adopts the stricter and explicit Architecture/Data Model/API behavior: no automatic incident and no automatic email. That also follows the user's instruction for this deliverable.
 - The PRD's 5/10/20 counts and 2×/3×/5× ratios are consistently labeled provisional. PB-01 stays Pending Calibration; DAI-06 method is preserved without approving its coverage values.
 - The updated API and Data Model define the read-only no-incident rationale, classification/coverage fingerprint inputs, and recoverable application state. PB-09's historical recomputation boundary and primary-label evidence tie-break are reflected consistently. The approved DAI-06 linkage-recomputation boundary and PP-005 within-version attempt-selection rule are recorded above; these scoped approvals do not approve the rest of this draft.
-- No contradiction was found with the PRD requirements, approved Architecture, SQLite single-writer constraint, PB-06 linkage boundary, or PB-03 recurrence rule. `DATA_MODEL.md` v1.5.5 and `API_SPEC.yaml` v1.5.4 are Approved — Design Baselines subject to documented conditions. The v1.0 detection baseline remains approved; this v1.1 clarification remains a draft pending review except for the expressly approved DAI-06 linkage-recomputation and PP-005 attempt-selection/applicability clauses dated 23–24 November 2026.
-- The explicit one-version-per-context applicability policy and within-version attempt rule are approved. The initial taxonomy seed and other_product_defect issue-code policy, DAI-06 exact coverage scope/completeness/gating parameters, PB-01 thresholds, EV-01/02/03 calibration parameters, and PB-04/ALERT_SPEC notification edge cases remain open. No other v1.1 draft proposal is approved here.
+- No contradiction was found with the PRD requirements, approved Architecture, SQLite single-writer constraint, PB-06 linkage boundary, or PB-03 recurrence rule. `DATA_MODEL.md` v1.5.6 and `API_SPEC.yaml` v1.5.5 are Approved — Design Baselines subject to documented conditions. The v1.0 detection baseline remains approved. Approval for this v1.1 draft is limited to the expressly approved DAI-06 linkage-recomputation and PP-005 attempt-selection/applicability clauses dated 23–24 November 2026 and the 4 December catch-all clauses in §§2 and 10.
+- The Product Owner must attest the exact saved taxonomy content before activation. DAI-06 exact coverage scope/completeness/gating parameters, PB-01 thresholds, EV-01/02/03 calibration parameters, and PB-04/ALERT_SPEC notification edge cases remain open.
 
-**Approval:** The Product Owner approved `DETECTION_SPEC.md` v1.0 as **Approved — Design Baseline** on 21 November 2026, with the conditions recorded above, and separately approved the specific DAI-06 linkage and PP-005 attempt-selection clarification on 23 November and taxonomy-version applicability policy on 24 November. This is a conditional design baseline only; it does not activate automatic detection or approve any calibration threshold. PB-01, DAI-06, EV-01/02/03, the initial taxonomy seed/issue-code policy, and the downstream ALERT_SPEC notification contract remain gated before their dependent behavior is implemented or activated. No application code, migration, or ticket is included.
+**Approval:** The Product Owner approved `DETECTION_SPEC.md` v1.0 as **Approved — Design Baseline** on 21 November 2026, with the conditions recorded above. Subsequent scoped approvals cover DAI-06 linkage and PP-005 attempt selection on 23 November, taxonomy-version applicability on 24 November, and the catch-all clauses in §§2 and 10 on 4 December. Approval of the exact saved taxonomy and the applicable PB-01, DAI-06, EV-01/02/03, and ALERT_SPEC prerequisites remain gates for their dependent behavior, including automatic detection.
 
-**Current revision:** v1.1 remains a draft clarification and does not replace the approved v1.0 baseline. The expressly approved DAI-06 linkage-recomputation clause dated 23 November and PP-005 attempt-selection/applicability clauses dated 23–24 November 2026 are limited to their stated scope; no other v1.1 draft proposal, DAI-06 scope/completeness parameter, PB-01 threshold, taxonomy seed/issue-code choice, or detection activation decision is approved.
+**Current revision:** v1.1 remains a draft clarification. The approved v1.0 baseline remains in force with the scoped clauses above. Automatic detection remains gated.

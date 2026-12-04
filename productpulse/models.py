@@ -525,16 +525,48 @@ class TaxonomyVersion(Base):
             name="ck_taxonomy_versions_lifecycle",
         ),
         UniqueConstraint("version_label", name="uq_taxonomy_versions_label"),
+        UniqueConstraint("content_sha256", name="uq_taxonomy_versions_content_sha256"),
+        CheckConstraint(
+            "length(content_sha256) = 64 AND content_sha256 NOT GLOB '*[^0-9a-f]*'",
+            name="ck_taxonomy_versions_content_sha256",
+        ),
         Index("uq_taxonomy_versions_one_active", "state", unique=True, sqlite_where=text("state = 'ACTIVE'")),
     )
 
     taxonomy_version_id: Mapped[str] = mapped_column(String(128), primary_key=True)
     version_label: Mapped[str] = mapped_column(String(256), nullable=False)
+    content_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     state: Mapped[str] = mapped_column(String(16), nullable=False)
     created_by: Mapped[str] = mapped_column(ForeignKey("users.user_id", ondelete="RESTRICT"), nullable=False)
     created_at: Mapped[str] = mapped_column(String(24), nullable=False)
     activated_at: Mapped[str | None] = mapped_column(String(24))
     retired_at: Mapped[str | None] = mapped_column(String(24))
+
+
+class TaxonomyVersionApproval(Base):
+    __tablename__ = "taxonomy_version_approvals"
+    __table_args__ = (
+        CheckConstraint("length(approval_reference) > 0", name="ck_taxonomy_approval_reference"),
+    )
+
+    content_sha256: Mapped[str] = mapped_column(
+        ForeignKey("taxonomy_versions.content_sha256", ondelete="RESTRICT"), primary_key=True,
+    )
+    approval_reference: Mapped[str] = mapped_column(Text, nullable=False)
+    approved_at: Mapped[str] = mapped_column(String(24), nullable=False)
+
+
+class TaxonomyCommandResult(Base):
+    __tablename__ = "taxonomy_command_results"
+
+    actor_user_id: Mapped[str] = mapped_column(ForeignKey("users.user_id", ondelete="RESTRICT"), primary_key=True)
+    operation: Mapped[str] = mapped_column(String(32), primary_key=True)
+    key_sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
+    request_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    taxonomy_version_id: Mapped[str] = mapped_column(
+        ForeignKey("taxonomy_versions.taxonomy_version_id", ondelete="RESTRICT"), nullable=False,
+    )
+    response_text: Mapped[str] = mapped_column(Text, nullable=False)
 
 
 class TaxonomyCategory(Base):
@@ -561,6 +593,8 @@ class LogicalDefect(Base):
 class TaxonomyIssueCode(Base):
     __tablename__ = "taxonomy_issue_codes"
     __table_args__ = (
+        Index("uq_taxonomy_issue_version_code", "taxonomy_version_id", "specific_issue_code", unique=True),
+        Index("ix_taxonomy_issue_code_identity", "specific_issue_code", "logical_defect_id"),
         UniqueConstraint(
             "taxonomy_version_id", "category_code", "specific_issue_code", "logical_defect_id",
             name="uq_taxonomy_issue_logical_defect",

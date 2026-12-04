@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "chief-of-staff": {
+      "commit": "e4d08bbd9e963d9c2ffabefe892a6b2e7f3d1ed1",
+      "computedHash": "a429ec90dfd59d2fc00d1d6ebae34a315068856b5b4b64a9e2f6a1c9c86e7e0f",
+      "skillPath": "skills/in-progress/chief-of-staff/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

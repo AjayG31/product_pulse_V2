@@ -1,9 +1,9 @@
 # ProductPulse Decision Register
 
-**Version:** 2.3  
+**Version:** 2.4<br>
 **Status:** Partially confirmed; approval state is recorded per decision below.
 **Purpose:** Capture unresolved product, data, security, architecture, operations, and evaluation decisions before ProductPulse specifications are finalized.  
-**Source material:** `AGENTS.md`, `docs/PRD.md` v1.7, the approved architecture/specification baselines, the UI/API/Data Model readiness review findings, and user confirmations dated 20–24 November 2026.
+**Source material:** `AGENTS.md`, `docs/PRD.md` v1.7, the approved architecture/specification baselines, the UI/API/Data Model readiness review findings, and Product Owner confirmations dated 20–24 November and 4 December 2026.
 
 ## How to use this register
 
@@ -17,6 +17,26 @@ Statuses:
 - **Deferred** — intentionally outside MVP according to the PRD’s priority/scope; reconsider only through change control.
 
 Impacted specifications name the existing PRD sections and the downstream specification(s) that should capture the decision. Those downstream specifications are not created by this document.
+
+## 4 December 2026 Product Owner dispositions
+
+This dated record supersedes earlier pending statements on the specific points below. Approved specification amendments and bounded implementation authorization remain separate. The [post-M4 review and M5 brief](evidence/m5/POST_M4_REVIEW_AND_M5_BRIEF.md) identifies the conflicts and proposed contract changes.
+
+1. **PP-005 and DAI-04 taxonomy seed.** Approve the existing AI_SPEC candidate where it fits PRD §8.2 and the fashion/apparel MVP. Preserve versioned issue codes and stable logical defect identifiers, one primary and at most one secondary label, and distinct no-defect and needs-review outcomes. Use `other_product_defect` only for a clearly evidenced defect with no matching approved specific issue code. Count it in eligible confirmed defect totals and exclude the generic catch-all from automatic defect cluster incidents and notifications. Uncertain feedback, non-defects and classification failures are ineligible. Bring any PRD conflict back for approval. The exact seed registry and revisions to the definitive-defect contract still require alignment.
+2. **DAI-04 assignment.** Select the approved active version at first work assignment. Persist `taxonomy_version_id` on the durable work context and attempts. Preserve the pin across retries and Batch, and block work with a safe reason if no approved active version exists. Prohibit fallback and automatic historical reclassification. Evaluate PP-038 and PP-039 as PP-016 prerequisites. Provisioning, version review and activation remain required. The 24 November PP-005 explicit version rule for aggregation still applies.
+3. **DAI-05 and PP-033 model and input.** Verify current model availability, capabilities and pricing to select a cost-efficient OpenAI mini-class model supporting Responses, Batch and strict Structured Outputs. Use one approved model and versioned classification contract across both paths. Approve 200 representative labelled synthetic development records, up to 8,192 feedback input tokens, a 2,048-token output cap subject to compatibility, and a USD 5 evaluation ceiling including retries. Fit the complete request into the selected model's context window. Preserve oversized feedback intact, flag it safely for review, exclude it from definitive counts, and prevent automatic retries of unchanged input. Track costs against the budget. Require separate authorization for live calls. Keep live evaluation pending if key access is unavailable, and distinguish mock evidence from live results. Held-out data and final quality gates remain pending.
+4. **OPS-02 BATCH_POLL.** Approve a five-minute normal interval, a 30-hour local deadline from submission, at most 360 claims per monitoring run, and at most three consecutive transient polling failures with 5- and 15-second retry delays. Successful nonterminal checks are not failures. Stop at the first exhausted limit. Preserve PP-007 runtime parameters and the separate CLASSIFICATION `max_attempts=3` budget. Persist provider Batch identity, resume the same Batch after restart, and reconcile ambiguous submissions before considering resubmission. At exhaustion, retain the identity and Admin-visible unresolved state and suspend automatic polling until eligible recovery is authorized.
+5. **PP-001 and ARC-06 development environment.** Restore approved CPython 3.12, pinned uv, locked Python dependencies, compatible Node/npm, and locked frontend dependencies. Use pytest and FastAPI TestClient, and Vitest and React Testing Library. Investigate `package-lock.json` history before restoring or modifying it. Avoid unnecessary upgrades.
+
+### 4 December 2026 follow-up approval for PP-005 and DAI-04
+
+The Product Owner approved items 1–3 of §4 of the post-M4 review. This closes the seed-policy and specific-code questions for the scoped amendment and defines the review evidence required for PP-039.
+
+1. Preserve the nine category concepts and the 11 initial apparel issue codes listed in AI_SPEC §4. Defer `non_working_switch`, `overheating`, `battery_failure`, and `product_leakage` from the initial apparel registry. `performance_failure` requires a specific intended apparel performance claim. The reviewed seed manifest still needs explicit stable logical-ID mappings and a matching approval for the actual persisted version.
+2. Use `other_product_defect` as the sole definitive defective label with both issue identifiers null. It requires affirmative evidence of a defect with no approved specific-code match. A secondary label is a distinct defect with evidence for both labels. Include eligible confirmed Other once per feedback record. Exclude the Other label from logical-defect breakdowns, automatic cluster evidence, incident creation and notifications. A separately supported specific label retains eligibility under its own rules.
+3. Bind Product Owner review to the server-computed digest of immutable taxonomy content. Keep a server-controlled approval record with the digest, safe approval reference and UTC approval time. Draft authoring cannot create approval. Require a matching trusted record before Admin activation. Audit the atomic switch and retirement of the former active version. PP-039 retirement occurs only as part of that switch.
+
+The scoped revisions are API v1.5.5, Data Model v1.5.6, AI v1.3, UI v0.4.4 and the expressly scoped confirmed Other clauses of Detection v1.1. The rest of Detection v1.1 and Alert v0.3 retain draft status. §4 item 4 remains a follow-on contract proposal. M5 implementation remains pending separate authorization. [Post-M4 review](evidence/m5/POST_M4_REVIEW_AND_M5_BRIEF.md) · [Bounded M5 brief](evidence/m5/M5_IMPLEMENTATION_BRIEF.md)
 
 ## Baseline requirements preserved from the PRD
 
@@ -220,7 +240,7 @@ PB-06 does not approve product-only incidents or automatic notifications from un
 - **Confirmation date:** 22 November 2026
 ## Architecture
 
-The PRD §16 stack began as a proposal. Entries marked Approved record user-confirmed approaches only. `docs/ARCHITECTURE.md` v1.6 is Approved. On 21 November 2026, `docs/API_SPEC.yaml` v1.4.0, `docs/UI_SPEC.md` v0.3, and `docs/DATA_MODEL.md` v1.4 were approved as conditional design baselines; their prior approved API/Data Model versions were v1.1.0/v1.1, and intermediate revisions were not separately approved. The current approved conditional revisions are API_SPEC v1.5.4, UI_SPEC v0.4.3, DATA_MODEL v1.5.5, and AI_SPEC v1.2 with the scoped PP-005 attempt-selection/applicability clarifications. `DETECTION_SPEC.md` v1.0 remains the Approved — Design Baseline; v1.1 remains a draft except for the expressly approved DAI-06 linkage-recomputation and PP-005 attempt-selection/applicability clauses recorded in this register. The initial taxonomy seed, other_product_defect issue-code policy, other draft changes, and coverage calibration remain unapproved or pending. Alert and implementation specifications remain separate downstream artifacts.
+The PRD §16 stack began as a proposal. Architecture v1.6 is Approved. On 21 November 2026, API v1.4.0, UI v0.3 and Data Model v1.4 were approved as conditional design baselines. The 4 December scoped amendment updates the approved revisions to API v1.5.5, UI v0.4.4, Data Model v1.5.6, and AI v1.3. Detection v1.0 remains the approved design baseline. Detection v1.1 remains draft except for the expressly approved DAI-06 linkage, PP-005 attempt-selection and applicability, and 4 December confirmed Other clauses. Coverage calibration and other conditional dependencies retain their recorded statuses.
 
 ### ARC-01 — Frontend and charting stack
 
@@ -544,7 +564,7 @@ These dispositions resolve only the listed M3 decision questions. The separate P
 
 ## Architecture approval blockers and downstream specification decisions
 
-The high-level approaches for ARC-01 through ARC-08 are approved at their recorded scopes, including ARC-06 local verification. Architecture v1.6 is Approved. API_SPEC.yaml v1.5.4, UI_SPEC.md v0.4.3, DATA_MODEL.md v1.5.5, and AI_SPEC.md v1.2 are Approved — Design Baselines subject to documented conditions; their previous baselines are recorded in those documents. SEC-01/02, DAI-01/02/08, and PB-06 are Approved; OPS-06 artifact storage and the OPS-03 capstone artifact-retention policy are Approved; DAI-06 methodology and the narrow linkage-recomputation boundary are approved, while coverage parameters remain Pending Calibration; PP-005's attempt-selection and taxonomy-version-applicability clauses are Approved while the initial taxonomy seed and issue-code policy remain open; OPS-01 deployment suitability remains gated until the provider is verified.
+The high-level approaches for ARC-01 through ARC-08 are approved at their recorded scopes, including ARC-06 local verification. Architecture v1.6 is Approved. API v1.5.5, UI v0.4.4, Data Model v1.5.6 and AI v1.3 include the approved 4 December taxonomy amendment and remain conditional design baselines. PP-005's attempt selection, applicability, scoped seed and confirmed Other policies are approved. Activation still requires proof of review of an actual persisted version. DAI-06 coverage parameters remain Pending Calibration. OPS-01 deployment suitability remains gated until the provider is verified.
 
 ### Remaining architecture-approval blockers
 
@@ -563,7 +583,7 @@ None identified for approval of the logical architecture. SEC-01/02 define the a
 
 ### Downstream specification decisions
 
-- **ARC-02 — REST request/response contracts:** API_SPEC.yaml v1.5.4 is Approved — Design Baseline subject to remaining implementation dependencies; v1.5.3 was the previous version. It incorporates the approved authentication, readiness, CSV parser/mapping/conflict, retry-eligibility, filter-alignment, PP-014 queue snapshot, PP-007 operational parameters, 23 November M3 retry/linkage-recomputation contracts, and 24 November taxonomy-version-scoped aggregation responses. Security, other route rate limits, and notification-routing choices remain assigned to their existing specifications.
+- **ARC-02 — REST request/response contracts:** API v1.5.5 adds the 4 December taxonomy amendment to the v1.5.4 approved conditional baseline. Authenticated Admin commands author and activate immutable versions, and exact-content approval comes from the server-controlled review record. Other route rate limits and notification routing remain assigned to their existing specifications.
 - **ARC-03 — ORM and migration tooling:** SQLAlchemy 2.x and Alembic 1.x were approved under PP-001 on 21 November 2026. Exact compatible releases are recorded in `uv.lock` during project setup.
 - **ARC-04 — SQLite concurrency and recovery details:** PP-007 approves the 5-second per-connection busy timeout, 2 additional rolled-back `SQLITE_BUSY` retries, one-item atomic claim, 5-minute leases, 60-second renewals, 5-second polling, and 60-second reconciliation. Stale-owner writes are rejected; provider calls remain outside transactions.
 - **OPS-02/OPS-03 — Retry and backup parameters:** PP-007 approves 5/15/45-second worker retry delays and `max_attempts=3` total for PP-014-created classification items. The 23 November clarification additionally sets per-run ingestion and per-job-type reconciliation/historical-detection budgets at 3; `BATCH_POLL` and provider-specific notification limits remain unresolved (notification limits under PP-008). Capstone artifact retention and pre-migration/pre-reset development backups are approved; deployment-specific periodic backup cadence and backup retention remain open.

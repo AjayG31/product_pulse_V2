@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet("PP-010", "PP-011", "PP-012", "PP-013", "PP-014", "PP-023", "PP-029", "PP-037", "PP-048")]
+    [ValidateSet("PP-010", "PP-011", "PP-012", "PP-013", "PP-014", "PP-023", "PP-029", "PP-037", "PP-038", "PP-039", "PP-048")]
     [string]$Ticket,
 
     [string]$EvidencePath
@@ -9,9 +9,10 @@ param(
 $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 Set-Location $repoRoot
+$isM5 = $Ticket -in @("PP-038", "PP-039")
 
 if ([string]::IsNullOrWhiteSpace($EvidencePath)) {
-    $evidenceMilestone = if ($Ticket -in @("PP-029", "PP-037", "PP-048")) { "m4" } elseif ($Ticket -in @("PP-012", "PP-013", "PP-014")) { "m2" } else { "m1" }
+    $evidenceMilestone = if ($isM5) { "m5" } elseif ($Ticket -in @("PP-029", "PP-037", "PP-048")) { "m4" } elseif ($Ticket -in @("PP-012", "PP-013", "PP-014")) { "m2" } else { "m1" }
     $EvidencePath = "docs/evidence/$evidenceMilestone/$Ticket.txt"
 }
 $evidenceFile = Join-Path $repoRoot $EvidencePath
@@ -71,7 +72,11 @@ try {
     $env:TMP = $pytestTempRoot
     $env:TMPDIR = $pytestTempRoot
     $pytestBase = Join-Path $pytestTempRoot ("$Ticket-" + [guid]::NewGuid().ToString("N"))
-    $pythonVersion = (& $uvPath run --locked python --version | Out-String).Trim()
+    $uvRun = @("run", "--locked")
+    if ($isM5) {
+        $uvRun += "--offline"
+    }
+    $pythonVersion = (& $uvPath @uvRun python --version | Out-String).Trim()
     if ($LASTEXITCODE -ne 0 -or $pythonVersion -notmatch "^Python 3\.12\.") {
         throw "CPython 3.12 is required; found '$pythonVersion'."
     }
@@ -85,9 +90,16 @@ try {
         )
 
         Write-Output "`n===== $Name ====="
+        if ($isM5) {
+            Write-Output ("Command arguments: " + (ConvertTo-Json -InputObject (@($FilePath) + $Arguments) -Compress))
+        }
         & $FilePath @Arguments
-        if ($LASTEXITCODE -ne 0) {
-            throw "$Name failed with exit code $LASTEXITCODE."
+        $exitCode = $LASTEXITCODE
+        if ($isM5) {
+            Write-Output "Exit code: $exitCode"
+        }
+        if ($exitCode -ne 0) {
+            throw "$Name failed with exit code $exitCode."
         }
     }
 
@@ -98,7 +110,7 @@ try {
         $env:LOCALAPPDATA = Join-Path $repoRoot ".tools/cache/appdata"
         New-Item -ItemType Directory -Force -Path $env:LOCALAPPDATA | Out-Null
         try {
-            Invoke-ExternalCheck -Name $Name -FilePath $uvPath -Arguments @("run", "--locked", "bandit", "-r", "productpulse")
+            Invoke-ExternalCheck -Name $Name -FilePath $uvPath -Arguments ($uvRun + @("bandit", "-r", "productpulse"))
         } finally {
             $env:LOCALAPPDATA = $previousLocalAppData
         }
@@ -195,6 +207,19 @@ try {
             Invoke-ExternalCheck -Name "PP-037 frontend type-check and production build" -FilePath $npmPath -Arguments @("run", "build")
             Invoke-ExternalCheck -Name "PP-037 npm audit" -FilePath $npmPath -Arguments @("audit")
         }
+        "PP-038" {
+            $taxonomyTests = @(
+                "tests/test_taxonomy_api.py",
+                "tests/test_migrations.py",
+                "tests/test_auth.py",
+                "tests/test_linkage_reconciliation.py"
+            )
+            Invoke-ExternalCheck -Name "PP-038 taxonomy, migration and API regression" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-q", "-p", "no:cacheprovider", "--basetemp", $pytestBase) + $taxonomyTests)
+        }
+        "PP-039" {
+            $taxonomyTests = @("tests/test_taxonomy_activation.py", "tests/test_taxonomy_api.py", "tests/test_migrations.py")
+            Invoke-ExternalCheck -Name "PP-039 taxonomy activation and migration regression" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-q", "-p", "no:cacheprovider", "--basetemp", $pytestBase) + $taxonomyTests)
+        }
         "PP-048" {
             Invoke-ExternalCheck -Name "PP-048 existing conflict API pytest" -FilePath $uvPath -Arguments @("run", "--locked", "pytest", "-q", "-p", "no:cacheprovider", "--basetemp", $pytestBase, "tests/test_conflict_resolution.py")
             Invoke-ExternalCheck -Name "PP-048 targeted Vitest / React Testing Library" -FilePath $npmPath -Arguments @("run", "test", "--", "frontend/src/ConflictReview.test.tsx")
@@ -204,10 +229,29 @@ try {
         }
     }
 
+    if ($isM5) {
+        Invoke-ExternalCheck -Name "$Ticket OpenAPI lint" -FilePath $npmPath -Arguments @("exec", "--offline", "--yes", "--package=@redocly/cli@2.82.0", "--", "redocly", "lint", "docs/API_SPEC.yaml")
+        Invoke-BanditCheck -Name "$Ticket Bandit"
+        Write-Output "`n===== governing document hashes (SHA-256) ====="
+        foreach ($document in @("PRD", "API_SPEC", "DATA_MODEL", "AI_SPEC", "UI_SPEC", "DETECTION_SPEC", "SECURITY", "DECISION_REGISTER", "DEFINITION_OF_DONE")) {
+            $extension = if ($document -eq "API_SPEC") { "yaml" } else { "md" }
+            $relativePath = "docs/$document.$extension"
+            $hash = (Get-FileHash -LiteralPath $relativePath -Algorithm SHA256).Hash.ToLowerInvariant()
+            Write-Output "$hash  $relativePath"
+        }
+        $seedFixture = "tests/fixtures/apparel_taxonomy.json"
+        $seedHash = (Get-FileHash -LiteralPath $seedFixture -Algorithm SHA256).Hash.ToLowerInvariant()
+        Write-Output "$seedHash  $seedFixture"
+    }
+
     Write-Output "`n===== source snapshot identity ====="
     & (Join-Path $PSScriptRoot "source-fingerprint.ps1")
     if ($LASTEXITCODE -ne 0) {
         throw "Source fingerprint failed with exit code $LASTEXITCODE."
+    }
+    if ($Ticket -eq "PP-039") {
+        $fullBackendTemp = "${pytestBase}-full"
+        Invoke-ExternalCheck -Name "PP-039 full backend regression including worker startup" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-v", "-p", "no:cacheprovider", "--basetemp", $fullBackendTemp))
     }
     Write-Output "`nTicket $Ticket local checks passed."
 } catch {

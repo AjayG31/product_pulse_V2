@@ -1,14 +1,15 @@
 openapi: 3.1.0
 info:
   title: ProductPulse REST API
-  version: 1.5.4
-  summary: Approved Design Baseline with PP-003/PP-004, PP-014's unchanged classification queue-attempt snapshot, PP-007 worker/SQLite policies, 23 November M3 retry/linkage-recomputation clarifications, and 24 November taxonomy-version-scoped aggregation contracts; remaining calibration and deployment-specific dependencies stay conditional.
+  version: 1.5.5
+  summary: Approved Design Baseline with the 4 December scoped taxonomy amendment for confirmed Other, immutable drafts and content-bound activation approval.
   description: |
-    Conditional design baseline updated on 24 November 2026, based on PRD v1.7,
-    Decision Register v2.3, Tech Stack v1.2.1, Architecture v1.6, and Data Model v1.5.5
+    The 4 December 2026 scoped taxonomy amendment builds on the 24 November
+    conditional design baseline. It uses PRD v1.7, Decision Register v2.4,
+    Tech Stack v1.2.1, Architecture v1.6, and Data Model v1.5.6
     (Approved — Design Baseline; conditional implementation dependencies remain),
     Detection Specification v1.1 (draft clarification), Alert Specification v0.3
-    (draft), and AI_SPEC v1.2. This conditional approval does not resolve other
+    (draft), and AI_SPEC v1.3. This conditional approval does not resolve other
     decisions marked Pending Calibration, Proposed, or Open and does not authorize
     activation of detection, notifications, or other functionality whose
     prerequisites remain unresolved.
@@ -109,7 +110,7 @@ x-contract-decisions:
 
     - PP-007 approves a 5-second SQLite busy timeout with 2 additional `SQLITE_BUSY` retries after rollback; a 5-minute worker lease renewed every 60 seconds; 5-second worker polling; 60-second reconciliation; and 5/15/45-second eligible retry delays. PP-014-created classification work remains limited to 3 total attempts. OPS-02 additionally sets 3 total claims per INGESTION run, per RECONCILIATION job, and per M3 historical DETECTION job. INGESTION Admin recovery creates a new audited run under the same ingestion job and only for safely replayable work; RECONCILIATION and historical DETECTION retry only known-safe transient failures. BATCH_POLL and provider-specific notification retry limits remain unresolved; notification routing, sink selection, and external idempotency remain gated under PP-008. Deployment-specific periodic backup cadence and backup retention remain open. Non-login route rate limits and API versioning are unaffected.
     - GET /incidents exposes its documented filter subset; category_code and source_type are not incident filters. The UI must visibly mark them as unapplied to incident rows, as allowed by PRD §6.2.
-    - Taxonomy defaults are not approved by examples in the PRD; no taxonomy seed content is prescribed here.
+    - AI_SPEC v1.3 defines the approved initial apparel categories, specific codes and confirmed Other exception. Create an immutable draft and require matching Product Owner approval for its exact contents before any activation. This API creates no implicit seed or active version.
   proposed-contract-details-for-review:
 
 
@@ -2235,7 +2236,7 @@ paths:
       operationId: listTaxonomies
       tags: [Administration]
       summary: List taxonomy versions
-      description: Returns version states and audit metadata. Initial taxonomy contents are not chosen by this specification.
+      description: Returns persisted version states, content digests and safe metadata for matching server-held Product Owner approvals, ordered by created_at descending then taxonomy_version_id descending. The list can be empty before provisioning.
       x-required-roles: [ADMIN]
       x-prd-requirements: [F06, PRD 6.7, PRD 8.2]
       x-acceptance-criteria: [AC05]
@@ -2257,13 +2258,23 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
         default:
           $ref: '#/components/responses/InternalServerError'
     post:
       operationId: createTaxonomyVersion
       tags: [Administration]
       summary: Create an immutable taxonomy draft
-      description: Each versioned issue code maps to an explicit stable logical defect identity. Reuse an identity only for a human-reviewed semantically equivalent meaning; changed meanings require a new identity. No historical bulk reclassification is implied.
+      description: |
+        Creates a DRAFT with immutable categories, specific codes and canonical content digest.
+        Specific codes are unique within a version and each maps to an explicit logical defect identity.
+        A changed meaning requires a new code and identity. Reusing a known identity requires the saved meaning to match
+        and human review for semantic equivalence. NO_DEFECT, UNCERTAIN and other_product_defect have no specific issue mappings.
+        Repeat the same request with the same Idempotency-Key to replay the original result without a duplicate write.
+        Reusing the key with different canonical content or choosing an existing version label for a different request returns 409.
+        The key is scoped to the authenticated Admin and this operation and uses the declared 8–200 character bounds.
+        The request accepts taxonomy contents only. Product Owner approval is a separate server-held record.
       security:
         - sessionCookie: []
           csrfToken: []
@@ -2300,6 +2311,7 @@ paths:
       operationId: getTaxonomyVersion
       tags: [Administration]
       summary: Get taxonomy categories and issue mappings
+      description: Returns immutable contents and their canonical digest for review, with matching Product Owner approval metadata when it exists. Review reads never modify a version.
       x-required-roles: [ADMIN]
       x-prd-requirements: [F06, PRD 8.2]
       x-acceptance-criteria: [AC05]
@@ -2318,6 +2330,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
         default:
           $ref: '#/components/responses/InternalServerError'
   /admin/taxonomies/{taxonomy_version_id}/activate:
@@ -2325,7 +2339,17 @@ paths:
       operationId: activateTaxonomyVersion
       tags: [Administration]
       summary: Activate a reviewed taxonomy draft
-      description: Activation atomically retires the former active version and is audited. Taxonomy versions remain immutable after creation.
+      description: |
+        Requires a DRAFT with valid immutable content and a trusted server-held Product Owner approval record
+        for its recomputed content digest. An Admin cannot submit approval with this command.
+        One transaction retires the previous active version, activates the target and appends audit evidence
+        of the actor, affected versions, digest, approval reference and approval time. The version contents
+        and historical data stay immutable. An idempotent replay returns the original successful response
+        without another switch, even after a later version retires the target. Use a detail read for current state.
+        The key is scoped to the authenticated Admin and this operation, uses the declared 8–200 character bounds,
+        and returns 409 if reused for a different version.
+        A new activation request against a non-DRAFT version or a version without matching approval returns 409.
+        Retirement of the prior active version occurs only through this switch. This operation does not dispatch classification, detection or notifications.
       security:
         - sessionCookie: []
           csrfToken: []
@@ -2337,7 +2361,7 @@ paths:
         - $ref: '#/components/parameters/IdempotencyKey'
       responses:
         '200':
-          description: Version activated.
+          description: Version activated or the prior successful activation replayed.
           content:
             application/json:
               schema:
@@ -2350,6 +2374,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
         default:
           $ref: '#/components/responses/InternalServerError'
   /admin/detection-rules:
@@ -3970,7 +3996,7 @@ components:
         defect_feedback_count:
           type: integer
           minimum: 0
-          description: Distinct fully linked feedback source records with a qualifying validated defect classification for taxonomy_version_id; each record counts once per product.
+          description: Distinct fully linked feedback source records with a qualifying validated defect classification for taxonomy_version_id, including confirmed other_product_defect. Each record counts once per product.
         unclassified_feedback_count:
           type: integer
           minimum: 0
@@ -3990,7 +4016,7 @@ components:
         linkage_pending_defect_feedback_count:
           type: integer
           minimum: 0
-          description: Distinct pending-link feedback records with a qualifying validated has_defect=true classification for taxonomy_version_id; separate from defect_feedback_count.
+          description: Distinct pending-link feedback records with a qualifying validated has_defect=true classification for taxonomy_version_id, including confirmed other_product_defect. Report separately from defect_feedback_count.
         linkage_pending_unclassified_feedback_count:
           type: integer
           minimum: 0
@@ -4074,6 +4100,7 @@ components:
             $ref: '#/components/schemas/ProductAssociation'
         defect_breakdown:
           type: array
+          description: Version-scoped breakdown by stable logical defect. The uncoded other_product_defect label contributes to the confirmed total only and has no breakdown row.
           items:
             $ref: '#/components/schemas/DefectBreakdown'
         generated_at:
@@ -4093,8 +4120,10 @@ components:
           type: string
         specific_issue_code:
           type: [string, 'null']
+          description: Null for NO_DEFECT, UNCERTAIN or confirmed other_product_defect. All other definitive defect labels have an approved specific issue code.
         logical_defect_id:
           type: [string, 'null']
+          description: Stable identity mapped from the specific issue code. Null when the label has no specific issue code.
         display_name:
           type: [string, 'null']
       additionalProperties: false
@@ -5496,7 +5525,7 @@ components:
       additionalProperties: false
     TaxonomyVersion:
       type: object
-      required: [taxonomy_version_id, version_label, state, created_by, created_at, categories, issue_codes]
+      required: [taxonomy_version_id, version_label, state, created_by, created_at, categories, issue_codes, content_sha256, owner_approval]
       properties:
         taxonomy_version_id:
           type: string
@@ -5523,6 +5552,28 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TaxonomyIssueCode'
+        content_sha256:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: Lowercase SHA-256 of canonical immutable taxonomy content defined in the Data Model. This field is server-generated.
+        owner_approval:
+          description: Safe read-only projection of the server-held approval matching this content digest. Null until a matching record exists.
+          oneOf:
+            - $ref: '#/components/schemas/TaxonomyOwnerApproval'
+            - type: 'null'
+      additionalProperties: false
+    TaxonomyOwnerApproval:
+      type: object
+      required: [approval_reference, approved_at]
+      properties:
+        approval_reference:
+          type: string
+          minLength: 1
+          description: Safe opaque reference to Product Owner approval of the exact reviewed contents.
+        approved_at:
+          type: string
+          format: date-time
+          description: UTC time recorded for the Product Owner approval.
       additionalProperties: false
     CreateTaxonomyRequest:
       type: object

@@ -133,18 +133,26 @@ def _candidate_key(email: str) -> str:
         return email.strip(" \t\n\r\v\f").casefold()
 
 
-def _record_authorization_denial(context: AuthContext, action: str) -> None:
+def _record_authorization_denial(
+    db: Session,
+    *,
+    action: str,
+    actor_user_id: str,
+    role: str,
+    must_change_password: bool,
+    request_id_value: str,
+) -> None:
     safe_audit(
-        context.db,
+        db,
         action="AUTHORIZATION_DENIED",
         resource_type="ROUTE",
         resource_id=action,
-        actor_user_id=context.user.user_id,
+        actor_user_id=actor_user_id,
         outcome="DENIED",
-        after={"role": context.user.role, "credential_change_required": bool(context.user.must_change_password)},
-        request_id_value=request_id(context.request),
+        after={"role": role, "credential_change_required": bool(must_change_password)},
+        request_id_value=request_id_value,
     )
-    context.db.commit()
+    db.commit()
 
 
 def get_auth_context(
@@ -174,16 +182,42 @@ def get_auth_context(
 
 def get_normal_context(context: AuthContext = Depends(get_auth_context)) -> AuthContext:
     if context.user.must_change_password:
-        _record_authorization_denial(context, "NORMAL_APPLICATION_ACCESS")
+        _record_authorization_denial(
+            context.db, action="NORMAL_APPLICATION_ACCESS", actor_user_id=context.user.user_id,
+            role=context.user.role, must_change_password=context.user.must_change_password,
+            request_id_value=request_id(context.request),
+        )
         raise ApiError(403, "PASSWORD_CHANGE_REQUIRED", "Change your temporary password before continuing.", "Access denied")
     return context
 
 
-def get_admin_context(context: AuthContext = Depends(get_auth_context)) -> AuthContext:
-    if context.user.role != "ADMIN" or context.user.must_change_password:
-        _record_authorization_denial(context, "ADMIN_USER_MANAGEMENT")
+def require_admin_role(
+    db: Session,
+    *,
+    action: str,
+    actor_user_id: str,
+    role: str,
+    must_change_password: bool,
+    request_id_value: str,
+) -> None:
+    if role != "ADMIN" or must_change_password:
+        _record_authorization_denial(
+            db, action=action, actor_user_id=actor_user_id, role=role, must_change_password=must_change_password,
+            request_id_value=request_id_value,
+        )
         raise ApiError(403, "FORBIDDEN", "You do not have permission to perform this action.", "Access denied")
+
+
+def require_admin_context(context: AuthContext, *, action: str) -> AuthContext:
+    require_admin_role(
+        context.db, action=action, actor_user_id=context.user.user_id, role=context.user.role,
+        must_change_password=context.user.must_change_password, request_id_value=request_id(context.request),
+    )
     return context
+
+
+def get_admin_context(context: AuthContext = Depends(get_auth_context)) -> AuthContext:
+    return require_admin_context(context, action="ADMIN_USER_MANAGEMENT")
 
 
 @router.get("/auth/csrf", response_model=PreLoginCsrfResponse)

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from productpulse.database import create_database_engine
 from productpulse.models import BackgroundJob, BackgroundJobAttempt, Base, TaxonomyVersion, User
 from productpulse.settings import Settings
+from productpulse.taxonomy_content import canonical_taxonomy_content, taxonomy_content_digest
 from productpulse.worker_runtime import (
     APPROVED_MAX_ATTEMPTS,
     RETRY_DELAYS_SECONDS,
@@ -52,9 +53,11 @@ def _add_job(engine, job_id, job_type, max_attempts=3):
                 ))
                 session.flush()
             taxonomy_version_id = f"tax-{job_id}"
+            label = f"test-{job_id}"
             session.add(TaxonomyVersion(
                 taxonomy_version_id=taxonomy_version_id,
-                version_label=f"test-{job_id}",
+                version_label=label,
+                content_sha256=taxonomy_content_digest(canonical_taxonomy_content(label, [], [])),
                 state="DRAFT",
                 created_by="usr-worker-budget",
                 created_at=format_utc(NOW),

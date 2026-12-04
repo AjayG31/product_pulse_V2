@@ -1,0 +1,7 @@
+# Taxonomy governance
+
+On 24 November 2026, the Product Owner approved one explicit taxonomy version per aggregation context and selection of the latest valid eligible attempt within it. On 4 December 2026, the Product Owner separately approved assigning the active approved version when classification work is first assigned and preserving it across retries and Batch. The precise durable work-context and recovery design remained open in the 4 December review. [Decision Register](../DECISION_REGISTER.md)
+
+On 4 December 2026, the Product Owner confirmed the first apparel registry scope and authorized the confirmed Other exception. For example, if a complaint supports a broken zipper and a second unmatched defect, the eligible complaint counts once. The zipper can supply cluster evidence under its own rules. Other carries no issue or logical defect identifier and contributes no cluster evidence. [AI specification](../AI_SPEC.md) · [Detection specification](../DETECTION_SPEC.md)
+
+On 4 December 2026, the Product Owner required a server-controlled approval record for the immutable taxonomy digest. Admin activation requires a matching review of the exact persisted contents and atomically retires the prior active version. [Decision Register](../DECISION_REGISTER.md#4-december-2026-follow-up-approval-for-pp-005-and-dai-04) · [Data Model](../DATA_MODEL.md) · [M5 readiness](m5-readiness.md)

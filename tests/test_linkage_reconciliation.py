@@ -39,6 +39,7 @@ from productpulse.security.identity import normalize_email
 from productpulse.security.passwords import hash_password
 from productpulse.security.sessions import utc_text
 from productpulse.settings import Settings
+from productpulse.taxonomy_content import canonical_taxonomy_content, taxonomy_content_digest
 from productpulse.worker_runtime import WorkerRuntime
 
 
@@ -336,13 +337,21 @@ def test_product_aggregates_are_scoped_to_explicit_taxonomy_and_attempt_authorit
         source_feedback.supplier_id = "s-1"
         source_feedback.batch_id = "b-1"
         source_feedback.linkage_status = "LINKED"
-        db.add(TaxonomyVersion(taxonomy_version_id="tax-v1", version_label="test-v1", state="DRAFT", created_by="usr_admin_pp015", created_at=now))
-        db.add(TaxonomyVersion(taxonomy_version_id="tax-v2", version_label="test-v2", state="DRAFT", created_by="usr_admin_pp015", created_at=now))
+        defect = {"category_code": "DEFECT", "display_name": "Defect", "category_kind": "DEFECT"}
+        no_defect = {"category_code": "NO_DEFECT", "display_name": "No defect", "category_kind": "NO_DEFECT"}
+        db.add(TaxonomyVersion(
+            taxonomy_version_id="tax-v1", version_label="test-v1", state="DRAFT", created_by="usr_admin_pp015", created_at=now,
+            content_sha256=taxonomy_content_digest(canonical_taxonomy_content("test-v1", [defect, no_defect], [])),
+        ))
+        db.add(TaxonomyVersion(
+            taxonomy_version_id="tax-v2", version_label="test-v2", state="DRAFT", created_by="usr_admin_pp015", created_at=now,
+            content_sha256=taxonomy_content_digest(canonical_taxonomy_content("test-v2", [defect], [])),
+        ))
         db.flush()
         db.add_all([
-            TaxonomyCategory(taxonomy_version_id="tax-v1", category_code="DEFECT", display_name="Defect", category_kind="DEFECT"),
-            TaxonomyCategory(taxonomy_version_id="tax-v1", category_code="NO_DEFECT", display_name="No defect", category_kind="NO_DEFECT"),
-            TaxonomyCategory(taxonomy_version_id="tax-v2", category_code="DEFECT", display_name="Defect", category_kind="DEFECT"),
+            TaxonomyCategory(taxonomy_version_id="tax-v1", **defect),
+            TaxonomyCategory(taxonomy_version_id="tax-v1", **no_defect),
+            TaxonomyCategory(taxonomy_version_id="tax-v2", **defect),
         ])
         db.add(LogicalDefect(logical_defect_id="ld-1", meaning_description="Synthetic test defect", created_by="usr_admin_pp015", created_at=now))
         db.flush()
@@ -425,7 +434,10 @@ def test_historical_result_fingerprint_persists_exact_taxonomy_and_fails_closed(
     now = "2026-11-24T10:00:00.000Z"
     try:
         with Session(engine) as db:
-            db.add(TaxonomyVersion(taxonomy_version_id="tax-historical", version_label="test-historical", state="DRAFT", created_by="usr_admin_pp015", created_at=now))
+            db.add(TaxonomyVersion(
+                taxonomy_version_id="tax-historical", version_label="test-historical", state="DRAFT", created_by="usr_admin_pp015", created_at=now,
+                content_sha256=taxonomy_content_digest(canonical_taxonomy_content("test-historical", [], [])),
+            ))
             db.add(LogicalDefect(logical_defect_id="ld-historical", meaning_description="Synthetic historical defect", created_by="usr_admin_pp015", created_at=now))
             db.flush()
             db.add(DefectCluster(

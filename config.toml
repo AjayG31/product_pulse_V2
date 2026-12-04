@@ -1,0 +1,42 @@
+# Codex configuration for ProductPulse.
+
+# Default model for general coding tasks.
+default_model = "gpt-6-luna"
+default_reasoning_effort = "xhigh"
+
+# Model and reasoning effort for planning.
+plan_mode_model = "gpt-6.2-sol"
+plan_mode_reasoning_effort = "high"
+
+# Model and reasoning effort for code generation.
+execute_mode_model = "gpt-6-luna"
+execute_mode_reasoning_effort = "xhigh"
+
+# Model and reasoning effort for debugging.
+debug_mode_model = "gpt-6.2-sol"
+debug_mode_reasoning_effort = "high"
+
+# Model and reasoning effort for documentation generation.
+doc_mode_model = "gpt-6-luna"
+doc_mode_reasoning_effort = "xhigh"
+
+# Enable automatic switching based on task type.
+auto_switch_models = true
+
+# Logging settings.
+log_level = "info"
+log_file = "~/codex_logs.txt"
+
+# How it works:
+# - Default mode uses default_model for normal coding queries.
+# - Plan mode uses plan_mode_model for deep reasoning, such as architecture design.
+# - Execute mode uses execute_mode_model for code generation.
+# - Debug mode uses debug_mode_model for troubleshooting and fixes.
+# - Doc mode uses doc_mode_model for generating documentation.
+# - A higher reasoning effort can improve depth at increased cost.
+# - With auto_switch_models enabled, the task type can choose the mode.
+
+# CLI examples:
+#   codex --mode plan --model gpt-6.2-sol
+#   codex --mode execute --model gpt-6-luna
+#   codex --mode debug --model gpt-6.2-sol

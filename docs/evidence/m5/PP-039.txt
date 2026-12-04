@@ -1,0 +1,64 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261204182624
+Username: COURSE5\Roshni.Luthria
+RunAs User: COURSE5\Roshni.Luthria
+Configuration Name: 
+Machine: SZML135 (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1 -Ticket PP-039 -EvidencePath docs/evidence/m5/PP-039.txt
+Process ID: 2360
+PSVersion: 5.1.26100.10068
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10068
+BuildVersion: 10.0.26100.10068
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+uv: uv 0.13.9 (6b2d39dcc 2026-11-17 x86_64-pc-windows-msvc)
+Node.js: 24.19.0
+npm: 11.20.0
+Python: Python 3.12.16
+
+===== PP-039 taxonomy activation and migration regression =====
+Command arguments: ["D:\\Roshni_Luthria_OneDrive\\OneDrive - C5i\\Desktop\\capstone project - ajay\\.tools\\bin\\uv.exe","run","--locked","--offline","pytest","-q","-p","no:cacheprovider","--basetemp","D:\\Roshni_Luthria_OneDrive\\OneDrive - C5i\\Desktop\\capstone project - ajay\\.tools\\pytest-temp\\PP-039-3490d96dc4f54ce2b01509d728b5750f","tests/test_taxonomy_activation.py","tests/test_taxonomy_api.py","tests/test_migrations.py"]
+
+Exit code: 0
+
+===== PP-039 OpenAPI lint =====
+Command arguments: ["D:\\Roshni_Luthria_OneDrive\\OneDrive - C5i\\Desktop\\capstone project - ajay\\.tools\\npm\\node_modules\\.bin\\npm.cmd","exec","--offline","--yes","--package=@redocly/cli@2.82.0","--","redocly","lint","docs/API_SPEC.yaml"]
+
+Exit code: 0
+
+===== PP-039 Bandit =====
+Command arguments: ["D:\\Roshni_Luthria_OneDrive\\OneDrive - C5i\\Desktop\\capstone project - ajay\\.tools\\bin\\uv.exe","run","--locked","--offline","bandit","-r","productpulse"]
+
+Exit code: 0
+
+===== governing document hashes (SHA-256) =====
+76d5743f94331da73abfb6778066f8a0a190959f9e759aedcc7e333656ac7538  docs/PRD.md
+684a63a704ae7037f31e4ffb2839b96d663ed3f4cc33a4cd4e7d292cf12048a4  docs/API_SPEC.yaml
+c068e159a6c1d236b3eae1dd0fb438414461b892a8ef09c053c57ce6f19960e4  docs/DATA_MODEL.md
+0f16ea1b06b24e5f8e2087925cb397d1196161e311f09a3e5f72f889b10f5d79  docs/AI_SPEC.md
+570a56690c93a321e7bb5a7a9115b4f5c8302b9eb4672a694f9a42af76927444  docs/UI_SPEC.md
+9b0d6df43c287505623c7a92de1abf70b84e82f231bbf7fbc266f612dfb31084  docs/DETECTION_SPEC.md
+f2d210d1bf38e5f5ac96d440fb204f1ad6c0f42ba64072e928888843797f81fb  docs/SECURITY.md
+3dcff1a7ca3a938f57de9869a8779359b0ff3c098ebcff03912fdacb2c46f0e3  docs/DECISION_REGISTER.md
+3abc37317a7951db821d1bff7d464a1977ac0da5188dbe48dd1644a8063b5134  docs/DEFINITION_OF_DONE.md
+83acdd625fa9ec8fb138f665910b212a325f6e4b42c63d8e0c94d305d190b950  tests/fixtures/apparel_taxonomy.json
+
+===== source snapshot identity =====
+Implementation source snapshot v2 SHA-256 (generated artifacts excluded): d1a67f5ada88fbadf43bf6f9d7e8958e9b450fccbb9e0f542d13dc6f732ebf92
+Files included: 97
+
+===== PP-039 full backend regression including worker startup =====
+Command arguments: ["D:\\Roshni_Luthria_OneDrive\\OneDrive - C5i\\Desktop\\capstone project - ajay\\.tools\\bin\\uv.exe","run","--locked","--offline","pytest","-v","-p","no:cacheprovider","--basetemp","D:\\Roshni_Luthria_OneDrive\\OneDrive - C5i\\Desktop\\capstone project - ajay\\.tools\\pytest-temp\\PP-039-3490d96dc4f54ce2b01509d728b5750f-full"]
+
+Exit code: 0
+
+Ticket PP-039 local checks passed.
+**********************
+Windows PowerShell transcript end
+End time: 20261204183036
+**********************
