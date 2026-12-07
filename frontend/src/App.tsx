@@ -19,6 +19,7 @@ import { BrowserRouter } from "react-router";
 
 import { AuthProvider, useAuth } from "./auth";
 import { AdminConflictReview } from "./conflicts";
+import { DemoContextSelector, FeedbackExplorer, OverviewDashboard, ProductExplorer, type DemoContext } from "./demo";
 import { AdminIngestion } from "./ingestion";
 import { AdminUserManagement } from "./users";
 
@@ -205,10 +206,22 @@ function ForcedPasswordChangePage() {
   );
 }
 
-function FoundationPage() {
+type AppPage = "overview" | "products" | "feedback" | "ingestion" | "conflicts" | "users";
+
+function ProductPulseWorkspace() {
   const { user, signOut } = useAuth();
   const [error, setError] = useState("");
-  const [adminPanel, setAdminPanel] = useState<"ingestion" | "conflicts" | "users">("ingestion");
+  const [page, setPage] = useState<AppPage>("overview");
+  const [demoContext, setDemoContext] = useState<DemoContext>({ classifier_provider: "", taxonomy_version_id: "" });
+  const [feedbackProductId, setFeedbackProductId] = useState<string | undefined>();
+  const [contributingFeedbackIds, setContributingFeedbackIds] = useState<string[] | undefined>();
+  const [productToOpen, setProductToOpen] = useState<string | undefined>();
+
+  function openFeedback(productId?: string, feedbackIds?: string[]) {
+    setFeedbackProductId(productId);
+    setContributingFeedbackIds(feedbackIds);
+    setPage("feedback");
+  }
 
   async function logout() {
     try {
@@ -221,50 +234,41 @@ function FoundationPage() {
 
   return (
     <PageFrame>
-      <Container maxWidth="md" sx={{ py: 5 }}>
+      <Container maxWidth="xl" sx={{ py: 4 }}>
         <Stack direction="row" sx={{ mb: 3, justifyContent: "space-between", alignItems: "center" }}>
           <Typography component="h1" variant="h4">
-            Product quality monitoring
+            ProductPulse leadership demo
           </Typography>
           <Button onClick={logout} variant="outlined">Sign out</Button>
         </Stack>
         {error && <Alert role="alert" severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-        <Card variant="outlined">
-          <CardContent>
-            <Typography variant="h6">Application foundation</Typography>
-            <Typography color="text.secondary">
-              Signed in as {user?.email}. Product workflows will appear here as their approved milestones are implemented.
-            </Typography>
-          </CardContent>
-        </Card>
-        {user?.role === "ADMIN" && (
-          <Stack spacing={2}>
-            <Stack direction="row" spacing={1}>
-              <Button
-                variant={adminPanel === "ingestion" ? "contained" : "outlined"}
-                aria-pressed={adminPanel === "ingestion"}
-                onClick={() => setAdminPanel("ingestion")}
-              >
-                Ingestion
-              </Button>
-              <Button
-                variant={adminPanel === "conflicts" ? "contained" : "outlined"}
-                aria-pressed={adminPanel === "conflicts"}
-                onClick={() => setAdminPanel("conflicts")}
-              >
-                Conflict review
-              </Button>
-              <Button
-                variant={adminPanel === "users" ? "contained" : "outlined"}
-                aria-pressed={adminPanel === "users"}
-                onClick={() => setAdminPanel("users")}
-              >
-                Users
-              </Button>
-            </Stack>
-            {adminPanel === "ingestion" ? <AdminIngestion /> : adminPanel === "conflicts" ? <AdminConflictReview /> : <AdminUserManagement />}
-          </Stack>
-        )}
+        <Typography color="text.secondary">Signed in as {user?.email} · {user?.role === "ADMIN" ? "Administrator" : "Business User"}</Typography>
+        <DemoContextSelector value={demoContext} onChange={setDemoContext} />
+        <Stack direction="row" spacing={1} sx={{ mb: 3, flexWrap: "wrap" }} aria-label="Main navigation">
+          {([
+            ["overview", "Overview Dashboard"],
+            ["products", "Product Intelligence"],
+            ["feedback", "Feedback Explorer"],
+          ] as const).map(([key, label]) => (
+            <Button key={key} variant={page === key ? "contained" : "outlined"} aria-pressed={page === key} onClick={() => {
+              if (key === "feedback") openFeedback();
+              else setPage(key);
+            }}>{label}</Button>
+          ))}
+          {user?.role === "ADMIN" && ([
+            ["ingestion", "CSV upload"],
+            ["conflicts", "Conflict review"],
+            ["users", "Users"],
+          ] as const).map(([key, label]) => (
+            <Button key={key} variant={page === key ? "contained" : "outlined"} aria-pressed={page === key} onClick={() => setPage(key)}>{label}</Button>
+          ))}
+        </Stack>
+        {page === "overview" && <OverviewDashboard context={demoContext} onExploreFeedback={openFeedback} />}
+        {page === "products" && <ProductExplorer context={demoContext} initialProductId={productToOpen} onExploreFeedback={(productId) => openFeedback(productId)} />}
+        {page === "feedback" && <FeedbackExplorer key={`${feedbackProductId ?? "all"}:${contributingFeedbackIds?.join(",") ?? "all"}`} context={demoContext} initialProductId={feedbackProductId} initialFeedbackIds={contributingFeedbackIds} onProductOpen={(productId) => { setProductToOpen(productId); setPage("products"); }} />}
+        {user?.role === "ADMIN" && page === "ingestion" && <AdminIngestion />}
+        {user?.role === "ADMIN" && page === "conflicts" && <AdminConflictReview />}
+        {user?.role === "ADMIN" && page === "users" && <AdminUserManagement />}
       </Container>
     </PageFrame>
   );
@@ -277,7 +281,7 @@ function AuthenticatedContent() {
   }
   if (!user) return <LoginPage />;
   if (user.must_change_password) return <ForcedPasswordChangePage />;
-  return <FoundationPage />;
+  return <ProductPulseWorkspace />;
 }
 
 export function App() {

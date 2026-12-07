@@ -1,0 +1,51 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261207182812
+Username: ARLML918\CodexSandboxOffline
+RunAs User: ARLML918\CodexSandboxOffline
+Configuration Name: 
+Machine: ARLML918 (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -Command try { [Console]::OutputEncoding=[System.Text.Encoding]::UTF8 } catch {}
+$ErrorActionPreference = 'Stop'; $demoPath = Join-Path $env:LOCALAPPDATA 'ProductPulse\leadership-demo-2026-12-07'; if (Test-Path -LiteralPath $demoPath) { throw 'Approved demo directory already exists at initialization; stop and request a new path.' }; $env:PRODUCTPULSE_DATA_DIR = $demoPath; $env:PRODUCTPULSE_SQLITE_BUSY_TIMEOUT_MS = '5000'; $env:UV_CACHE_DIR = Join-Path $PWD '.tools\cache'; $env:UV_PYTHON_INSTALL_DIR = Join-Path $PWD '.tools\python'; Start-Transcript -Path 'docs\evidence\demo\PP-062-database-init.txt' -Force | Out-Null; try { Write-Output "Fresh approved target: $demoPath"; & .\.tools\bin\uv.exe run --locked --offline alembic upgrade head; if ($LASTEXITCODE -ne 0) { throw "Alembic upgrade failed with exit code $LASTEXITCODE; preserve the directory and report." }; & .\.tools\bin\uv.exe run --locked --offline alembic current; if ($LASTEXITCODE -ne 0) { throw "Alembic current failed with exit code $LASTEXITCODE." } } finally { Stop-Transcript | Out-Null }
+Process ID: 23452
+PSVersion: 5.1.26100.10068
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10068
+BuildVersion: 10.0.26100.10068
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Fresh approved target: C:\Users\Ajay.Gunjiker\AppData\Local\ProductPulse\leadership-demo-2026-12-07
+
+**********************
+Windows PowerShell transcript end
+End time: 20261207182816
+**********************
+**********************
+Windows PowerShell transcript start
+Start time: 20261207182848
+Username: COURSE5\Ajay.Gunjiker
+RunAs User: COURSE5\Ajay.Gunjiker
+Configuration Name: 
+Machine: ARLML918 (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -Command try { [Console]::OutputEncoding=[System.Text.Encoding]::UTF8 } catch {}
+$ErrorActionPreference = 'Stop'; $demoPath = Join-Path $env:LOCALAPPDATA 'ProductPulse\leadership-demo-2026-12-07'; if (Test-Path -LiteralPath $demoPath) { throw 'Approved demo directory already exists at initialization; stop and request a new path.' }; $env:PRODUCTPULSE_DATA_DIR = $demoPath; $env:PRODUCTPULSE_SQLITE_BUSY_TIMEOUT_MS = '5000'; $env:UV_CACHE_DIR = Join-Path $PWD '.tools\cache'; $env:UV_PYTHON_INSTALL_DIR = Join-Path $PWD '.tools\python'; Start-Transcript -Path 'docs\evidence\demo\PP-062-database-init.txt' -Append | Out-Null; try { Write-Output "Fresh approved target: $demoPath"; & .\.tools\bin\uv.exe run --locked --offline alembic upgrade head; if ($LASTEXITCODE -ne 0) { throw "Alembic upgrade failed with exit code $LASTEXITCODE; preserve the directory and report." }; & .\.tools\bin\uv.exe run --locked --offline alembic current; if ($LASTEXITCODE -ne 0) { throw "Alembic current failed with exit code $LASTEXITCODE." } } finally { Stop-Transcript | Out-Null }
+Process ID: 35008
+PSVersion: 5.1.26100.10068
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10068
+BuildVersion: 10.0.26100.10068
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Fresh approved target: C:\Users\Ajay.Gunjiker\AppData\Local\ProductPulse\leadership-demo-2026-12-07
+
+
+**********************
+Windows PowerShell transcript end
+End time: 20261207182853
+**********************

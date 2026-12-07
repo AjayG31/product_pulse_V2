@@ -25,6 +25,7 @@ from productpulse.api_schemas import (
     UploadPreviewRowResponse,
     RejectionReportLink,
 )
+from productpulse.demo_fixture import local_demo_eligible
 from productpulse.auth_api import AuthContext, _check_session_csrf, get_admin_context
 from productpulse.db_session import get_db
 from productpulse.ingestion.artifacts import ArtifactIntegrityError, ArtifactStore, StagedUpload
@@ -172,6 +173,7 @@ def _preview_response(
         original_filename=upload.original_filename,
         file_size_bytes=upload.file_size_bytes,
         verified_sha256=preview.verified_sha256,
+        local_demo_eligible=local_demo_eligible(upload.upload_kind, preview.verified_sha256),
         parser_contract_version=preview.parser_contract_version,
         column_mappings=json.loads(preview.column_mappings_text),
         state=preview.state,

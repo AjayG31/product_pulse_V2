@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from productpulse.api_common import ApiError, validate_idempotency_key
 from productpulse.api_common import safe_audit
+from productpulse.demo_fixture import DemoFixtureError, assert_demo_review_hash
 from productpulse.api_schemas import (
     ConfirmPreviewRequest,
     IngestionJobCounts,
@@ -21,9 +22,14 @@ from productpulse.api_schemas import (
 )
 from productpulse.auth_api import AuthContext, _check_session_csrf, get_admin_context
 from productpulse.ingestion.artifacts import ArtifactIntegrityError, ArtifactStore
-from productpulse.ingestion.reference_imports import REFERENCE_KINDS, assert_reference_preview_current, persist_reference_rows
+from productpulse.ingestion.reference_imports import (
+    REFERENCE_KINDS,
+    assert_reference_preview_current,
+    persist_reference_rows,
+    reconcile_reference_arrivals,
+)
 from productpulse.models import (
-    BackgroundJob, Batch, CsvUpload, Feedback, IngestionJob, Product, Supplier, UploadPreview, UploadPreviewRow,
+    BackgroundJob, Batch, CsvUpload, Feedback, IngestionJob, Product, SourceCoverage, Supplier, UploadPreview, UploadPreviewRow,
 )
 from productpulse.security.sessions import utc_text
 from productpulse.settings import get_settings
@@ -341,6 +347,23 @@ def confirm_ingestion_preview(
         except ArtifactIntegrityError as error:
             raise ApiError(503, "ARTIFACT_INTEGRITY_ERROR", "The protected upload is unavailable or failed its integrity check.", "Request failed") from error
 
+        demo_manifest = None
+        demo_manifest_sha256 = None
+        if body.processing_mode == "LOCAL_DEMO":
+            try:
+                demo_manifest, demo_manifest_sha256 = assert_demo_review_hash(upload.upload_kind, upload.file_sha256)
+            except DemoFixtureError as error:
+                raise ApiError(422, "LOCAL_DEMO_FIXTURE_REQUIRED", "LOCAL_DEMO requires the approved synthetic reviews fixture.", "Validation failed") from error
+            if (
+                preview.verified_sha256 != upload.file_sha256
+                or preview.total_row_count != 20
+                or preview.accepted_row_count != 20
+                or preview.rejected_row_count != 0
+                or preview.duplicate_row_count != 0
+                or preview.conflict_row_count != 0
+            ):
+                raise ApiError(409, "LOCAL_DEMO_FIXTURE_PREVIEW_INVALID", "The approved fixture preview is not complete.", "Conflict")
+
         keyed_job = db.scalar(select(IngestionJob).where(IngestionJob.idempotency_key == key))
         if keyed_job is not None:
             if keyed_job.preview_id != preview_id or keyed_job.processing_mode != body.processing_mode:
@@ -398,10 +421,40 @@ def confirm_ingestion_preview(
                 raise ApiError(503, "IMPORT_COUNT_MISMATCH", "The preview rows could not be imported consistently.", "Request failed")
             job.persisted_feedback_count = persisted
             _create_classification_queue_item(db, job, now)
+            if body.processing_mode == "LOCAL_DEMO" and demo_manifest is not None and demo_manifest_sha256 is not None:
+                coverage = demo_manifest["complete_event_coverage"][0]
+                scope = coverage["scope"]
+                scope_key = json.dumps(scope, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+                db.add(SourceCoverage(
+                    coverage_id=f"cov_{uuid.uuid4().hex}",
+                    source_type=coverage["source_type"],
+                    scope_type="PRODUCT_SUPPLIER_BATCH",
+                    scope_key=scope_key,
+                    window_start_utc=coverage["start_utc_inclusive"],
+                    window_end_utc=coverage["end_utc_exclusive"],
+                    completeness_status=coverage["completeness"],
+                    ingestion_job_id=job.job_id,
+                    declared_by=context.user.user_id,
+                    declared_at=now,
+                    evidence_note=(
+                        f"LOCAL_DEMO manifest_sha256={demo_manifest_sha256}; "
+                        f"reviews_sha256={upload.file_sha256}; "
+                        f"evaluation_instant_utc={demo_manifest['evaluation_instant_utc']}"
+                    ),
+                ))
         else:
             imported = persist_reference_rows(db, preview, upload, now)
             if imported != preview.accepted_row_count:
                 raise ApiError(503, "IMPORT_COUNT_MISMATCH", "The reference rows could not be imported consistently.", "Request failed")
+            reconcile_reference_arrivals(
+                db,
+                upload_kind=upload.upload_kind,
+                preview_id=preview_id,
+                ingestion_job_id=job.job_id,
+                actor_user_id=context.user.user_id,
+                request_id_value=getattr(context.request.state, "request_id", None),
+                now=now,
+            )
             job.status = "COMPLETED"
             job.completed_at = now
             safe_audit(

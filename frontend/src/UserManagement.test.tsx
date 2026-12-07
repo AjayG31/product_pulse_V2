@@ -65,7 +65,7 @@ describe("Admin user management", () => {
 
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: "Product quality monitoring" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "ProductPulse leadership demo" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Users" })).not.toBeInTheDocument();
     expect(calls.some((url) => url.startsWith("/admin/users"))).toBe(false);
   });

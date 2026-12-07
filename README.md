@@ -14,9 +14,13 @@ The public `GET /health` route reports only the coarse process health contract. 
 
 ## Configuration boundary
 
-The backend reads `PRODUCTPULSE_DATA_DIR` and `PRODUCTPULSE_SQLITE_BUSY_TIMEOUT_MS` from the server process environment when database access is initialized. Neither has a default. Keep `PRODUCTPULSE_DATA_DIR` outside the application repository and public/static directories; it stores the SQLite database and protected CSV artifacts. PP-007 owns the busy-timeout value; until that decision is recorded, do not invent one. `PRODUCTPULSE_OPENAI_API_KEY` is an optional backend-only secret setting and is unused in this foundation. Never put secrets in frontend variables, source control, logs, or API responses.
+The backend reads `PRODUCTPULSE_DATA_DIR` and `PRODUCTPULSE_SQLITE_BUSY_TIMEOUT_MS` from the server process environment when database access is initialized. Neither has a default. Keep `PRODUCTPULSE_DATA_DIR` outside the application repository and public/static directories; it stores the SQLite database and protected CSV artifacts. PP-007 approves a 5,000 ms busy timeout. `PRODUCTPULSE_OPENAI_API_KEY` is an optional backend-only secret setting and is unused by the isolated LOCAL_DEMO path. Never put secrets in frontend variables, source control, logs, or API responses.
 
 Copy `.env.example` only as a reference; its blank values are placeholders, not runnable defaults. For local authentication, configure `PRODUCTPULSE_DATA_DIR` and `PRODUCTPULSE_SQLITE_BUSY_TIMEOUT_MS`, apply schema migrations with `uv run alembic upgrade head`, and provision the first Admin with `uv run python -m productpulse.bootstrap_admin`. The setup command accepts the password only through a hidden prompt. Login throttles are process-local and reset when the API process restarts. OpenAI classification, detection activation, and notifications remain outside M2.
 
 For PP-014 feedback confirmation, choose an explicit processing mode. Confirmation persists the feedback, ingestion job, and one durable `CLASSIFICATION` queue item in the same SQLite transaction. The queue item snapshots `max_attempts=3`; M2 does not claim or execute it, retry it, or call OpenAI. Remaining retry and recovery parameters stay with PP-007.
+
+### Isolated leadership demo
+
+The Product Owner-approved LOCAL_DEMO workflow, fresh-database migration guard, startup commands, and synthetic fixture are documented in the [Demo Mode implementation brief](docs/DEMO_MILESTONE_BRIEF.md) and [`data/leadership-demo-2026-12-07/`](data/leadership-demo-2026-12-07/). This mode is limited to the packaged hash-verified synthetic fixture and makes no OpenAI calls.
 

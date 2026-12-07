@@ -57,6 +57,174 @@ class PageMeta(StrictModel):
     total_pages: int
 
 
+ClassifierProvider = Literal["OPENAI", "LOCAL_DEMO"]
+ClassificationStatus = Literal["QUEUED", "IN_PROGRESS", "COMPLETED", "RETRYABLE_FAILED", "TERMINAL_FAILED", "NEEDS_REVIEW"]
+LinkageStatus = Literal["LINKED", "LINKAGE_PENDING"]
+SourceType = Literal["REVIEW", "RETURN"]
+
+
+class KpiValue(StrictModel):
+    value: int | float | None
+    unit: Literal["feedback_records", "return_records", "returned_units", "incidents", "products", "fraction"]
+    definition_status: Literal["DEFINED_BY_PRD", "PROVISIONAL", "PENDING_DEFINITION"]
+    numerator: int | None = None
+    denominator: int | None = None
+
+
+class DashboardFilters(StrictModel):
+    taxonomy_version_id: str
+    classifier_provider: ClassifierProvider
+    from_utc: str | None = None
+    to_utc: str | None = None
+    product_id: str | None = None
+    category_code: str | None = None
+    supplier_id: str | None = None
+    batch_id: str | None = None
+    logical_defect_id: str | None = None
+    severity: str | None = None
+    incident_status: str | None = None
+    source_type: SourceType | None = None
+
+
+class DashboardKpis(StrictModel):
+    feedback_records_analyzed: KpiValue
+    classification_coverage: KpiValue
+    unique_defect_feedback_records: KpiValue
+    unclassified_feedback_records: KpiValue
+    return_records: KpiValue
+    returned_units: KpiValue
+    active_warnings: KpiValue
+    critical_warnings: KpiValue
+    products_at_risk: KpiValue
+
+
+class DashboardFreshness(StrictModel):
+    last_successful_import_at: str | None = None
+    last_successful_classification_at: str | None = None
+    last_detection_recomputation_at: str | None = None
+    queued_jobs: int
+    running_jobs: int
+    failed_jobs: int
+    oldest_queued_at: str | None = None
+    stale: bool
+    coverage_status: Literal["SUFFICIENT", "INSUFFICIENT", "UNKNOWN"]
+    windows_awaiting_coverage: int
+
+
+class DashboardSummary(StrictModel):
+    generated_at: str
+    applied_filters: DashboardFilters
+    kpis: DashboardKpis
+    freshness: DashboardFreshness
+
+
+class ProvisionalDemoTrend(StrictModel):
+    label: Literal["PROVISIONAL_DEMO_TREND"] = "PROVISIONAL_DEMO_TREND"
+    classifier_provider: Literal["LOCAL_DEMO"] = "LOCAL_DEMO"
+    taxonomy_version_id: str
+    local_ruleset_version: str
+    as_of_utc: str
+    observed_start_utc: str
+    observed_end_utc: str
+    baseline_start_utc: str
+    baseline_end_utc: str
+    observed_defect_feedback_count: int
+    baseline_defect_feedback_count: int
+    normalized_baseline_7d_count: float | None
+    ratio: float | None
+    source_coverage_state: Literal["COMPLETE", "INCOMPLETE", "UNKNOWN"]
+    classification_coverage_state: Literal["COMPLETE", "INCOMPLETE", "UNKNOWN"]
+    trend_state: Literal["PROVISIONAL_INCREASE", "PROVISIONAL_DECREASE", "PROVISIONAL_NO_CHANGE", "ZERO_BASELINE", "INSUFFICIENT_COVERAGE", "INCOMPLETE_CLASSIFICATION"]
+    feedback_ids: list[str]
+
+
+class TrendPoint(StrictModel):
+    bucket_start_utc: str
+    bucket_end_utc: str
+    series_key: str | None = None
+    series_label: str | None = None
+    value: int
+    unit: Literal["feedback_records", "return_records", "returned_units", "incidents", "products"]
+    coverage_state: Literal["SUFFICIENT_NONZERO", "SUFFICIENT_ZERO", "INSUFFICIENT", "UNKNOWN", "NOT_APPLICABLE"]
+    linkage_status: Literal["LINKED", "LINKAGE_PENDING", "MIXED", "NOT_APPLICABLE"]
+
+
+class TrendResponse(StrictModel):
+    metric: Literal["defect_complaints", "defect_category_breakdown", "top_affected_products", "supplier_batch_comparison", "returns_by_reason", "severity_distribution", "unclassified_feedback_records"]
+    bucket: Literal["day", "week"]
+    unit: Literal["feedback_records", "return_records", "returned_units", "incidents", "products"]
+    timezone: Literal["UTC"] = "UTC"
+    applied_filters: DashboardFilters
+    points: list[TrendPoint]
+
+
+class ClassificationLabelSummary(StrictModel):
+    label_role: Literal["PRIMARY", "SECONDARY"]
+    category_code: str
+    category_name: str
+    specific_issue_code: str | None = None
+    logical_defect_id: str | None = None
+    display_name: str | None = None
+
+
+class ClassificationSummary(StrictModel):
+    status: ClassificationStatus
+    has_defect: bool | None = None
+    needs_review: bool | None = None
+    severity_hint: Literal["low", "medium", "high", "critical"] | None = None
+    evidence_excerpt: str | None = None
+    taxonomy_version_id: str
+    schema_version: str | None = None
+    model_id: str | None = None
+    prompt_version: str | None = None
+    api_path: Literal["RESPONSES", "BATCH", "LOCAL_DEMO"] | None = None
+    classifier_provider: ClassifierProvider
+    local_ruleset_version: str | None = None
+    labels: list[ClassificationLabelSummary]
+    error_code: str | None = None
+
+
+class FeedbackSummary(StrictModel):
+    feedback_id: str
+    source_type: SourceType
+    source_record_id: str
+    product_id: str
+    supplier_id: str | None = None
+    batch_id: str | None = None
+    reported_supplier_id: str | None = None
+    reported_batch_id: str | None = None
+    linkage_status: LinkageStatus
+    event_time_utc: str
+    ingested_at: str
+    classification: ClassificationSummary | None = None
+
+
+class FeedbackLineage(StrictModel):
+    record_origin: Literal["CSV_UPLOAD", "SYNTHETIC_SEED"]
+    ingestion_job_id: str | None = None
+    preview_id: str | None = None
+    row_number: int | None = None
+    file_sha256: str | None = None
+    uploaded_by: PublicUser | None = None
+    seed_manifest_ref: str | None = None
+    ingested_at: str
+
+
+class FeedbackDetail(FeedbackSummary):
+    feedback_text: str
+    rating: int | None = None
+    source_label: str | None = None
+    return_quantity: int | None = None
+    return_category: str | None = None
+    lineage: FeedbackLineage
+    linked_incident_ids: list[str]
+
+
+class FeedbackPage(StrictModel):
+    items: list[FeedbackSummary]
+    page: PageMeta
+
+
 class UserPage(StrictModel):
     items: list[PublicUser]
     page: PageMeta
@@ -94,6 +262,7 @@ class UploadPreviewResponse(StrictModel):
     original_filename: str
     file_size_bytes: int = Field(ge=1, le=20000000)
     verified_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    local_demo_eligible: bool = False
     parser_contract_version: str
     column_mappings: list[UploadColumnMapping]
     state: PreviewState
@@ -154,7 +323,7 @@ class ResolveConflictRequest(StrictModel):
     resolution_note: str = Field(min_length=1, max_length=2000)
 
 
-ImportProcessingMode = Literal["HISTORICAL_BATCH", "INCREMENTAL_RESPONSES"]
+ImportProcessingMode = Literal["HISTORICAL_BATCH", "INCREMENTAL_RESPONSES", "LOCAL_DEMO"]
 IngestionJobStatus = Literal["QUEUED", "RUNNING", "COMPLETED", "PARTIAL", "FAILED"]
 RetryEligibilityReason = Literal[
     "ELIGIBLE", "NOT_FAILED", "WORK_IN_PROGRESS", "NO_RETRYABLE_WORK", "BLOCKING_CAUSE_UNRESOLVED",
@@ -253,6 +422,7 @@ class FeedbackLinkageResponse(StrictModel):
 class ProductSummary(StrictModel):
     product_id: str
     taxonomy_version_id: str
+    classifier_provider: ClassifierProvider
     name: str | None = None
     category: str | None = None
     defect_feedback_count: int = Field(ge=0)
@@ -268,6 +438,7 @@ class ProductSummary(StrictModel):
 
 class ProductPage(StrictModel):
     taxonomy_version_id: str
+    classifier_provider: ClassifierProvider
     items: list[ProductSummary]
     page: PageMeta
 

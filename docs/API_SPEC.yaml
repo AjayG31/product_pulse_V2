@@ -1,15 +1,15 @@
 openapi: 3.1.0
 info:
   title: ProductPulse REST API
-  version: 1.5.5
-  summary: Approved Design Baseline with the 4 December scoped taxonomy amendment for confirmed Other, immutable drafts and content-bound activation approval.
+  version: 1.5.7
+  summary: Approved Design Baseline with 7 December LOCAL_DEMO and DAI-09 exact-linkage amendments.
   description: |
-    The 4 December 2026 scoped taxonomy amendment builds on the 24 November
-    conditional design baseline. It uses PRD v1.7, Decision Register v2.4,
-    Tech Stack v1.2.1, Architecture v1.6, and Data Model v1.5.6
+    The 7 December 2026 scoped LOCAL_DEMO and exact-ID linkage amendments build on the 4 December
+    conditional design baseline. It uses PRD v1.9, Decision Register v2.6,
+    Tech Stack v1.2.1, Architecture v1.6, and Data Model v1.6.1
     (Approved — Design Baseline; conditional implementation dependencies remain),
-    Detection Specification v1.1 (draft clarification), Alert Specification v0.3
-    (draft), and AI_SPEC v1.3. This conditional approval does not resolve other
+    Detection Specification v1.2 (draft with scoped demo-only trend clause), Alert Specification v0.3
+    (draft), and AI_SPEC v1.4. This scoped amendment does not resolve other
     decisions marked Pending Calibration, Proposed, or Open and does not authorize
     activation of detection, notifications, or other functionality whose
     prerequisites remain unresolved.
@@ -23,7 +23,10 @@ info:
     identifier: LicenseRef-ProductPulse
 servers:
   - url: /
-    description: Same-origin API; deployment host and API version prefix are not selected.
+    description: >-
+      Same-origin API. Local Vite development forwards the unchanged /auth,
+      /admin, /dashboard, /products, /feedback, /readiness, and /health paths
+      to 127.0.0.1:8000 while preserving the browser origin and host-only cookie.
 tags:
   - name: Authentication
     description: Secure email/password login and server-side session lifecycle.
@@ -53,23 +56,26 @@ tags:
     description: Public coarse health and Admin operational/audit summaries.
 security:
   - sessionCookie: []
-x-contract-status: Approved — Design Baseline
-x-revision-date: 2026-11-24
-x-approval-date: 2026-11-24
-x-previous-approved-version: 1.5.3
+x-contract-status: Approved - Design Baseline with scoped 7 December LOCAL_DEMO and DAI-09 exact-ID linkage amendments
+x-revision-date: 2026-12-07
+x-approval-date: 2026-12-07
+x-previous-approved-version: 1.5.6
 x-source-documents:
-  prd: PRD.md v1.7
-  decision_register: DECISION_REGISTER.md v2.3
+  prd: PRD.md v1.9
+  decision_register: DECISION_REGISTER.md v2.6
   tech_stack: TECH_STACK.md v1.2.1
   architecture: ARCHITECTURE.md v1.6
-  data_model: DATA_MODEL.md v1.5.5, Approved — Design Baseline with conditional implementation dependencies
-  detection_spec: DETECTION_SPEC.md v1.1, draft clarification; v1.0 remains approved baseline
+  data_model: DATA_MODEL.md v1.6.1, Approved Design Baseline with scoped LOCAL_DEMO and DAI-09 amendments
+  detection_spec: DETECTION_SPEC.md v1.2, draft with scoped Demo Mode trend clause; v1.0 remains approved baseline
   alert_spec: ALERT_SPEC.md v0.3, draft; not approved for implementation
 x-contract-decisions:
   approved-behavior:
     - Admin and Business User are the only MVP roles; authorization is enforced by the backend on every protected operation.
     - Upload, preview, confirmation, ingestion retry, configuration, reconciliation, and detailed operations are Admin-only.
-    - Every confirmed review/return import has an explicit Admin-selected processing mode: HISTORICAL_BATCH or INCREMENTAL_RESPONSES. Newly persisted eligible feedback is automatically queued through the corresponding OpenAI API; reference imports have no mode. Retries preserve the mode.
+    - Normal review/return imports have an explicit Admin-selected HISTORICAL_BATCH or INCREMENTAL_RESPONSES mode and use the corresponding OpenAI API; reference imports have no mode. Retries preserve the mode.
+    - The additive LOCAL_DEMO mode is accepted only for the hash-matched packaged synthetic fixture in the isolated demo database. The preview response exposes local_demo_eligible and confirmation rechecks it. Demo classification never calls OpenAI.
+    - Every classification-backed dashboard/product/feedback read selects one classifier_provider and, where required, one taxonomy_version_id. OPENAI and LOCAL_DEMO attempts are never combined.
+    - The provisional demo trend read uses only the fixture manifest's exact complete scope and definitive LOCAL_DEMO results; it is read-only and emits no severity, incident, detection result, or notification.
     - A validated classification has one PRIMARY label and at most one SECONDARY label; the API response array contains no more than two labels, and the backend enforces role uniqueness and classification-state invariants.
     - Preview identity is immutable and confirmation is bound to the verified SHA-256 of the staged bytes.
     - Authenticated GET /readiness is read-only and exposes coarse readiness to Admin and Business User roles. UNKNOWN is returned when the backend cannot reliably determine a readiness status and is never interpreted as ACTIVE, HEALTHY, or evidence of zero product defects. INACTIVE detection is not zero defects; secrets and Admin-only configuration are excluded. Readiness does not authorize actions or activate detection/notifications.
@@ -94,13 +100,14 @@ x-contract-decisions:
     - First Admin setup is one-time and protected. Admin-created/reset temporary passwords require change before normal use; reset/deactivation/change revokes sessions. Email normalization and login throttles follow the approved SEC-01/02 contract.
     - CSV uploads are capped at 20,000,000 bytes and 50,000 logical data records; strict UTF-8 permits one leading BOM; five parser-contract versions, offset-aware millisecond UTC timestamps, exact IDs, and field limits follow DAI-01.
     - DAI-02 preserves source rows: identical payloads are no-ops, changed payloads conflict and never overwrite. Reference conflicts use explicit KEEP_EXISTING, DISMISS, or guarded APPLY_INCOMING_REFERENCE with stale-state 409.
+    - DAI-09 reconciles affected LINKAGE_PENDING feedback after successful product, supplier, or batch reference imports only when every required ID matches exactly and product/supplier/batch relationships are consistent and unambiguous. Missing/ambiguous links remain pending; conflicting IDs are never guessed, fabricated, or overwritten. Linkage events, audit provenance, and durable RECONCILIATION jobs are created atomically with the reference import; existing retries and idempotency apply. Classification and taxonomy history remain unchanged; dashboard aggregates reflect corrected linkage. LOCAL_DEMO reconciliation does not activate detection, create incidents, or send notifications.
     - Preview idempotency keys bind to request fingerprints; previews bind exact bytes/hash, parser version, mappings, and outcomes. Rejection reports are protected formula-safe UTF-8 CSV for rejected/conflicting rows only, excluding raw feedback and duplicate no-ops.
   pending-or-open:
 
 
     - Exact readiness degradation thresholds and provider-health assessment parameters remain pending for the operations specification. Until readiness can be established using approved assessment parameters, the endpoint returns UNKNOWN.
     - OPS-03 retains synthetic uploads, previews, row reasons, rejection reports, and audit evidence through the capstone period without automatic per-artifact expiry. Cleanup is limited to documented synthetic reset/reseed after coherent backup and reference/audit checks. Deployment-specific backup cadence and backup retention remain open.
-    - Coverage declaration writes are not exposed; seed/worker ownership and a future Admin declaration contract depend on DAI-06 scope and completeness decisions.
+    - General coverage-declaration writes remain unavailable pending DAI-06 scope/completeness decisions. The only write exception is an exact hash-matched synthetic LOCAL_DEMO fixture manifest stored by the demo worker; it does not establish general DAI-06 policy.
     - F16 evaluation datasets/reports, local verification and pre-merge checklist evidence (AC17), and rollback/health-check results (AC18), remain external engineering evidence; the API exposes no runtime endpoint for them.
     - PB-01 detection thresholds and minimum counts remain Pending Calibration; this contract sets no default values.
     - DAI-06 coverage scope vocabulary and completeness/calibration rules remain Pending Calibration.
@@ -110,7 +117,7 @@ x-contract-decisions:
 
     - PP-007 approves a 5-second SQLite busy timeout with 2 additional `SQLITE_BUSY` retries after rollback; a 5-minute worker lease renewed every 60 seconds; 5-second worker polling; 60-second reconciliation; and 5/15/45-second eligible retry delays. PP-014-created classification work remains limited to 3 total attempts. OPS-02 additionally sets 3 total claims per INGESTION run, per RECONCILIATION job, and per M3 historical DETECTION job. INGESTION Admin recovery creates a new audited run under the same ingestion job and only for safely replayable work; RECONCILIATION and historical DETECTION retry only known-safe transient failures. BATCH_POLL and provider-specific notification retry limits remain unresolved; notification routing, sink selection, and external idempotency remain gated under PP-008. Deployment-specific periodic backup cadence and backup retention remain open. Non-login route rate limits and API versioning are unaffected.
     - GET /incidents exposes its documented filter subset; category_code and source_type are not incident filters. The UI must visibly mark them as unapplied to incident rows, as allowed by PRD §6.2.
-    - AI_SPEC v1.3 defines the approved initial apparel categories, specific codes and confirmed Other exception. Create an immutable draft and require matching Product Owner approval for its exact contents before any activation. This API creates no implicit seed or active version.
+    - AI_SPEC v1.4 defines the approved initial apparel categories, specific codes and confirmed Other exception, with a separately approved exact fixture for isolated LOCAL_DEMO. Create an immutable draft and require matching trusted approval for its exact contents before activation. This API creates no implicit seed or active version.
   proposed-contract-details-for-review:
 
 
@@ -225,6 +232,7 @@ x-csv-input-contract:
   linkage:
     precedence: Use valid identifiers supplied in feedback row first; otherwise use explicit imported reference data as approved by DAI-01.
     unresolved: Preserve otherwise-valid rows as LINKAGE_PENDING; label product-level analytics only when product_id is valid; create no product-only incident or automatic notification.
+    reference_arrival_reconciliation: After a successful confirmed product, supplier, or batch reference import, reconcile only affected LINKAGE_PENDING feedback with all exact source IDs and a consistent product/supplier/batch mapping. Preserve missing, ambiguous, and conflicting links for explicit Admin resolution; never guess or overwrite. Preserve source identity/text, classifications, and taxonomy versions. Append the existing linkage event/audit provenance and create one idempotent durable RECONCILIATION job per resolved feedback in the import transaction. Recompute affected source-derived aggregates; do not enqueue classification work.
     conflict: Conflicting mappings are surfaced for Admin review and are never last-write-wins.
   reference_conflicts:
     KEEP_EXISTING: Mark reviewed/resolved with no data change.
@@ -544,9 +552,9 @@ paths:
         separate. No return/failure rate is returned without an approved sales
         denominator. PB-05 metrics whose definitions are unsettled are
         returned with a null value and PENDING_DEFINITION. Each response uses
-        exactly one explicitly supplied taxonomy_version_id for classification-
-        backed metrics; omission is a validation error, and no cross-version
-        fallback or combination is performed.
+        exactly one explicitly supplied taxonomy_version_id and
+        classifier_provider for classification-backed metrics; omission is a
+        validation error. Results from OPENAI and LOCAL_DEMO are never combined.
       x-required-roles: [ADMIN, BUSINESS_USER]
       x-prd-requirements: [F09, F15, PRD 6.2, PRD 9.1]
       x-acceptance-criteria: [AC08, AC16, AC20, AC21, AC24]
@@ -559,6 +567,7 @@ paths:
             type: string
             minLength: 1
             maxLength: 128
+        - $ref: '#/components/parameters/ClassifierProvider'
         - $ref: '#/components/parameters/FromUtc'
         - $ref: '#/components/parameters/ToUtc'
         - $ref: '#/components/parameters/ProductIdFilter'
@@ -580,6 +589,7 @@ paths:
                 generated_at: '2026-11-21T09:00:00Z'
                 applied_filters:
                   taxonomy_version_id: tax-v1
+                  classifier_provider: OPENAI
                   from_utc: '2026-11-01T00:00:00Z'
                   to_utc: '2026-11-21T00:00:00Z'
                 kpis:
@@ -639,12 +649,63 @@ paths:
           $ref: '#/components/responses/ValidationError'
         default:
           $ref: '#/components/responses/InternalServerError'
+  /dashboard/provisional-demo-trends:
+    get:
+      operationId: getProvisionalDemoTrends
+      tags: [Dashboard]
+      summary: Read provisional 7-day versus 28-day synthetic demo trends
+      description: >-
+        Demo-only read. The fixture manifest must establish full source coverage
+        for the exact scope and 35-day window, and all feedback in both windows
+        must have definitive classifications from LOCAL_DEMO. Returns counts,
+        normalized comparison and visible coverage state. No calibrated threshold,
+        severity, detection result, incident, or notification is produced.
+      x-required-roles: [ADMIN, BUSINESS_USER]
+      x-prd-requirements: [F08, F09, F10, PRD 9.1]
+      x-acceptance-criteria: [AC20, AC21, AC24]
+      parameters:
+        - name: classifier_provider
+          in: query
+          required: true
+          schema:
+            type: string
+            const: LOCAL_DEMO
+        - name: taxonomy_version_id
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: as_of_utc
+          in: query
+          required: true
+          description: Evaluation instant for [T-7d,T) and [T-35d,T-7d), both UTC and half-open.
+          schema:
+            type: string
+            format: date-time
+        - $ref: '#/components/parameters/ProductIdFilter'
+        - $ref: '#/components/parameters/SupplierIdFilter'
+        - $ref: '#/components/parameters/BatchIdFilter'
+      responses:
+        '200':
+          description: Read-only provisional synthetic-demo trend; no severity or incident decision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProvisionalDemoTrend'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        default:
+          $ref: '#/components/responses/InternalServerError'
   /dashboard/trends:
     get:
       operationId: getDashboardTrends
       tags: [Dashboard]
       summary: Get dashboard time series and breakdowns
-      description: Returns count-based series with units, UTC bucket boundaries, coverage, and linkage context. Supply exactly one taxonomy_version_id for the aggregate context; no product failure rates or cross-version combinations are calculated.
+      description: Returns count-based series with units, UTC bucket boundaries, coverage, and linkage context. Supply exactly one taxonomy_version_id and classifier_provider; provider and taxonomy versions are never combined. No product failure rates are calculated.
       x-required-roles: [ADMIN, BUSINESS_USER]
       x-prd-requirements: [F09, F10, PRD 6.2, PRD 6.3, PRD 9.1]
       x-acceptance-criteria: [AC08, AC09, AC12, AC19, AC21]
@@ -657,6 +718,7 @@ paths:
             type: string
             minLength: 1
             maxLength: 128
+        - $ref: '#/components/parameters/ClassifierProvider'
         - name: metric
           in: query
           required: true
@@ -693,6 +755,7 @@ paths:
                 timezone: UTC
                 applied_filters:
                   taxonomy_version_id: tax-v1
+                  classifier_provider: OPENAI
                   product_id: P1001
                 points:
                   - bucket_start_utc: '2026-11-19T00:00:00Z'
@@ -790,7 +853,7 @@ paths:
       operationId: listProducts
       tags: [Products]
       summary: Search and paginate products
-      description: Returns product identities and display fields with count summaries for the requested UTC interval and exactly one explicitly selected taxonomy version. Omission is a validation error; versions are never implicitly combined.
+      description: Returns product identities and display fields with count summaries for the requested UTC interval and exactly one explicitly selected taxonomy version and classifier provider. Omission is a validation error; versions and providers are never implicitly combined.
       x-required-roles: [ADMIN, BUSINESS_USER]
       x-prd-requirements: [F09, F10, PRD 6.3]
       x-acceptance-criteria: [AC12, AC19]
@@ -803,6 +866,7 @@ paths:
             type: string
             minLength: 1
             maxLength: 128
+        - $ref: '#/components/parameters/ClassifierProvider'
         - name: q
           in: query
           schema:
@@ -851,6 +915,7 @@ paths:
             type: string
             minLength: 1
             maxLength: 128
+        - $ref: '#/components/parameters/ClassifierProvider'
         - $ref: '#/components/parameters/FromUtc'
         - $ref: '#/components/parameters/ToUtc'
       responses:
@@ -873,11 +938,12 @@ paths:
       operationId: listFeedback
       tags: [Feedback]
       summary: Search and paginate source feedback
-      description: Returns original records and classification states. Failed, pending, and needs-review attempts remain explicit and are not represented as NO_DEFECT. Business Users have read-only access.
+      description: Returns original records and classification states for one explicitly selected classifier_provider. Failed, pending, and needs-review attempts remain explicit and are not represented as NO_DEFECT. Business Users have read-only access.
       x-required-roles: [ADMIN, BUSINESS_USER]
       x-prd-requirements: [F07, F10, PRD 6.5, PRD 7.3, PRD 8.3]
       x-acceptance-criteria: [AC05, AC06, AC12, AC19, AC23, AC24]
       parameters:
+        - $ref: '#/components/parameters/ClassifierProvider'
         - name: q
           in: query
           description: Search source ID and feedback text. Feedback is untrusted data, never an instruction.
@@ -938,6 +1004,7 @@ paths:
       x-acceptance-criteria: [AC05, AC12, AC19, AC23, AC24]
       parameters:
         - $ref: '#/components/parameters/FeedbackIdPath'
+        - $ref: '#/components/parameters/ClassifierProvider'
       responses:
         '200':
           description: Feedback source record.
@@ -1626,6 +1693,7 @@ paths:
                 original_filename: reviews.csv
                 file_size_bytes: 18320
                 verified_sha256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+                local_demo_eligible: false
                 parser_contract_version: reviews-v1
                 column_mappings:
                   - source_column_index: 0
@@ -1797,6 +1865,7 @@ paths:
         for the ingestion job in the same SQLite transaction. The item is
         QUEUED with attempt_count 0 and max_attempts 3 (total claimed attempts,
         including the initial attempt), per the scoped OPS-02 clarification.
+        A confirmed product/supplier/batch reference import has no processing_mode and creates no CLASSIFICATION job. In the same transaction, it reconciles affected pending feedback only when all exact IDs and the full product/supplier/batch relationship match; each resolved record receives the existing append-only linkage/audit event and one durable RECONCILIATION job with the approved retry budget. Missing or conflicting links remain pending. Confirmation replay returns the same ingestion job and cannot duplicate links, events, or recomputation jobs.
         Queue creation does not make a provider call; downstream worker execution
         is outside this confirmation request. A different mode on repeat confirmation
         conflicts. Reference-data previews omit processing_mode. INVALID or
@@ -1807,7 +1876,7 @@ paths:
         - sessionCookie: []
           csrfToken: []
       x-required-roles: [ADMIN]
-      x-decision-references: [DAI-07, DAI-08, OPS-02]
+      x-decision-references: [DAI-07, DAI-08, DAI-09, OPS-02]
       x-prd-requirements: [F02, F03, F07, PRD 7.3]
       x-acceptance-criteria: [AC01, AC02, AC03, AC04, AC23]
       parameters:
@@ -1824,7 +1893,7 @@ paths:
               processing_mode: HISTORICAL_BATCH
       responses:
         '202':
-          description: Confirmation committed and ingestion job queued.
+          description: Confirmation committed; status reflects the upload kind and any resulting background work is separately visible.
           content:
             application/json:
               schema:
@@ -3225,6 +3294,13 @@ components:
         minimum: 1
         maximum: 100
         default: 50
+    ClassifierProvider:
+      name: classifier_provider
+      in: query
+      required: true
+      description: Select one provenance stream. OPENAI and LOCAL_DEMO attempts are never combined.
+      schema:
+        $ref: '#/components/schemas/ClassifierProvider'
     SortOrder:
       name: sort_order
       in: query
@@ -3572,7 +3648,10 @@ components:
       enum: [REVIEWS, RETURNS, PRODUCT_REFERENCE, SUPPLIER_REFERENCE, BATCH_REFERENCE]
     ImportProcessingMode:
       type: string
-      enum: [HISTORICAL_BATCH, INCREMENTAL_RESPONSES]
+      enum: [HISTORICAL_BATCH, INCREMENTAL_RESPONSES, LOCAL_DEMO]
+    ClassifierProvider:
+      type: string
+      enum: [OPENAI, LOCAL_DEMO]
     PreviewState:
       type: string
       enum: [READY, INVALID, CONFIRMED, EXPIRED]
@@ -3838,12 +3917,14 @@ components:
       additionalProperties: false
     DashboardFilters:
       type: object
-      required: [taxonomy_version_id]
+      required: [taxonomy_version_id, classifier_provider]
       properties:
         taxonomy_version_id:
           type: string
           minLength: 1
           maxLength: 128
+        classifier_provider:
+          $ref: '#/components/schemas/ClassifierProvider'
         from_utc:
           type: [string, 'null']
           format: date-time
@@ -3922,6 +4003,63 @@ components:
         freshness:
           $ref: '#/components/schemas/DashboardFreshness'
       additionalProperties: false
+    ProvisionalDemoTrend:
+      type: object
+      required: [label, classifier_provider, taxonomy_version_id, local_ruleset_version, as_of_utc, observed_start_utc, observed_end_utc, baseline_start_utc, baseline_end_utc, observed_defect_feedback_count, baseline_defect_feedback_count, normalized_baseline_7d_count, ratio, source_coverage_state, classification_coverage_state, trend_state, feedback_ids]
+      properties:
+        label:
+          type: string
+          const: PROVISIONAL_DEMO_TREND
+        classifier_provider:
+          type: string
+          const: LOCAL_DEMO
+        taxonomy_version_id:
+          type: string
+        local_ruleset_version:
+          type: string
+        as_of_utc:
+          type: string
+          format: date-time
+        observed_start_utc:
+          type: string
+          format: date-time
+        observed_end_utc:
+          type: string
+          format: date-time
+        baseline_start_utc:
+          type: string
+          format: date-time
+        baseline_end_utc:
+          type: string
+          format: date-time
+        observed_defect_feedback_count:
+          type: integer
+          minimum: 0
+        baseline_defect_feedback_count:
+          type: integer
+          minimum: 0
+        normalized_baseline_7d_count:
+          type: [number, 'null']
+          minimum: 0
+        ratio:
+          type: [number, 'null']
+          minimum: 0
+          description: Null for insufficient coverage or a zero baseline; never infinity.
+        source_coverage_state:
+          type: string
+          enum: [COMPLETE, INCOMPLETE, UNKNOWN]
+        classification_coverage_state:
+          type: string
+          enum: [COMPLETE, INCOMPLETE, UNKNOWN]
+        trend_state:
+          type: string
+          enum: [PROVISIONAL_INCREASE, PROVISIONAL_DECREASE, PROVISIONAL_NO_CHANGE, ZERO_BASELINE, INSUFFICIENT_COVERAGE, INCOMPLETE_CLASSIFICATION]
+        feedback_ids:
+          type: array
+          items:
+            type: string
+          description: Source feedback IDs that support the observed demo count; no raw feedback text is returned here.
+      additionalProperties: false
     TrendPoint:
       type: object
       required: [bucket_start_utc, bucket_end_utc, value, coverage_state, linkage_status]
@@ -3981,7 +4119,7 @@ components:
         this version are shown as unclassified; another version is never used as fallback.
         LINKAGE_PENDING feedback is reported separately and never implies product-only incidents
         or automatic notifications. Return records and returned units remain separate measures.
-      required: [product_id, taxonomy_version_id, defect_feedback_count, unclassified_feedback_count, return_record_count, linkage_pending_feedback_count, linkage_pending_defect_feedback_count, linkage_pending_unclassified_feedback_count, linkage_pending_return_record_count]
+      required: [product_id, taxonomy_version_id, classifier_provider, defect_feedback_count, unclassified_feedback_count, return_record_count, linkage_pending_feedback_count, linkage_pending_defect_feedback_count, linkage_pending_unclassified_feedback_count, linkage_pending_return_record_count]
       properties:
         product_id:
           type: string
@@ -3989,6 +4127,8 @@ components:
           type: string
           minLength: 1
           maxLength: 128
+        classifier_provider:
+          $ref: '#/components/schemas/ClassifierProvider'
         name:
           type: [string, 'null']
         category:
@@ -4032,13 +4172,15 @@ components:
       additionalProperties: false
     ProductPage:
       type: object
-      required: [taxonomy_version_id, items, page]
+      required: [taxonomy_version_id, classifier_provider, items, page]
       properties:
         taxonomy_version_id:
           type: string
           minLength: 1
           maxLength: 128
           description: Exact taxonomy_version_id supplied for the product-count context, including when items is empty.
+        classifier_provider:
+          $ref: '#/components/schemas/ClassifierProvider'
         items:
           type: array
           items:
@@ -4129,7 +4271,7 @@ components:
       additionalProperties: false
     ClassificationSummary:
       type: object
-      required: [status, taxonomy_version_id, labels]
+      required: [status, taxonomy_version_id, classifier_provider, labels]
       properties:
         status:
           $ref: '#/components/schemas/ClassificationStatus'
@@ -4153,7 +4295,12 @@ components:
           type: [string, 'null']
         api_path:
           type: [string, 'null']
-          enum: [RESPONSES, BATCH, 'null']
+          enum: [RESPONSES, BATCH, LOCAL_DEMO, 'null']
+        classifier_provider:
+          $ref: '#/components/schemas/ClassifierProvider'
+        local_ruleset_version:
+          type: [string, 'null']
+          description: Present only for LOCAL_DEMO; never an OpenAI prompt or model version.
         labels:
           type: array
           maxItems: 2
@@ -5106,7 +5253,7 @@ components:
       additionalProperties: false
     UploadPreview:
       type: object
-      required: [preview_id, upload_id, upload_kind, original_filename, file_size_bytes, verified_sha256, parser_contract_version, column_mappings, state, counts, created_at]
+      required: [preview_id, upload_id, upload_kind, original_filename, file_size_bytes, verified_sha256, local_demo_eligible, parser_contract_version, column_mappings, state, counts, created_at]
       properties:
         preview_id:
           type: string
@@ -5123,6 +5270,9 @@ components:
         verified_sha256:
           type: string
           pattern: '^[0-9a-f]{64}$'
+        local_demo_eligible:
+          type: boolean
+          description: True only when the immutable preview hash matches the packaged synthetic demo fixture; confirmation rechecks it.
         parser_contract_version:
           type: string
         column_mappings:
@@ -5194,7 +5344,7 @@ components:
           description: Must equal preview metadata and the hash of bytes re-read from protected artifact storage.
         processing_mode:
           $ref: '#/components/schemas/ImportProcessingMode'
-          description: Required for REVIEWS and RETURNS previews; omit for PRODUCT_REFERENCE, SUPPLIER_REFERENCE, and BATCH_REFERENCE previews. The endpoint enforces this condition using the immutable preview upload kind.
+          description: Required for REVIEWS and RETURNS previews; LOCAL_DEMO is accepted only for a hash-matched packaged synthetic fixture. Omit for reference-data previews. The endpoint enforces upload kind and fixture hash.
       additionalProperties: false
     IngestionJobCounts:
       type: object

@@ -1,9 +1,9 @@
 # ProductPulse Decision Register
 
-**Version:** 2.4<br>
+**Version:** 2.6<br>
 **Status:** Partially confirmed; approval state is recorded per decision below.
 **Purpose:** Capture unresolved product, data, security, architecture, operations, and evaluation decisions before ProductPulse specifications are finalized.  
-**Source material:** `AGENTS.md`, `docs/PRD.md` v1.7, the approved architecture/specification baselines, the UI/API/Data Model readiness review findings, and Product Owner confirmations dated 20–24 November and 4 December 2026.
+**Source material:** `AGENTS.md`, `docs/PRD.md` v1.9, the approved architecture/specification baselines, the UI/API/Data Model readiness review findings, and Product Owner confirmations dated 20 November–7 December 2026.
 
 ## How to use this register
 
@@ -36,7 +36,21 @@ The Product Owner approved items 1–3 of §4 of the post-M4 review. This closes
 2. Use `other_product_defect` as the sole definitive defective label with both issue identifiers null. It requires affirmative evidence of a defect with no approved specific-code match. A secondary label is a distinct defect with evidence for both labels. Include eligible confirmed Other once per feedback record. Exclude the Other label from logical-defect breakdowns, automatic cluster evidence, incident creation and notifications. A separately supported specific label retains eligibility under its own rules.
 3. Bind Product Owner review to the server-computed digest of immutable taxonomy content. Keep a server-controlled approval record with the digest, safe approval reference and UTC approval time. Draft authoring cannot create approval. Require a matching trusted record before Admin activation. Audit the atomic switch and retirement of the former active version. PP-039 retirement occurs only as part of that switch.
 
-The scoped revisions are API v1.5.5, Data Model v1.5.6, AI v1.3, UI v0.4.4 and the expressly scoped confirmed Other clauses of Detection v1.1. The rest of Detection v1.1 and Alert v0.3 retain draft status. §4 item 4 remains a follow-on contract proposal. M5 implementation remains pending separate authorization. [Post-M4 review](evidence/m5/POST_M4_REVIEW_AND_M5_BRIEF.md) · [Bounded M5 brief](evidence/m5/M5_IMPLEMENTATION_BRIEF.md)
+The scoped revisions were API v1.5.5, Data Model v1.5.6, AI v1.3, UI v0.4.4 and the expressly scoped confirmed Other clauses of Detection v1.1. The rest of Detection and Alert v0.3 retain their recorded draft status. §4 item 4 remains a follow-on contract proposal. PP-038 and PP-039 were separately authorized and completed in M5; this 4 December approval did not itself authorize them. [Post-M4 review](evidence/m5/POST_M4_REVIEW_AND_M5_BRIEF.md) · [M5 implementation brief](evidence/m5/M5_IMPLEMENTATION_BRIEF.md)
+
+## 7 December 2026 Product Owner dispositions — isolated Demo Mode
+
+These approvals are additive and demo-scoped. They supersede earlier pending seed-approval language only for the exact LOCAL_DEMO apparel manifest below. They do not revise the production OpenAI, P0, detection activation, incident, notification, or evaluation requirements.
+
+1. Approve `LOCAL_DEMO` for the packaged synthetic fixture in a fresh isolated local database only. The backend must hash-check the fixture; arbitrary feedback files cannot use this mode.
+2. Use deterministic keyword/pattern rules against the approved apparel taxonomy. For this isolated demo, the exact seed manifest is `tests/fixtures/apparel_taxonomy.json` with SHA-256 `d09d0491f036f99020940ab61f64dbaa59d443c9809ba8ae45daa5b9a4524280`; reject a changed manifest. Preserve source identity, exact source evidence excerpt, taxonomy version, provider provenance, and local ruleset version. Ambiguous or unsupported input is `NEEDS_REVIEW`; do not invent labels or evidence.
+3. Keep `LOCAL_DEMO` and OpenAI results separately selectable and never combine them in an aggregate. The demo path makes no OpenAI calls and does not replace the Responses or Batch paths or final AI evaluation.
+4. Derive dashboard/product metrics from persisted source and classification rows. Preserve the 30-second refresh and manual refresh. PB-05 measures without approved definitions remain null/`PENDING_DEFINITION`.
+5. Permit only a read-only provisional demo trend using the PRD UTC 7-day observation and preceding normalized 28-day baseline when the exact synthetic fixture manifest proves complete 35-day source coverage for that scope and both windows have complete definitive LOCAL_DEMO classifications. Show coverage/classification gaps; a zero baseline shows counts without an infinite multiplier. This scoped manifest rule does not resolve general DAI-06 coverage granularity/completeness.
+6. Do not set production detection thresholds or severity, activate detection, create incidents, or send notifications for this demo.
+7. Apply migrations only to the fresh isolated database at `%LOCALAPPDATA%\ProductPulse\leadership-demo-2026-12-07`; if that directory exists at initialization, stop and request another path. No reset or overwrite is authorized.
+
+The 30-second refresh, PB-05 pending values, P0 requirements, and production DAI-05/DAI-06/PB-01/EV gates retain their existing decisions. PP-016 and PP-017 remain gated and are not completed by this addendum.
 
 ## Baseline requirements preserved from the PRD
 
@@ -238,9 +252,18 @@ PB-06 does not approve product-only incidents or automatic notifications from un
 - **Impacted specifications:** PRD §5.3 and §7; docs/UI_SPEC.md, docs/API_SPEC.yaml, and docs/DATA_MODEL.md; PP-004 and dependent ingestion tickets.
 - **Status:** Approved
 - **Confirmation date:** 22 November 2026
+
+### DAI-09 - Exact-ID linkage after reference imports
+
+- **Description:** Define how feedback already marked `LINKAGE_PENDING` is reconciled when product, supplier, or batch reference data is successfully imported.
+- **Approved approach:** After a successful confirmed product, supplier, or batch reference import, automatically examine affected pending feedback. Link only when every required source ID is present and matches exactly, and the stored product/supplier/batch relationship is consistent and unambiguous. Preserve pending state for missing or ambiguous references. Never guess, fabricate, or overwrite conflicting IDs; retain explicit Admin conflict resolution. Preserve original source text, source identity, classification results, and taxonomy versions. Record each linkage change and its reference-import provenance through the existing linkage event and audit contract. Reuse the existing durable reconciliation worker and approved three-claim/retry policy; make confirmation and worker replay idempotent. Recompute affected source-derived dashboard aggregates using the corrected linkage. Do not reclassify feedback unnecessarily; in LOCAL_DEMO, do not activate detection, create incidents, or send notifications.
+- **Reasoning and trade-offs:** Reconciles late-arriving exact reference data without an extra operator step while preserving unresolved or conflicting records for explicit review. Reusing existing event, job, audit, and recomputation contracts avoids new persistence structures.
+- **Impacted specifications:** PRD F07, Section 7.3 and AC19; `API_SPEC.yaml`; `DATA_MODEL.md`; `UI_SPEC.md`; PP-015.
+- **Status:** Approved
+- **Confirmation date:** 7 December 2026
 ## Architecture
 
-The PRD §16 stack began as a proposal. Architecture v1.6 is Approved. On 21 November 2026, API v1.4.0, UI v0.3 and Data Model v1.4 were approved as conditional design baselines. The 4 December scoped amendment updates the approved revisions to API v1.5.5, UI v0.4.4, Data Model v1.5.6, and AI v1.3. Detection v1.0 remains the approved design baseline. Detection v1.1 remains draft except for the expressly approved DAI-06 linkage, PP-005 attempt-selection and applicability, and 4 December confirmed Other clauses. Coverage calibration and other conditional dependencies retain their recorded statuses.
+The PRD §16 stack began as a proposal. Architecture v1.6 is Approved. On 21 November 2026, API v1.4.0, UI v0.3 and Data Model v1.4 were approved as conditional design baselines. The 7 December scoped amendments update the approved revisions to API v1.5.7, UI v0.4.6, Data Model v1.6.1, PRD v1.9, and AI v1.4. Detection v1.0 remains the approved design baseline. Detection v1.1 remains draft except for the expressly approved DAI-06 linkage, PP-005 attempt-selection and applicability, and 4 December confirmed Other clauses. Coverage calibration and other conditional dependencies retain their recorded statuses.
 
 ### ARC-01 — Frontend and charting stack
 
@@ -564,11 +587,11 @@ These dispositions resolve only the listed M3 decision questions. The separate P
 
 ## Architecture approval blockers and downstream specification decisions
 
-The high-level approaches for ARC-01 through ARC-08 are approved at their recorded scopes, including ARC-06 local verification. Architecture v1.6 is Approved. API v1.5.5, UI v0.4.4, Data Model v1.5.6 and AI v1.3 include the approved 4 December taxonomy amendment and remain conditional design baselines. PP-005's attempt selection, applicability, scoped seed and confirmed Other policies are approved. Activation still requires proof of review of an actual persisted version. DAI-06 coverage parameters remain Pending Calibration. OPS-01 deployment suitability remains gated until the provider is verified.
+The high-level approaches for ARC-01 through ARC-08 are approved at their recorded scopes, including ARC-06 local verification. Architecture v1.6 is Approved. API v1.5.7, UI v0.4.6, Data Model v1.6.1 and PRD v1.9 include the approved 7 December DAI-09 linkage amendment and remain conditional design baselines; the 4 December taxonomy amendment remains recorded in those document histories. PP-005's attempt selection, applicability, scoped seed and confirmed Other policies are approved. Activation still requires proof of review of an actual persisted version. DAI-06 coverage parameters remain Pending Calibration. OPS-01 deployment suitability remains gated until the provider is verified.
 
 ### Remaining architecture-approval blockers
 
-None identified for approval of the logical architecture. SEC-01/02 define the approved authentication/account contract; DAI-01/02/08 define the approved CSV parser/mapping/conflict contract; PB-06 defines unresolved-linkage behavior. DAI-06 methodology and linkage-triggered historical recomputation constraints are approved while exact coverage parameters remain open for DETECTION_SPEC.md. API_SPEC.yaml v1.5.4, UI_SPEC.md v0.4.3, DATA_MODEL.md v1.5.5, and AI_SPEC.md v1.2 are conditional design baselines with remaining implementation dependencies. ARC-08 readiness assessment parameters remain for the operations specification. OPS-01 provider suitability is required before deployment approval.
+None identified for approval of the logical architecture. SEC-01/02 define the approved authentication/account contract; DAI-01/02/08 define the approved CSV parser/mapping/conflict contract; PB-06 defines unresolved-linkage behavior. DAI-06 methodology and linkage-triggered historical recomputation constraints are approved while exact coverage parameters remain open for DETECTION_SPEC.md. API_SPEC.yaml v1.5.7, UI_SPEC.md v0.4.6, DATA_MODEL.md v1.6.1, and AI_SPEC.md v1.4 are conditional design baselines with remaining implementation dependencies and the scoped 7 December amendments. ARC-08 readiness assessment parameters remain for the operations specification. OPS-01 provider suitability is required before deployment approval.
 
 ### Proposed deployment choice (not approved)
 

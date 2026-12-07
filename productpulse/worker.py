@@ -6,6 +6,7 @@ import signal
 import threading
 
 from productpulse.database import create_database_engine
+from productpulse.demo_worker import classification_registration
 from productpulse.logging_config import configure_logging
 from productpulse.linkage_reconciliation import reconciliation_registration
 from productpulse.settings import SettingsError, get_settings
@@ -32,7 +33,10 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     engine = create_database_engine(settings)
-    runtime = WorkerRuntime(engine, handlers={"RECONCILIATION": reconciliation_registration(engine)})
+    runtime = WorkerRuntime(engine, handlers={
+        "RECONCILIATION": reconciliation_registration(engine),
+        "CLASSIFICATION": classification_registration(engine),
+    })
     stop_event = threading.Event()
     if not args.once:
         signal.signal(signal.SIGINT, lambda _signum, _frame: stop_event.set())
@@ -41,9 +45,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.once:
             runtime.run_once()
-            LOGGER.info("worker_poll_complete; reconciliation handlers registered")
+            LOGGER.info("worker_poll_complete; reconciliation and LOCAL_DEMO classification handlers registered")
         else:
-            LOGGER.info("worker_started; reconciliation handler registered; unsupported work remains queued")
+            LOGGER.info("worker_started; reconciliation and LOCAL_DEMO classification handlers registered; other classification providers remain queued")
             runtime.run_forever(stop_event)
     finally:
         engine.dispose()

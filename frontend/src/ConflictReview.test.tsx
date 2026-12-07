@@ -90,7 +90,7 @@ describe("Admin conflict review", () => {
 
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: "Product quality monitoring" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "ProductPulse leadership demo" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Conflict review" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Conflict review" })).not.toBeInTheDocument();
     expect(calls.some((url) => url.startsWith("/admin/reconciliation/conflicts"))).toBe(false);

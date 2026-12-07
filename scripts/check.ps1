@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet("PP-010", "PP-011", "PP-012", "PP-013", "PP-014", "PP-023", "PP-029", "PP-037", "PP-038", "PP-039", "PP-048")]
+    [ValidateSet("PP-010", "PP-011", "PP-012", "PP-013", "PP-014", "PP-023", "PP-029", "PP-037", "PP-038", "PP-039", "PP-048", "PP-062", "PP-063", "PP-064", "PP-065")]
     [string]$Ticket,
 
     [string]$EvidencePath
@@ -10,9 +10,10 @@ $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 Set-Location $repoRoot
 $isM5 = $Ticket -in @("PP-038", "PP-039")
+$isDemo = $Ticket -in @("PP-062", "PP-063", "PP-064", "PP-065")
 
 if ([string]::IsNullOrWhiteSpace($EvidencePath)) {
-    $evidenceMilestone = if ($isM5) { "m5" } elseif ($Ticket -in @("PP-029", "PP-037", "PP-048")) { "m4" } elseif ($Ticket -in @("PP-012", "PP-013", "PP-014")) { "m2" } else { "m1" }
+    $evidenceMilestone = if ($isDemo) { "demo" } elseif ($isM5) { "m5" } elseif ($Ticket -in @("PP-029", "PP-037", "PP-048")) { "m4" } elseif ($Ticket -in @("PP-012", "PP-013", "PP-014")) { "m2" } else { "m1" }
     $EvidencePath = "docs/evidence/$evidenceMilestone/$Ticket.txt"
 }
 $evidenceFile = Join-Path $repoRoot $EvidencePath
@@ -73,7 +74,7 @@ try {
     $env:TMPDIR = $pytestTempRoot
     $pytestBase = Join-Path $pytestTempRoot ("$Ticket-" + [guid]::NewGuid().ToString("N"))
     $uvRun = @("run", "--locked")
-    if ($isM5) {
+    if ($isM5 -or $isDemo) {
         $uvRun += "--offline"
     }
     $pythonVersion = (& $uvPath @uvRun python --version | Out-String).Trim()
@@ -90,12 +91,12 @@ try {
         )
 
         Write-Output "`n===== $Name ====="
-        if ($isM5) {
+        if ($isM5 -or $isDemo) {
             Write-Output ("Command arguments: " + (ConvertTo-Json -InputObject (@($FilePath) + $Arguments) -Compress))
         }
         & $FilePath @Arguments
         $exitCode = $LASTEXITCODE
-        if ($isM5) {
+        if ($isM5 -or $isDemo) {
             Write-Output "Exit code: $exitCode"
         }
         if ($exitCode -ne 0) {
@@ -226,6 +227,48 @@ try {
             Invoke-ExternalCheck -Name "PP-048 full Vitest / React Testing Library" -FilePath $npmPath -Arguments @("run", "test")
             Invoke-ExternalCheck -Name "PP-048 frontend type-check and production build" -FilePath $npmPath -Arguments @("run", "build")
             Invoke-ExternalCheck -Name "PP-048 npm audit" -FilePath $npmPath -Arguments @("audit")
+        }
+        "PP-062" {
+            $demoBackendTests = @(
+                "tests/test_local_demo_classifier.py",
+                "tests/test_demo_ingestion.py",
+                "tests/test_demo_taxonomy_bootstrap.py",
+                "tests/test_demo_worker.py",
+                "tests/test_demo_migrations.py",
+                "tests/test_ingestion_confirmation.py",
+                "tests/test_ingestion_preview.py",
+                "tests/test_worker_runtime.py",
+                "tests/test_worker_entry.py",
+                "tests/test_taxonomy_api.py",
+                "tests/test_taxonomy_activation.py"
+            )
+            Invoke-ExternalCheck -Name "PP-062 LOCAL_DEMO ingestion, classifier, worker, bootstrap and migration pytest" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-q", "-p", "no:cacheprovider", "--basetemp", $pytestBase) + $demoBackendTests)
+            Invoke-ExternalCheck -Name "PP-062 local OpenAPI contract test" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-q", "-p", "no:cacheprovider", "--basetemp", $pytestBase, "tests/test_api_spec_contract.py"))
+            Invoke-BanditCheck -Name "PP-062 Bandit"
+        }
+        "PP-063" {
+            $demoReadTests = @(
+                "tests/test_demo_read_apis.py",
+                "tests/test_demo_dashboard_metrics.py",
+                "tests/test_provisional_demo_trends.py",
+                "tests/test_demo_worker.py",
+                "tests/test_demo_migrations.py"
+            )
+            Invoke-ExternalCheck -Name "PP-063 database-backed read API pytest" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-q", "-p", "no:cacheprovider", "--basetemp", $pytestBase) + $demoReadTests)
+            Invoke-ExternalCheck -Name "PP-063 local OpenAPI read contract pytest" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-q", "-p", "no:cacheprovider", "--basetemp", $pytestBase, "tests/test_api_spec_contract.py"))
+        }
+        "PP-064" {
+            $demoUiTests = @("frontend/src/DemoDashboard.test.tsx", "frontend/src/DemoExplorer.test.tsx", "frontend/src/App.test.tsx")
+            Invoke-ExternalCheck -Name "PP-064 Vite proxy and backend security pytest" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-q", "-p", "no:cacheprovider", "--basetemp", $pytestBase, "tests/test_vite_proxy_contract.py", "tests/test_demo_security.py"))
+            Invoke-ExternalCheck -Name "PP-064 Vitest / React Testing Library" -FilePath $npmPath -Arguments (@("run", "test", "--") + $demoUiTests)
+            Invoke-ExternalCheck -Name "PP-064 frontend type-check and production build" -FilePath $npmPath -Arguments @("run", "build")
+        }
+        "PP-065" {
+            Invoke-ExternalCheck -Name "PP-065 full backend regression including migrations and worker startup" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-v", "-p", "no:cacheprovider", "--basetemp", $pytestBase))
+            Invoke-ExternalCheck -Name "PP-065 full Vitest / React Testing Library" -FilePath $npmPath -Arguments @("run", "test")
+            Invoke-ExternalCheck -Name "PP-065 frontend type-check and production build" -FilePath $npmPath -Arguments @("run", "build")
+            Invoke-ExternalCheck -Name "PP-065 local OpenAPI contract test" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-q", "-p", "no:cacheprovider", "--basetemp", $pytestBase, "tests/test_api_spec_contract.py"))
+            Invoke-BanditCheck -Name "PP-065 Bandit"
         }
     }
 

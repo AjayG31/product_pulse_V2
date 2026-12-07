@@ -1,10 +1,10 @@
 # ProductPulse UI/UX Specification
 
-**Version:** 0.4.4\
-**Status:** Approved — Design Baseline  
-**Approval date:** 22 November 2026; scoped taxonomy-version display clarification approved 24 November 2026; scoped taxonomy contract amendment approved 4 December 2026\
-**Requirements source:** PRD v1.7  
-**Related specifications:** Architecture v1.6 (Approved); AI_SPEC v1.3 (Approved — Design Baseline with scoped amendment); Tech Stack v1.2.1; Detection Specification v1.1 (Draft clarification with scoped approvals; v1.0 remains the Approved Design Baseline); Alert Specification v0.3 (Draft); API_SPEC.yaml v1.5.5 (Approved — Design Baseline, conditional); Data Model v1.5.6 (Approved — Design Baseline, conditional); Security v1.1; Decision Register v2.4.
+**Version:** 0.4.6\
+**Status:** Approved Design Baseline with scoped 7 December LOCAL_DEMO and DAI-09 amendments  
+**Approval date:** 22 November 2026; scoped taxonomy-version display clarification approved 24 November 2026; taxonomy amendment approved 4 December 2026; isolated Demo Mode and exact-ID linkage amendment approved 7 December 2026\
+**Requirements source:** PRD v1.9  
+**Related specifications:** Architecture v1.6 (Approved); AI_SPEC v1.4 (Approved scoped Demo Mode amendment); Tech Stack v1.2.1; Detection Specification v1.2 (Draft with scoped Demo Mode clause; v1.0 remains the Approved Design Baseline); Alert Specification v0.3 (Draft); API_SPEC.yaml v1.5.7 (Approved — scoped Demo Mode and DAI-09 amendments); Data Model v1.6.1 (Approved — scoped Demo Mode and DAI-09 amendments); Security v1.1; Decision Register v2.6.
 
 ## 1. Purpose and approval boundary
 
@@ -234,6 +234,7 @@ Use the opaque preview token and content hash returned by the server; do not inv
 - Before requesting a server preview, show an interactive source-column mapping step for every CSV type, as required by PRD §5.3. Read header names locally only to populate the mapping UI; render them as untrusted text. Admins can map source columns to required and optional canonical template fields; optional source columns may be marked IGNORE. Each required target must be mapped exactly once, and two source columns cannot map to the same target. The server validates the mapping, required targets, header/index binding, file bytes, and rows; a preview missing a required mapping cannot be confirmed.
 - Send the selected mapping with the file in POST /admin/ingestion/previews. Keep the validated mapping with the immutable preview identity and verified file hash; do not offer a mapping edit after preview. A changed file or mapping requires a new validated preview. Only Admins can access upload, preview, mapping, and confirmation controls; the backend enforces this restriction.
 - For REVIEW and RETURN imports, require an explicit processing mode: HISTORICAL_BATCH or INCREMENTAL_RESPONSES. Do not select a default silently. Reference imports do not use a processing mode.
+- After a successful product, supplier, or batch reference confirmation, show any automatically queued exact-ID linkage reconciliation as a separate RECONCILIATION job. The import has no processing mode and does not create classification work; unresolved or conflicting links remain pending for explicit Admin review.
 - Display preview state, file identity/hash summary, parser contract version, total rows, accepted, rejected, duplicate no-op, and conflict counts. Provide paged row outcomes and the UTF-8 formula-safe report when rejected/conflicting rows exist; the report excludes duplicate no-ops and raw feedback.
 - Explain that accepted feedback is automatically queued for classification using the selected immutable mode after the import is confirmed. No Business User action can initiate or retry ingestion.
 - Confirmation must use the exact preview and verified file hash. If the selected file changes, create a new preview. Never silently confirm a changed file.
@@ -453,10 +454,18 @@ The following items remain unresolved and constrain this UI:
 7. **Readiness contract:** ARC-08 approves the role-visible coarse readiness endpoint and its informational-only semantics. Exact degradation thresholds and provider-health assessment parameters remain pending for the operations specification; the API must return UNKNOWN until readiness can be established. INACTIVE detection is not zero defects. The endpoint does not expose Admin configuration or authorize actions, and this approval does not activate detection or notifications.
 8. **CSV mapping contract:** PRD §5.3 explicitly requires mapping. DAI-08 approves Admin mapping to required and optional targets, uniqueness, optional-source IGNORE, confirmation blocking for missing required targets, and immutable preview/hash binding. These semantics are captured in the approved conditional API and Data Model design baselines; dependent behavior remains subject to documented implementation prerequisites.
 9. **Filter consistency:** The warning list uses the API-supported subset allowed by PRD §6.2. The UI visibly marks category_code and source_type as unapplied to incident rows and carries only compatible filters into drill-downs.
-10. **Contract approval:** API_SPEC v1.5.5 and Data Model v1.5.6 record the scoped 4 December 2026 taxonomy amendment to the conditional design baselines. Remaining implementation and unrelated decision gates still apply.
+10. **Contract approval:** API_SPEC v1.5.7, Data Model v1.6.1, UI_SPEC v0.4.6, and PRD v1.9 record the 7 December DAI-09 exact-ID linkage amendment. Remaining implementation and unrelated decision gates still apply.
 11. **Frontend choices:** Exact chart conventions and design tokens remain open; approved authentication/recovery behavior is defined in SECURITY.md and API_SPEC.yaml.
 12. **Upload contract:** The 20,000,000-byte file-part limit, 50,000 logical-row cap, encoding, timestamp, field-length, parser-version, and report behavior are approved and shown consistently with API_SPEC.yaml. Synthetic uploads, previews, row reasons, and rejection reports remain available through the capstone period without automatic per-artifact expiry; removal occurs through documented reset/reseed after backup and reference/audit checks under OPS-03.
 13. **Performance:** Dashboard p95 and post-classification display targets are targets to validate, not guarantees. The 30-second poll is not a processing SLA.
+
+## 12. LOCAL_DEMO display addendum — approved 7 December 2026
+
+Label the selected stream `LOCAL_DEMO — synthetic demo` and show the taxonomy version and `local-apparel-keywords-v1` provenance. Product and feedback detail must expose source identity and the stored exact evidence excerpt. Keep classification states visible, including `NEEDS_REVIEW`; do not render uncertain results as `NO_DEFECT`.
+
+Display only API-returned metrics. Keep PB-05 values pending. Preserve the existing 30-second dashboard refresh and manual refresh. Label the read-only comparison `Provisional demo trend`; show its 7-day and normalized 28-day counts, and the source/classification coverage states. When coverage is insufficient, show that state without presenting a supported trend. Show no severity, production threshold, incident, or notification status from this view.
+
+For local development, serve the browser at `http://localhost:5173` and proxy unchanged `/auth`, `/admin`, `/dashboard`, `/products`, `/feedback`, `/readiness`, and `/health` paths to `http://127.0.0.1:8000`. Preserve the browser `Host` and `Origin` headers (`changeOrigin: false`); do not rewrite paths or origins. Keep browser requests same-origin so the existing host-only Secure session cookie, Origin/Referer validation, `credentials: include`, and CSRF header contract remain intact. Backend authorization remains authoritative.
 
 No incompatible requirement was identified for the UI workflows described here. The PRD describes automatic warning/email scope, while the current Detection clarification explicitly holds activation pending calibration; this approved design baseline preserves the gate and does not treat the broader PRD scope as evidence that the feature is active.
 

@@ -218,7 +218,7 @@ class IngestionJob(Base):
     __tablename__ = "ingestion_jobs"
     __table_args__ = (
         CheckConstraint(
-            "processing_mode IS NULL OR processing_mode IN ('HISTORICAL_BATCH', 'INCREMENTAL_RESPONSES')",
+            "processing_mode IS NULL OR processing_mode IN ('HISTORICAL_BATCH', 'INCREMENTAL_RESPONSES', 'LOCAL_DEMO')",
             name="ck_ingestion_jobs_mode",
         ),
         CheckConstraint("status IN ('QUEUED', 'RUNNING', 'COMPLETED', 'PARTIAL', 'FAILED')", name="ck_ingestion_jobs_status"),
@@ -619,7 +619,15 @@ class Classification(Base):
     __tablename__ = "classifications"
     __table_args__ = (
         CheckConstraint("attempt_number > 0", name="ck_classifications_attempt_number"),
-        CheckConstraint("api_path IN ('RESPONSES', 'BATCH')", name="ck_classifications_api_path"),
+        CheckConstraint("api_path IN ('RESPONSES', 'BATCH', 'LOCAL_DEMO')", name="ck_classifications_api_path"),
+        CheckConstraint("classifier_provider IN ('OPENAI', 'LOCAL_DEMO')", name="ck_classifications_provider"),
+        CheckConstraint(
+            "(classifier_provider = 'OPENAI' AND api_path IN ('RESPONSES', 'BATCH') AND local_ruleset_version IS NULL) OR "
+            "(classifier_provider = 'LOCAL_DEMO' AND api_path = 'LOCAL_DEMO' AND local_ruleset_version IS NOT NULL "
+            "AND model_id IS NULL AND prompt_version IS NULL AND provider_request_id IS NULL "
+            "AND input_tokens IS NULL AND output_tokens IS NULL AND estimated_cost_micro_usd IS NULL)",
+            name="ck_classifications_provider_provenance",
+        ),
         CheckConstraint(
             "status IN ('QUEUED', 'IN_PROGRESS', 'COMPLETED', 'RETRYABLE_FAILED', 'TERMINAL_FAILED', 'NEEDS_REVIEW')",
             name="ck_classifications_status",
@@ -648,8 +656,10 @@ class Classification(Base):
     background_job_id: Mapped[str] = mapped_column(ForeignKey("background_jobs.background_job_id", ondelete="RESTRICT"), nullable=False)
     taxonomy_version_id: Mapped[str] = mapped_column(ForeignKey("taxonomy_versions.taxonomy_version_id", ondelete="RESTRICT"), nullable=False)
     api_path: Mapped[str] = mapped_column(String(16), nullable=False)
+    classifier_provider: Mapped[str] = mapped_column(String(16), nullable=False, default="OPENAI", server_default="OPENAI")
+    local_ruleset_version: Mapped[str | None] = mapped_column(String(128))
     model_id: Mapped[str | None] = mapped_column(String(128))
-    prompt_version: Mapped[str] = mapped_column(String(128), nullable=False)
+    prompt_version: Mapped[str | None] = mapped_column(String(128))
     schema_version: Mapped[str] = mapped_column(String(128), nullable=False)
     status: Mapped[str] = mapped_column(String(24), nullable=False)
     has_defect: Mapped[bool | None] = mapped_column(Boolean)
@@ -665,6 +675,28 @@ class Classification(Base):
     created_at: Mapped[str] = mapped_column(String(24), nullable=False)
     started_at: Mapped[str | None] = mapped_column(String(24))
     completed_at: Mapped[str | None] = mapped_column(String(24))
+
+
+class SourceCoverage(Base):
+    __tablename__ = "source_coverage"
+    __table_args__ = (
+        CheckConstraint("source_type IN ('REVIEW', 'RETURN', 'AGGREGATE')", name="ck_source_coverage_source_type"),
+        CheckConstraint("completeness_status IN ('COMPLETE', 'INCOMPLETE', 'UNKNOWN')", name="ck_source_coverage_status"),
+        CheckConstraint("window_end_utc > window_start_utc", name="ck_source_coverage_window"),
+        Index("ix_source_coverage_scope_window", "source_type", "scope_type", "scope_key", "window_start_utc", "window_end_utc"),
+    )
+
+    coverage_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    source_type: Mapped[str] = mapped_column(String(16), nullable=False)
+    scope_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    scope_key: Mapped[str] = mapped_column(String(512), nullable=False)
+    window_start_utc: Mapped[str] = mapped_column(String(24), nullable=False)
+    window_end_utc: Mapped[str] = mapped_column(String(24), nullable=False)
+    completeness_status: Mapped[str] = mapped_column(String(16), nullable=False)
+    ingestion_job_id: Mapped[str | None] = mapped_column(ForeignKey("ingestion_jobs.job_id", name="fk_source_coverage_ingestion_job", ondelete="RESTRICT"))
+    declared_by: Mapped[str | None] = mapped_column(ForeignKey("users.user_id", name="fk_source_coverage_declared_by", ondelete="RESTRICT"))
+    declared_at: Mapped[str] = mapped_column(String(24), nullable=False)
+    evidence_note: Mapped[str | None] = mapped_column(Text)
 
 
 class ClassificationLabel(Base):

@@ -31,7 +31,11 @@ Do not invent business rules or silently change requirements.
 ## AI Integration
 
 - Use the OpenAI API for feedback classification and analysis
-  according to the approved AI specification.
+  according to the approved AI specification for the normal product paths.
+- The Product Owner-approved LOCAL_DEMO path is an additive,
+  synthetic-fixture-only exception for the isolated local demo. It uses
+  deterministic local patterns, records separate provenance, and does not
+  replace the OpenAI Responses or Batch requirements or PP-016/PP-017.
 - OpenAI API calls must execute on the backend.
 - Never expose API keys to the frontend.
 - Defect calculations and alert thresholds must use

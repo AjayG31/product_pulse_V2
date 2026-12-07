@@ -17,7 +17,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from productpulse.models import BackgroundJob, BackgroundJobAttempt
+from productpulse.models import BackgroundJob, BackgroundJobAttempt, IngestionJob
 
 
 LOGGER = logging.getLogger(__name__)
@@ -89,6 +89,7 @@ class ClaimedJob:
 class HandlerRegistration:
     handle: Callable[[ClaimedJob], JobResult | None]
     safe_retry_after_abandon: bool = False
+    eligible_processing_modes: frozenset[str] | None = None
 
 
 class StaleLeaseError(RuntimeError):
@@ -176,6 +177,7 @@ def claim_one(
     *,
     worker_id: str,
     eligible_job_types: set[str] | frozenset[str],
+    processing_modes_by_type: Mapping[str, frozenset[str]] | None = None,
     now: datetime | None = None,
 ) -> ClaimedJob | None:
     """Atomically claim one registered, budgeted job and create its attempt."""
@@ -199,7 +201,7 @@ def claim_one(
                 BackgroundJob.next_attempt_at <= current,
             ),
         )
-        job = session.scalar(
+        query = (
             select(BackgroundJob)
             .where(
                 BackgroundJob.job_type.in_(eligible_types),
@@ -212,6 +214,17 @@ def claim_one(
             .order_by(BackgroundJob.scheduled_at, BackgroundJob.created_at, BackgroundJob.background_job_id)
             .limit(1)
         )
+        for job_type, modes in (processing_modes_by_type or {}).items():
+            if job_type in eligible_types and modes:
+                query = query.where(
+                    or_(
+                        BackgroundJob.job_type != job_type,
+                        BackgroundJob.ingestion_job_id.in_(
+                            select(IngestionJob.job_id).where(IngestionJob.processing_mode.in_(modes))
+                        ),
+                    )
+                )
+        job = session.scalar(query)
         if job is None:
             return None
 
@@ -509,6 +522,11 @@ class WorkerRuntime:
             self.engine,
             worker_id=self.worker_id,
             eligible_job_types=set(self.handlers),
+            processing_modes_by_type={
+                job_type: registration.eligible_processing_modes
+                for job_type, registration in self.handlers.items()
+                if registration.eligible_processing_modes is not None
+            },
             now=current,
         )
         if claimed is None:

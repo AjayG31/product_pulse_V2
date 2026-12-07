@@ -1,0 +1,21 @@
+review_id,product_id,supplier_id,batch_id,review_timestamp,review_text,rating,source
+demo-review-001,P1001,SUP01,B101,2026-11-03T09:00:00Z,"This jacket fits as expected and works as expected.",5,synthetic-leadership-demo
+demo-review-002,P1001,SUP01,B101,2026-11-06T09:00:00Z,"The jacket is comfortable and has no issues.",5,synthetic-leadership-demo
+demo-review-003,P1001,SUP01,B101,2026-11-09T09:00:00Z,"The zipper works smoothly and the jacket fits well.",5,synthetic-leadership-demo
+demo-review-004,P1001,SUP01,B101,2026-11-12T09:00:00Z,"The jacket works as expected.",4,synthetic-leadership-demo
+demo-review-005,P1001,SUP01,B101,2026-11-15T09:00:00Z,"Comfortable lining and no issues with this jacket.",5,synthetic-leadership-demo
+demo-review-006,P1001,SUP01,B101,2026-11-18T09:00:00Z,"The product arrived in good condition and works as expected.",4,synthetic-leadership-demo
+demo-review-007,P1001,SUP01,B101,2026-11-21T09:00:00Z,"The jacket fits well and feels comfortable.",5,synthetic-leadership-demo
+demo-review-008,P1001,SUP01,B101,2026-11-24T09:00:00Z,"No issues with the jacket; it works as expected.",4,synthetic-leadership-demo
+demo-review-009,P1001,SUP01,B101,2026-11-27T09:00:00Z,"The zipper works smoothly and the jacket arrived in good condition.",5,synthetic-leadership-demo
+demo-review-010,P1001,SUP01,B101,2026-11-29T09:00:00Z,"This jacket fits as expected.",4,synthetic-leadership-demo
+demo-review-011,P1001,SUP01,B101,2026-12-01T06:00:00Z,"The jacket fits well and works as expected.",5,synthetic-leadership-demo
+demo-review-012,P1001,SUP01,B101,2026-12-01T12:00:00Z,"The zipper jams halfway and will not close.",1,synthetic-leadership-demo
+demo-review-013,P1001,SUP01,B101,2026-12-02T12:00:00Z,"The zipper teeth separated after one use.",1,synthetic-leadership-demo
+demo-review-014,P1001,SUP01,B101,2026-12-02T18:00:00Z,"The jacket is comfortable and has no issues.",5,synthetic-leadership-demo
+demo-review-015,P1001,SUP01,B101,2026-12-03T12:00:00Z,"The zipper pull detached while fastening the jacket.",1,synthetic-leadership-demo
+demo-review-016,P1001,SUP01,B101,2026-12-04T12:00:00Z,"The zipper gets stuck every time I try to close it.",1,synthetic-leadership-demo
+demo-review-017,P1001,SUP01,B101,2026-12-04T18:00:00Z,"The product arrived in good condition.",4,synthetic-leadership-demo
+demo-review-018,P1001,SUP01,B101,2026-12-05T12:00:00Z,"The zipper broke within days and will not fasten.",1,synthetic-leadership-demo
+demo-review-019,P1001,SUP01,B101,2026-12-06T12:00:00Z,"The zip failed and will not secure the jacket.",1,synthetic-leadership-demo
+demo-review-020,P1001,SUP01,B101,2026-12-06T18:00:00Z,"This jacket works as expected and fits well.",5,synthetic-leadership-demo

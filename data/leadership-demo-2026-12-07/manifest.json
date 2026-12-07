@@ -1,0 +1,29 @@
+{
+  "manifest_version": "productpulse-leadership-demo-v1",
+  "synthetic_only": true,
+  "evaluation_instant_utc": "2026-12-07T00:00:00Z",
+  "taxonomy_manifest": {
+    "path": "tests/fixtures/apparel_taxonomy.json",
+    "sha256": "d09d0491f036f99020940ab61f64dbaa59d443c9809ba8ae45daa5b9a4524280"
+  },
+  "files": {
+    "product-reference.csv": "3704914e32464111f632cd4520f82e7e99d71f9abdf3e4e561648d891dbf6bee",
+    "supplier-reference.csv": "b971e67541da7fdd7ee2d04081f9e8187f8fed5a67a674697c7ab5b3e4fe3856",
+    "batch-reference.csv": "33aafc778c719eaafc70bd8bb871c037c221c402aac01778d0e77250a0d7a3e4",
+    "reviews.csv": "03eaefa0f4362250c62ef26684d99a19ff0702ebca63a3685d2c4e51f2409825"
+  },
+  "complete_event_coverage": [
+    {
+      "source_type": "REVIEW",
+      "scope": {
+        "product_id": "P1001",
+        "supplier_id": "SUP01",
+        "batch_id": "B101"
+      },
+      "start_utc_inclusive": "2026-11-02T00:00:00Z",
+      "end_utc_exclusive": "2026-12-07T00:00:00Z",
+      "completeness": "COMPLETE",
+      "evidence": "This exact packaged synthetic fixture is the complete source for this isolated demo scope and interval; completeness is not inferred from row density."
+    }
+  ]
+}

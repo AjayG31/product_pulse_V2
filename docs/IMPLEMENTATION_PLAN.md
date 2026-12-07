@@ -1,19 +1,20 @@
 # ProductPulse Implementation Plan
 
-**Version:** 1.3
-**Status:** Approved — Planning Baseline and Milestone Workflow; M1–M3 complete and M4 formally accepted through 26 November 2026<br>
-**Date:** 24 November 2026  
+**Version:** 1.4
+**Status:** Approved — Planning Baseline and Milestone Workflow; M1–M5 complete through 4 December 2026; Demo Mode milestone prepared, approval pending<br>
+**Date:** 7 December 2026  
 **Status update:** 26 November 2026. M3 tickets PP-018, PP-034, PP-035, PP-015, and PP-036 are Done. M4 tickets PP-029, PP-048, and PP-037 are Done, and the Product Owner formally accepted M4 on 26 November 2026; see `docs/evidence/m4/M4_COMPLETION_REPORT.md`. This status update does not change the approved planning baseline, dependencies, product requirements, or specification contracts.<br>
 **Approval date:** 21 November 2026  
 **Taxonomy status, 4 December 2026.** M5 completed in the approved order PP-038 → PP-039. The full backend regression passed all 141 tests, including worker startup. [M5 verification report](evidence/m5/M5_VERIFICATION_REPORT.md) · [Security review](evidence/m5/M5_SECURITY_HOLD.md)<br>
+**Demo Mode status, 7 December 2026.** The Product Owner approved an isolated synthetic-only `LOCAL_DEMO` addendum. PP-062–PP-065 are prepared for one bounded milestone; implementation has not started.<br>
 **Approval scope:** Planning baseline and milestone workflow. M1 is complete: PP-010, PP-011, and PP-023 are Done with evidence in docs/M1_MILESTONE_REPORT.md. M2 is complete: PP-012, PP-013, and PP-014 are Done with evidence in docs/evidence/m2/M2_MILESTONE_REPORT.md. PP-007 is Done. The Product Owner separately approved M3 for PP-018, PP-034, PP-035, PP-015, and PP-036 on 24 November 2026; all five tickets are Done with evidence in `docs/evidence/m3/M3_COMPLETION_REPORT.md`. M4 was separately authorized on 25 November 2026 for PP-029, PP-048, and PP-037; all three implementation tickets are Done and M4 was formally accepted by the Product Owner on 26 November 2026, as recorded in `docs/evidence/m4/M4_COMPLETION_REPORT.md`.
 **Milestone workflow approval:** Product Owner approved 21 November 2026. The ticket graph and decision statuses are unchanged.  
-**Requirements source:** [PRD](PRD.md) v1.7  
-**Decision authority:** [Decision Register](DECISION_REGISTER.md) v2.3
+**Requirements source:** [PRD](PRD.md) v1.8  
+**Decision authority:** [Decision Register](DECISION_REGISTER.md) v2.5
 
 ## 1. Purpose and boundaries
 
-This plan turns the current ProductPulse specifications into dependency-ordered work for one developer. It keeps every P0 feature F01-F17, acceptance criterion AC01-AC24, and PRD §14.1 workshop/capstone deliverable in scope. Proposed IDs are planning references in this document; no tickets are created here.
+This plan turns the current ProductPulse specifications into dependency-ordered work for one developer. It keeps every P0 feature F01-F17, acceptance criterion AC01-AC24, and PRD §14.1 workshop/capstone deliverable in scope. Other proposed IDs remain planning references; PP-062 through PP-065 have bounded ticket files for the approved Demo Mode decisions.
 
 The approved architecture remains React + TypeScript + Recharts, FastAPI, SQLite on persistent local storage, and one separate worker sharing that SQLite database. This plan does not add a broker, database, service, deployment provider, or unapproved library. Tool choices that remain open in TECH_STACK.md must be resolved before their dependent implementation.
 
@@ -54,11 +55,11 @@ Planning phases and the backlog table are sequencing aids, not pre-approved mile
 
 ### 2.3 Source baseline at review
 
-- PRD v1.7 is the product source of truth. It requires F01-F17, AC01-AC24, and the §14.1 capstone evidence. PRD change RC-01 replaces hosted CI merge gates with local automated verification, a documented pre-merge checklist, and retained evidence; all listed workshop deliverables remain required.
+- PRD v1.8 is the product source of truth. It requires F01-F17, AC01-AC24, and the §14.1 capstone evidence, with the scoped synthetic LOCAL_DEMO addendum in §16.1. PRD change RC-01 replaces hosted CI merge gates with local automated verification, a documented pre-merge checklist, and retained evidence; all listed workshop deliverables remain required.
 - ARC-01 through ARC-08 retain their recorded scopes. PP-001 is Done with approved implementation and test tools, repeatable local PowerShell scripts, and the ARC-06 local verification/pre-merge process. GitHub Actions and Playwright are excluded. Exact package releases are resolved at project setup. Host and operational parameters remain open as recorded in the specs.
 - TECH_STACK v1.2.1 records the PP-001-approved tooling, PP-003 authentication details, PP-014 classification queue snapshot, PP-007 worker parameters, and the 23 November M3 retry budgets. Email sink and deployment-specific periodic backup cadence/retention remain open.
-- API_SPEC v1.5.4, DATA_MODEL v1.5.5, UI_SPEC v0.4.3, SECURITY v1.1, and AI_SPEC v1.2 are conditional design baselines. Their stated implementation dependencies still apply.
-- DETECTION_SPEC v1.1 remains a Draft clarification; v1.0 remains the approved conditional baseline. ALERT_SPEC v0.3 and EVALUATION_PLAN v0.6 remain Draft.
+- API_SPEC v1.5.6, DATA_MODEL v1.6.0, UI_SPEC v0.4.5, SECURITY v1.1, and AI_SPEC v1.4 are conditional design baselines, with only the recorded LOCAL_DEMO amendments approved. Their other implementation dependencies still apply.
+- DETECTION_SPEC v1.2 remains a Draft clarification except for the scoped read-only demo trend clause; v1.0 remains the approved conditional baseline. ALERT_SPEC v0.3 and EVALUATION_PLAN v0.6 remain Draft.
 - PB-01 and exact DAI-06 coverage parameters, EV-01/02/03, the model ID, and deployment-specific OPS-01 suitability remain pending or proposed. PP-005's attempt selection and explicit aggregation-version policy are approved. The 4 December approval resolves the scoped initial taxonomy and confirmed Other policies and defines proof of review of the exact version before activation. The approved Batch polling policy still needs a durable execution and recovery contract. Deployment backup cadence and retention and alert routing/provider decisions remain open. Use the approved PP-003, PP-004 and PP-007 baselines for dependent work.
 
 ## 3. Dependency-ordered phases and milestones
@@ -147,7 +148,7 @@ Do not start auth, CSV parsing, worker implementation, model integration, taxono
 - Report classification metrics by class, schema validity, source/link integrity, episode recall/false positives/misses, lead-time comparison, cost per approved denominator, latency/freshness, and notification/RBAC safety. Avoid quality claims where support is insufficient.
 - PRD's provisional recall/performance figures are not silently promoted to pre-merge checklist gates. Final held-out count, class support/gates, episode horizon/recall gate, and other EV-01/02/03 values remain pending until approved.
 
-## 8. Proposed ticket backlog (not yet created)
+## 8. Proposed ticket backlog and approved addenda
 
 All tickets are P0 unless an explicit PRD requirement is changed by the product owner. Estimates are approximate solo active workdays, not commitments; each task should remain independently reviewable. `DEC` means decision-resolution, `BUILD` implementation, `SEC` security verification, `EVAL` evaluation, `DEPLOY` deployment, and `CAPSTONE` workshop evidence. `IR after` means it can become Implementation Ready when listed dependencies close; `Blocked` names a pending decision or approval. The table is topologically ordered: each prerequisite ticket appears before its dependent ticket. Draft detection-rule management is independent of calibration; only activation and incident-producing use are gated.
 
@@ -214,6 +215,10 @@ All tickets are P0 unless an explicit PRD requirement is changed by the product 
 | PP-057 | CAPSTONE / security evidence | P0 | 0.5-1d | PP-029, PP-030, PP-031 | Produce security triage with findings, dispositions, injection-test evidence (including formula CSV and prompt injection), and residual approved limitations. | PRD §14.1; SECURITY §§14-17; EVALUATION_PLAN SEC-P01-05 |
 | PP-058 | CAPSTONE / final | P0 | 1-2d | PP-051, PP-052, PP-054, PP-055, PP-056, PP-057 | Prepare the required 5-6-slide presentation and rehearse the live end-to-end demo, including health, rollback, security, and evaluation evidence. | PRD §14.1 and §18; AC17/18; EVALUATION_PLAN; SECURITY |
 | PP-059 | BUILD / Admin activation and end-to-end integration gate | P0 | 1-2d | PP-009, PP-024, PP-025, PP-027, PP-028, PP-041, PP-042, PP-043, PP-045, PP-046, PP-047, PP-060, PP-061 | Verify the Admin flow to create/review a detection-rule draft, observe pending gates, activate only after approved prerequisites, then exercise detection -> incident -> automatic/manual sandbox notification. Verify duplicate/cooldown/recurrence behavior, configuration audit, and fail-closed behavior when any approval is absent. | PRD AC09-15/22; ALERT_SPEC; DETECTION_SPEC; API notification/incident/admin routes; UI §§4.5-4.7 |
+| PP-062 | BUILD / Implementation Ready; milestone approval pending | P0 | 2-3d | PP-011, PP-014, PP-018, PP-038, PP-039 | Add hash-verified synthetic-only LOCAL_DEMO, deterministic apparel rules, immutable provenance, coverage-manifest persistence, taxonomy bootstrap, and the classification worker handler. Add one forward migration; apply only to the approved fresh demo directory. | PRD §16.1; AI_SPEC v1.4; API_SPEC v1.5.6; DATA_MODEL v1.6.0; DEC Demo Mode; ARC-04 |
+| PP-063 | BUILD / IR after PP-062 | P0 | 1.5-2.5d | PP-015, PP-018, PP-062 | Implement DB-backed dashboard/feedback reads and provider-scoped product reads; expose read-only provisional demo trends with explicit coverage and classification completeness. Keep PB-05 values pending and avoid incident/notification writes. | PRD §§6,9,16.1; API_SPEC v1.5.6; UI_SPEC v0.4.5; DATA_MODEL v1.6.0; DETECTION_SPEC v1.2 scoped clause |
+| PP-064 | BUILD / IR after PP-063 | P0 | 2-3d | PP-012, PP-014, PP-062, PP-063 | Reuse login and ingestion UI; add Dashboard, Product Intelligence, Feedback Explorer and Vite same-origin proxy with Secure cookies, CSRF, and backend authorization intact. Preserve 30-second/manual refresh. | PRD §§5-6,16.1; UI_SPEC v0.4.5; API_SPEC v1.5.6; SECURITY v1.1; ARC-01 |
+| PP-065 | SEC / IR after PP-064 | P0 | 1.5-2d | PP-062, PP-063, PP-064 | Verify the full synthetic workflow, migration and UI/API security, provider isolation, no OpenAI/email side effects, provisional coverage behavior, and local check evidence. | PRD AC02/05/08/12/16/20/21/24; AGENTS.md; API_SPEC v1.5.6; SECURITY v1.1; DETECTION_SPEC v1.2 scoped clause |
 
 ### 8.1 Required ticket classifications
 
@@ -359,3 +364,13 @@ Unresolved decisions gate their dependent work. PP-002, PP-006, PP-008 and PP-00
 - PP-055's listed PP-001/PP-010 dependencies are complete, but it is a capstone design-evidence ticket intended to align with the broader final implementation; assess it separately rather than fold it into this application-work recommendation. PP-008 remains independent decision-resolution work. PP-030 remains blocked by PP-016/PP-017; PP-049 remains gated on operational decisions; PP-042/PP-061 remain gated on calibration/evaluation approvals.
 
 **4 December bounded M5 — taxonomy draft and activation APIs.** The Product Owner authorized PP-038 first, then PP-039 after PP-038's checks passed. Both tickets are Done, including the separately authorized transaction-time guard and its regression tests. Tests used synthetic taxonomies. Actual taxonomy approval and operational activation require separate authorization. PP-043 still needs an approved read contract for server-supplied calibration state. [M5 implementation brief](evidence/m5/M5_IMPLEMENTATION_BRIEF.md) · [M5 verification report](evidence/m5/M5_VERIFICATION_REPORT.md)
+
+## 12. Prepared 7 December LOCAL_DEMO milestone
+
+The Product Owner's 7 December decisions and scoped specification amendments are recorded in `DECISION_REGISTER.md` v2.5, PRD v1.8, AI_SPEC v1.4, API_SPEC.yaml v1.5.6, DATA_MODEL v1.6.0, UI_SPEC v0.4.5, and DETECTION_SPEC v1.2's demo-only clause. The complete proposal and readiness evidence are in [the Demo Mode implementation brief](DEMO_MILESTONE_BRIEF.md).
+
+Execution order is PP-062 → PP-063 → PP-064 → PP-065. PP-062 is Implementation Ready after its Done dependencies PP-011/014/018/038/039; each later ticket is IR after its named earlier milestone dependency passes. The sole application-data target is the fresh isolated `%LOCALAPPDATA%\ProductPulse\leadership-demo-2026-12-07` directory. It was absent at brief preparation. If it exists when initialization is attempted, stop and request a different path. No feature implementation or migration has started.
+
+PP-016 and PP-017 remain gated, incomplete, and outside this milestone. General DAI-06 coverage calibration, PB-01 production thresholds, PB-05 KPI definitions, OpenAI evaluation, detection activation, incidents, and notifications remain unchanged and fail-closed.
+
+PP-063 and PP-064 cover only the bounded LOCAL_DEMO API/UI slice. PP-019 and PP-020 remain open and retain their existing dependencies and full-P0 acceptance gates.

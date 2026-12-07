@@ -19,7 +19,7 @@ def test_schema_version_migration_creates_identity_tables(tmp_path, monkeypatch)
     script = ScriptDirectory.from_config(config)
 
     assert config.get_main_option("script_location") == "migrations"
-    assert script.get_heads() == ["pp038_taxonomy_001"]
+    assert script.get_heads() == ["pp062_local_demo_001"]
     monkeypatch.setenv("PRODUCTPULSE_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("PRODUCTPULSE_SQLITE_BUSY_TIMEOUT_MS", "731")
     from productpulse.database import create_database_engine
@@ -110,7 +110,7 @@ def test_pp018_downgrade_refuses_to_drop_an_unbudgeted_job(tmp_path, monkeypatch
     config = Config("alembic.ini")
     monkeypatch.setenv("PRODUCTPULSE_DATA_DIR", str(tmp_path / "downgrade-data"))
     monkeypatch.setenv("PRODUCTPULSE_SQLITE_BUSY_TIMEOUT_MS", "5000")
-    command.upgrade(config, "head")
+    command.upgrade(config, "pp018_worker_runtime_001")
 
     from productpulse.database import create_database_engine
 
@@ -137,7 +137,7 @@ def test_pp018_downgrade_restores_the_prior_budget_schema(tmp_path, monkeypatch)
     data_dir = tmp_path / "reversible-data"
     monkeypatch.setenv("PRODUCTPULSE_DATA_DIR", str(data_dir))
     monkeypatch.setenv("PRODUCTPULSE_SQLITE_BUSY_TIMEOUT_MS", "5000")
-    command.upgrade(config, "head")
+    command.upgrade(config, "pp018_worker_runtime_001")
     command.downgrade(config, "pp014_confirmation_001")
 
     from productpulse.database import create_database_engine

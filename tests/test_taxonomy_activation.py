@@ -160,7 +160,7 @@ def test_approved_switch_retires_prior_and_preserves_exact_history_and_replay(ta
     _seed_classification_history(engine, first)
     before = _side_effect_snapshot(engine)
     assert len(before["classifications"]) == len(before["background_jobs"]) == 1
-    history_url = f"/products/historic-product?taxonomy_version_id={first_id}"
+    history_url = f"/products/historic-product?taxonomy_version_id={first_id}&classifier_provider=OPENAI"
     history = _aggregate_values(admin.get(history_url))
     assert history["product"]["defect_feedback_count"] == 1
 
@@ -175,7 +175,9 @@ def test_approved_switch_retires_prior_and_preserves_exact_history_and_replay(ta
     assert _detail(admin, first) == {**first_activation.json(), "state": "RETIRED", "retired_at": SECOND_SWITCH}
     assert admin.get(ROUTE, params={"state": "ACTIVE"}).json()["items"] == [second_response.json()]
     assert _aggregate_values(admin.get(history_url)) == history
-    other_history = admin.get(f"/products/historic-product?taxonomy_version_id={second_id}").json()["product"]
+    other_history = admin.get(
+        f"/products/historic-product?taxonomy_version_id={second_id}&classifier_provider=OPENAI"
+    ).json()["product"]
     assert other_history["defect_feedback_count"] == 0 and other_history["unclassified_feedback_count"] == 1
     assert _activate(admin, csrf, first, shared_key).json() == first_activation.json()
     new_key_retired = _activate(admin, csrf, first, "fresh-retired-key")

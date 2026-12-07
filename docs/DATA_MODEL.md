@@ -1,12 +1,12 @@
  ProductPulse SQLite Data Model
 
-**Version:** 1.5.6<br>
-**Status:** Approved — Design Baseline with the 4 December scoped taxonomy amendment<br>
-**Requirements source:** [PRD](PRD.md) v1.7
+**Version:** 1.6.1<br>
+**Status:** Approved Design Baseline with scoped 7 December LOCAL_DEMO and DAI-09 amendments<br>
+**Requirements source:** [PRD](PRD.md) v1.9
 **Architecture:** [Architecture](ARCHITECTURE.md) v1.6, Approved  
-**Decision basis:** [Decision Register](DECISION_REGISTER.md) v2.4, [Tech Stack](TECH_STACK.md) v1.2.1, [Detection Spec](DETECTION_SPEC.md) v1.1 draft clarification, and [Alert Spec](ALERT_SPEC.md) v0.3 draft<br>
-**Date:** 4 December 2026<br>
-**Approval history:** 22 November baseline, 23 November M3 and classification-attempt clarifications, 24 November aggregation-version clarification, and 4 December scoped taxonomy amendment.
+**Decision basis:** [Decision Register](DECISION_REGISTER.md) v2.6, [Tech Stack](TECH_STACK.md) v1.2.1, [Detection Spec](DETECTION_SPEC.md) v1.2 draft clarification with scoped LOCAL_DEMO trend, and [Alert Spec](ALERT_SPEC.md) v0.3 draft<br>
+**Date:** 7 December 2026<br>
+**Approval history:** 22 November baseline, 23 November M3 and classification-attempt clarifications, 24 November aggregation-version clarification, 4 December scoped taxonomy amendment, and 7 December LOCAL_DEMO and exact-ID linkage amendments.
 
 ## 1. Purpose and approval boundary
 
@@ -329,7 +329,7 @@ Business-facing import state and counts. Each executable INGESTION work run is a
 | job_id | TEXT | No | None | Primary key. |
 | preview_id | TEXT | No | None | UNIQUE FK to upload_previews.preview_id; one confirmed job per preview identity. |
 | idempotency_key | TEXT | No | None | UNIQUE stable confirmation identity. |
-| processing_mode | TEXT | Yes | None | CHECK: HISTORICAL_BATCH, INCREMENTAL_RESPONSES, or NULL. Required for confirmed REVIEWS/RETURNS imports; NULL for PRODUCT_REFERENCE/SUPPLIER_REFERENCE/BATCH_REFERENCE imports. Immutable after confirmation and preserved on retry. |
+| processing_mode | TEXT | Yes | None | CHECK: HISTORICAL_BATCH, INCREMENTAL_RESPONSES, LOCAL_DEMO, or NULL. LOCAL_DEMO is accepted only for the hash-verified synthetic demo fixture. Required for confirmed REVIEWS/RETURNS imports; NULL for reference imports. Immutable after confirmation and preserved on retry. |
 | status | TEXT | No | QUEUED | CHECK: QUEUED, RUNNING, COMPLETED, PARTIAL, FAILED. |
 | total_row_count | INTEGER | No | None | Snapshot from preview; non-negative. |
 | accepted_row_count | INTEGER | No | None | Accepted/eligible rows; non-negative. |
@@ -345,6 +345,8 @@ Business-facing import state and counts. Each executable INGESTION work run is a
 Constraints: UNIQUE(preview_id, job_id) is an explicit alternate key for SQLite composite foreign keys; the single-column UNIQUE(preview_id) continues to enforce one job per preview. The referenced upload kind governs processing_mode: feedback imports require one of the two modes, while reference imports require NULL. A repeated confirmation with a different mode conflicts; the mode cannot be changed by a retry.
 
 Status/count transitions must be transactionally consistent with accepted source rows. QUEUED has null started_at/completed_at; RUNNING requires started_at and null completed_at; COMPLETED, PARTIAL, and FAILED require completed_at. When both are present, completed_at is not earlier than started_at. An Admin recovery does not reset a terminal run's claim count: it creates a new INGESTION background job with a distinct background_job_id/work_key, linked to the same ingestion_job_id, and records an append-only recovery audit event atomically. Derive the new run's stable work_key from the same ingestion_job_id and the retry command's Idempotency-Key so a replay of that command returns the same run and audit result. A replay is eligible only when the operation is safely replayable; source identities, idempotency, and the original processing_mode remain unchanged. For PP-014, use one SQLite `BEGIN IMMEDIATE` transaction for the ingestion job, feedback rows, product placeholders, classification work item, and preview confirmation. Read and persist accepted rows in chunks of at most 500; perform identity/link lookups in groups of at most 250 rows (at most 500 source-identity bind values or 750 linkage bind values). Use executemany for product inserts so each SQLite statement stays below 999 bind variables. Do not commit between chunks; any failure rolls back all rows and queue state. Verify the artifact hash and stale-source identities while holding the writer transaction. This bounded single transaction preserves the all-or-nothing import and prevents a retry from duplicating source rows.
+
+For accepted reference imports, the same immediate transaction persists reference rows, runs DAI-09 linkage checks, applies exact matches, appends linkage events and audit records, creates the associated durable reconciliation jobs, marks the preview confirmed, and completes the import job. This is not classification work. Roll back the reference rows and all resulting linkage/job/audit state together if any step fails.
 
 #### ingestion_conflicts
 
@@ -394,6 +396,8 @@ Append-only record of Admin/system linkage decisions. The current resolved colum
 | created_at | TEXT | No | None | UTC reconciliation time. |
 
 Never invent identifiers. Reconciliation does not alter event time, source text, source identity, or original reported identifiers. Each accepted reconciliation queues historical recomputation of affected aggregates from persisted source facts using the exact validated product, supplier, batch, feedback, and logical-defect identifiers in the approved records. Keep unresolved feedback as LINKAGE_PENDING and never infer missing IDs. Recompute source-derived aggregates from facts rather than applying counter deltas. Leave coverage UNKNOWN unless explicit approved coverage evidence establishes it. This historical work is evidence-only: it does not create/update incidents, send notifications, or activate detection. Audit evidence remains append-only.
+
+**DAI-09 reference-arrival reconciliation (7 December 2026):** A successful confirmed product, supplier, or batch reference import rechecks only affected `LINKAGE_PENDING` feedback. Resolve a link only when all required reported IDs are present, exact, and identify one existing supplier and one batch whose product/supplier relationship matches the feedback product and IDs. Keep missing, ambiguous, or conflicting mappings pending; never infer an ID or overwrite a non-matching current linkage. The reference confirmation transaction updates feedback, appends a `REFERENCE_MAPPING` event with the reference `ingestion_job_id`, appends the existing `FEEDBACK_LINKAGE_UPDATED` audit record, and inserts one `RECONCILIATION` job per resolved feedback. Its stable work key is `reference-linkage-recompute:{ingestion_job_id}:{feedback_id}`; it uses the existing three-claim budget and worker retry policy. A confirmation replay cannot create another event or job. Source text/identity, reported IDs, classification attempts/labels and taxonomy versions are unchanged. Query-time product/dashboard aggregates immediately use the corrected link; the worker records its source-derived recomputation evidence with coverage UNKNOWN where unproven. No classification queue item is created. LOCAL_DEMO does not apply detection results, create incidents, or send notifications. Existing columns and indexes suffice; no schema migration is required.
 
 ### 4.5 Taxonomy and classification
 
@@ -472,16 +476,18 @@ Each row is one processing attempt/outcome for a feedback record. Prior attempts
 | attempt_number | INTEGER | No | None | Positive per-feedback attempt sequence. |
 | background_job_id | TEXT | No | None | FK to background_jobs.background_job_id. Every classification attempt is durably associated with its processing job before any provider request is submitted. |
 | taxonomy_version_id | TEXT | No | None | FK to taxonomy_versions.taxonomy_version_id. |
-| api_path | TEXT | No | None | CHECK: RESPONSES, BATCH. |
+| api_path | TEXT | No | None | CHECK: RESPONSES, BATCH, LOCAL_DEMO. |
+| classifier_provider | TEXT | No | None | CHECK: OPENAI, LOCAL_DEMO. Must agree with api_path; aggregate reads select one provider. Migration backfills existing rows as OPENAI; new writes must set it explicitly. |
+| local_ruleset_version | TEXT | Yes | None | Required for LOCAL_DEMO and null for OPENAI attempts. Identifies the deterministic local ruleset; Demo Mode uses `local-apparel-keywords-v1`. |
 | model_id | TEXT | Yes | None | Actual selected provider model identifier; unresolved until DAI-05 selection. |
-| prompt_version | TEXT | No | None | Prompt/template version identifier. |
+| prompt_version | TEXT | Yes | None | OpenAI prompt/template version; null for LOCAL_DEMO, whose ruleset is separately versioned. |
 | schema_version | TEXT | No | None | Strict output contract version. |
 | status | TEXT | No | None | CHECK: QUEUED, IN_PROGRESS, COMPLETED, RETRYABLE_FAILED, TERMINAL_FAILED, NEEDS_REVIEW. |
 | has_defect | INTEGER | Yes | None | CHECK 0 or 1; set only after validated completion. |
 | needs_review | INTEGER | Yes | None | CHECK 0 or 1; set only for validated result. |
 | severity_hint | TEXT | Yes | None | Advisory model output only; never drives deterministic severity. |
 | evidence_excerpt | TEXT | Yes | None | Grounded excerpt from the source record. |
-| provider_request_id | TEXT | Yes | None | Provider trace ID when available. |
+| provider_request_id | TEXT | Yes | None | OpenAI provider trace ID when available; null for LOCAL_DEMO. |
 | input_tokens | INTEGER | Yes | None | Non-negative usage. |
 | output_tokens | INTEGER | Yes | None | Non-negative usage. |
 | estimated_cost_micro_usd | INTEGER | Yes | None | Non-negative estimated cost at micro-USD precision. |
@@ -492,6 +498,8 @@ Each row is one processing attempt/outcome for a feedback record. Prior attempts
 | completed_at | TEXT | Yes | None | UTC completion/outcome time. |
 
 Constraints: UNIQUE(feedback_id, attempt_number), UNIQUE(classification_id, taxonomy_version_id). `background_job_id` is non-null for every classification attempt and references the durable job created before provider submission. QUEUED has null started_at/completed_at; IN_PROGRESS has started_at and null completed_at; COMPLETED, RETRYABLE_FAILED, TERMINAL_FAILED, and NEEDS_REVIEW have completed_at. When both are present, completed_at is not earlier than started_at. COMPLETED requires has_defect and needs_review values plus a validated primary label; non-completed attempts must not be counted as confirmed classifications. The primary-label requirement is a cross-row invariant checked in the same service transaction that persists the result and its labels. COMPLETED represents definitive DEFECT or NO_DEFECT only; semantic uncertainty is stored as NEEDS_REVIEW, never as COMPLETED or NO_DEFECT. For Batch requests, `custom_id` is exactly the immutable `classification_id`; `UNIQUE(classification_id)` therefore provides the durable result correlation identity without an additional mapping table. A retry creates a new classification row, attempt_number, and classification_id; finalized prior attempts remain immutable. Model and prompt versions are recorded, not approved by this schema.
+
+**LOCAL_DEMO amendment (7 December 2026):** Require `classifier_provider` and enforce provider/path/ruleset consistency. Existing attempts migrate as OPENAI. LOCAL_DEMO attempts have `api_path=LOCAL_DEMO`, `classifier_provider=LOCAL_DEMO`, a non-null `local_ruleset_version`, null `model_id`, `prompt_version`, `provider_request_id`, and provider usage fields, and retain the normal source/taxonomy/evidence relationships. Classification-backed reads select exactly one provider. The schema migration also creates `source_coverage` where the current runtime schema does not yet implement the table; only a hash-matched demo manifest can write demo coverage.
 
 **Approved attempt-selection contract (23 November 2026):** For each feedback record and applicable taxonomy version, select the latest qualifying classification with `status=COMPLETED`, `needs_review=0`, a definitive `has_defect`, and validated labels. Order by persisted fixed-precision UTC `completed_at DESC`, then unique `classification_id COLLATE BINARY DESC` for a timestamp tie. Failed, queued, in-progress, invalid/terminal-failed, and needs-review rows cannot replace a qualifying result. Attempts remain immutable and traceable. A source record contributes at most once within an applicable aggregation context; attempts are not additive.
 
@@ -592,7 +600,7 @@ An explicit declaration of event-time source coverage. Absence of a row means un
 | declared_at | TEXT | No | None | UTC declaration time. |
 | evidence_note | TEXT | Yes | None | Safe provenance note or source manifest reference. |
 
-Overlapping intervals are retained as separate declarations. How they combine into a usable baseline is a DETECTION_SPEC.md decision.
+Overlapping intervals are retained as separate declarations. How they combine into a usable production baseline remains a DETECTION_SPEC.md decision. For the approved isolated demo only, one hash-matched synthetic manifest may declare the exact product/supplier/batch REVIEW interval complete; no arbitrary import or observed-record count may imply completeness.
 
 ### 4.7 Detection, evidence, and incidents
 
@@ -983,7 +991,7 @@ Partial indexes are supported by SQLite, but the minimum SQLite runtime version 
 - **Staged uploads and preview rows:** OPS-03 approves retaining synthetic upload files, generated rejection reports, preview data, row-level reasons, and associated audit evidence through the capstone period without automatic per-artifact expiry. Remove artifacts only through the documented synthetic reset/reseed after a coherent backup and reference/audit checks. Preview rows referenced by audit_events for reference provenance cannot be deleted while those audit records are retained.
 - **Sessions and provider details:** session expiry configuration belongs in SECURITY.md. Provider request IDs and usage data are retained for traceability; no credentials are persisted.
 - **Backups:** include the SQLite database and all referenced artifact files in the same consistent recovery set under OPS-06. Before every migration and reset/reseed, quiesce API/worker writes and artifact mutations, use Python's SQLite `Connection.backup()` API, and capture the referenced artifacts from the same quiesced set. Do not copy only the main database file while WAL writes are active or mix artifacts from another snapshot. Follow the restore/integrity procedure in TECH_STACK.md; verify database integrity, foreign keys, artifact-ID resolution, and stored file hashes before restart. Deployment-specific periodic cadence and backup retention remain open under OPS-03.
-- **Migrations:** versioned schema migrations are approved at the approach level; SQLAlchemy 2.x and Alembic 1.x were approved under PP-001. Migration implementation must preserve IDs, hashes, foreign keys, unique identities, append-only history, and the single-file SQLite constraint. No migration tool or migration script is generated by this document.
+- **Migrations:** versioned schema migrations are approved at the approach level; SQLAlchemy 2.x and Alembic 1.x were approved under PP-001. Migration implementation must preserve IDs, hashes, foreign keys, unique identities, append-only history, and the single-file SQLite constraint. PP-062 adds `pp062_local_demo_001`: rebuild the two SQLite CHECK-constrained tables without dropping history, backfill legacy attempts as OPENAI, create `source_coverage`, and verify foreign keys/integrity. Apply only after checking that the approved demo directory does not exist; never reset or downgrade it. A failed upgrade is preserved and reported.
 - **Compatibility:** pin and verify the SQLite runtime version needed for foreign keys, WAL, CHECK constraints, and partial unique indexes before deployment. Do not select a hosting provider here.
 
 ## 9. Mapping to PRD requirements
@@ -1048,5 +1056,5 @@ The prior Approved v1.1 baseline had no identified structural blocker. v1.5.5 in
 
 Coverage scope and completeness parameters and PB-01 thresholds remain Pending Calibration. Provider-specific notification retry limits, verification of uncertain notification outcomes, deployment-specific backup cadence and retention, and SQLite runtime verification before deployment remain for their owning specifications. The 4 December Batch monitoring policy still needs the separate durable claim and recovery design before PP-017 can use it. The approved apparel policy still requires an actual persisted seed version and its review record before operational activation.
 
-Version 1.5.6 adds the 4 December approved content-digest, approval record, taxonomy lifecycle and confirmed Other clauses to v1.5.5. The prior baseline includes the existing PP-014 and M3 retry budgets, linkage-triggered historical recomputation, approved within-version attempt selection, and explicit aggregation-version semantics. Work-context assignment, overflow execution and Batch recovery still need their own aligned implementation contracts before the classifier work starts.
+Version 1.6.1 adds the 7 December DAI-09 reference-arrival linkage behavior to v1.6.0 using the existing linkage event, audit, and durable reconciliation-job schema; it requires no migration. Version 1.6.0 adds the 4 December approved content-digest, approval record, taxonomy lifecycle and confirmed Other clauses to v1.5.6. The prior baseline includes the existing PP-014 and M3 retry budgets, linkage-triggered historical recomputation, approved within-version attempt selection, and explicit aggregation-version semantics. Work-context assignment, overflow execution and Batch recovery still need their own aligned implementation contracts before the classifier work starts.
 

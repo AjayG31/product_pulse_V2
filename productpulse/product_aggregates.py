@@ -53,6 +53,7 @@ def validate_taxonomy_version(db: Session, taxonomy_version_id: str) -> None:
 def latest_qualifying_classifications(
     db: Session,
     taxonomy_version_id: str,
+    classifier_provider: str,
     feedback_ids: list[str] | None = None,
 ) -> list[Classification]:
     primary_category_matches = exists(
@@ -106,6 +107,7 @@ def latest_qualifying_classifications(
         row_number,
     ).where(
         Classification.taxonomy_version_id == taxonomy_version_id,
+        Classification.classifier_provider == classifier_provider,
         Classification.status == "COMPLETED",
         Classification.needs_review.is_(False),
         Classification.has_defect.is_not(None),
@@ -146,6 +148,7 @@ def product_summary(
     db: Session,
     product: Product,
     taxonomy_version_id: str,
+    classifier_provider: str,
     *,
     from_utc: datetime | None = None,
     to_utc: datetime | None = None,
@@ -153,7 +156,7 @@ def product_summary(
     validate_taxonomy_version(db, taxonomy_version_id)
     records = _selected_feedback(db, product.product_id, from_utc, to_utc)
     selected = latest_qualifying_classifications(
-        db, taxonomy_version_id, [record.feedback_id for record in records]
+        db, taxonomy_version_id, classifier_provider, [record.feedback_id for record in records]
     )
     outcomes = {item.feedback_id: bool(item.has_defect) for item in selected}
     linked = [record for record in records if record.linkage_status == "LINKED"]
@@ -165,6 +168,7 @@ def product_summary(
     return ProductSummary(
         product_id=product.product_id,
         taxonomy_version_id=taxonomy_version_id,
+        classifier_provider=classifier_provider,
         name=product.name,
         category=product.category,
         defect_feedback_count=sum(outcomes.get(record.feedback_id) is True for record in linked),
@@ -182,6 +186,7 @@ def product_summary(
 def list_products(
     db: Session,
     taxonomy_version_id: str,
+    classifier_provider: str,
     *,
     q: str | None = None,
     from_utc: datetime | None = None,
@@ -198,7 +203,7 @@ def list_products(
     products = db.scalars(select(Product).where(
         Product.product_id.ilike(f"%{q}%") if q else True
     ).order_by(Product.product_id)).all()
-    summaries = [product_summary(db, product, taxonomy_version_id, from_utc=from_utc, to_utc=to_utc) for product in products]
+    summaries = [product_summary(db, product, taxonomy_version_id, classifier_provider, from_utc=from_utc, to_utc=to_utc) for product in products]
     def sort_key(item: ProductSummary):
         value = getattr(item, sort_by)
         if isinstance(value, str):
@@ -208,20 +213,21 @@ def list_products(
     summaries.sort(key=sort_key, reverse=sort_order == "desc")
     total = len(summaries)
     offset = (page - 1) * page_size
-    return ProductPage(taxonomy_version_id=taxonomy_version_id, items=summaries[offset:offset + page_size], page=page_meta(page, page_size, total))
+    return ProductPage(taxonomy_version_id=taxonomy_version_id, classifier_provider=classifier_provider, items=summaries[offset:offset + page_size], page=page_meta(page, page_size, total))
 
 
 def product_detail(
     db: Session,
     product: Product,
     taxonomy_version_id: str,
+    classifier_provider: str,
     *,
     from_utc: datetime | None = None,
     to_utc: datetime | None = None,
 ) -> ProductDetail:
     validate_taxonomy_version(db, taxonomy_version_id)
     records = _selected_feedback(db, product.product_id, from_utc, to_utc)
-    summary = product_summary(db, product, taxonomy_version_id, from_utc=from_utc, to_utc=to_utc)
+    summary = product_summary(db, product, taxonomy_version_id, classifier_provider, from_utc=from_utc, to_utc=to_utc)
     linked_associations: dict[tuple[str, str], int] = defaultdict(int)
     for record in records:
         if record.linkage_status == "LINKED" and record.supplier_id and record.batch_id:
@@ -242,7 +248,7 @@ def product_detail(
         for (supplier_id, batch_id), count in sorted(linked_associations.items())
     ]
 
-    selected = latest_qualifying_classifications(db, taxonomy_version_id, [record.feedback_id for record in records])
+    selected = latest_qualifying_classifications(db, taxonomy_version_id, classifier_provider, [record.feedback_id for record in records])
     selected_by_feedback = {item.feedback_id: item for item in selected}
     feedback_by_id = {record.feedback_id: record for record in records}
     label_rows = db.execute(

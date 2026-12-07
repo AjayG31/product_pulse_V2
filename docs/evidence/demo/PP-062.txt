@@ -1,0 +1,47 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261207182655
+Username: ARLML918\CodexSandboxOffline
+RunAs User: ARLML918\CodexSandboxOffline
+Configuration Name: 
+Machine: ARLML918 (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1 -Ticket PP-062
+Process ID: 11064
+PSVersion: 5.1.26100.10068
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10068
+BuildVersion: 10.0.26100.10068
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+uv: uv 0.13.9 (6b2d39dcc 2026-11-17 x86_64-pc-windows-msvc)
+Node.js: 26.13.0
+npm: 11.20.0
+Python: Python 3.12.16
+
+===== PP-062 LOCAL_DEMO ingestion, classifier, worker, bootstrap and migration pytest =====
+Command arguments: ["D:\\product_pulse_V2\\.tools\\bin\\uv.exe","run","--locked","--offline","pytest","-q","-p","no:cacheprovider","--basetemp","D:\\product_pulse_V2\\.tools\\pytest-temp\\PP-062-b6d69c2fdb0a400ab82794904763f0bf","tests/test_local_demo_classifier.py","tests/test_demo_ingestion.py","tests/test_demo_taxonomy_bootstrap.py","tests/test_demo_worker.py","tests/test_demo_migrations.py","tests/test_ingestion_confirmation.py","tests/test_ingestion_preview.py","tests/test_worker_runtime.py","tests/test_worker_entry.py","tests/test_taxonomy_api.py","tests/test_taxonomy_activation.py"]
+
+Exit code: 0
+
+===== PP-062 local OpenAPI contract test =====
+Command arguments: ["D:\\product_pulse_V2\\.tools\\bin\\uv.exe","run","--locked","--offline","pytest","-q","-p","no:cacheprovider","--basetemp","D:\\product_pulse_V2\\.tools\\pytest-temp\\PP-062-b6d69c2fdb0a400ab82794904763f0bf","tests/test_api_spec_contract.py"]
+
+Exit code: 0
+
+===== PP-062 Bandit =====
+Command arguments: ["D:\\product_pulse_V2\\.tools\\bin\\uv.exe","run","--locked","--offline","bandit","-r","productpulse"]
+
+Exit code: 0
+
+===== source snapshot identity =====
+Implementation source snapshot v2 SHA-256 (generated artifacts excluded): 98dad303ab3a0b617add096a6f4308bc8fd3fecdd7acc9ad7cda81a32a696a38
+Files included: 108
+
+Ticket PP-062 local checks passed.
+**********************
+Windows PowerShell transcript end
+End time: 20261207182741
+**********************

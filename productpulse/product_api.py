@@ -17,6 +17,7 @@ router = APIRouter()
 @router.get("/products", response_model=ProductPage, tags=["Products"])
 def get_products(
     taxonomy_version_id: str = Query(..., min_length=1, max_length=128),
+    classifier_provider: Literal["OPENAI", "LOCAL_DEMO"] = Query(...),
     q: str | None = Query(default=None, max_length=200),
     from_utc: datetime | None = Query(default=None),
     to_utc: datetime | None = Query(default=None),
@@ -29,6 +30,7 @@ def get_products(
     return list_products(
         context.db,
         taxonomy_version_id,
+        classifier_provider,
         q=q,
         from_utc=from_utc,
         to_utc=to_utc,
@@ -43,6 +45,7 @@ def get_products(
 def get_product(
     product_id: str,
     taxonomy_version_id: str = Query(..., min_length=1, max_length=128),
+    classifier_provider: Literal["OPENAI", "LOCAL_DEMO"] = Query(...),
     from_utc: datetime | None = Query(default=None),
     to_utc: datetime | None = Query(default=None),
     context: AuthContext = Depends(get_normal_context),
@@ -50,4 +53,4 @@ def get_product(
     product = context.db.scalar(select(Product).where(Product.product_id == product_id))
     if product is None:
         raise ApiError(404, "PRODUCT_NOT_FOUND", "The requested product was not found.", "Not found")
-    return product_detail(context.db, product, taxonomy_version_id, from_utc=from_utc, to_utc=to_utc)
+    return product_detail(context.db, product, taxonomy_version_id, classifier_provider, from_utc=from_utc, to_utc=to_utc)

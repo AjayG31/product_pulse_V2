@@ -1,15 +1,15 @@
 # ProductPulse AI Classification Specification
 
-**Version:** 1.3\
-**Status:** Approved — Design Baseline with scoped November clarifications and 4 December taxonomy amendment\
-**Approval dates:** 21 November 2026 (design baseline), 23 November (attempt authority), 24 November (aggregate version applicability), and 4 December (initial apparel registry, Other representation, and taxonomy review and activation)\
-**Scope:** Backend classification of review and return feedback through OpenAI Responses API and Batch API
+**Version:** 1.4\
+**Status:** Approved — Design Baseline with scoped amendments through 7 December Demo Mode\
+**Approval dates:** 21 November 2026 (design baseline), 23 November (attempt authority), 24 November (aggregate version applicability), 4 December (apparel taxonomy and review/activation), and 7 December (isolated LOCAL_DEMO)\
+**Scope:** Backend classification of review and return feedback through OpenAI Responses API and Batch API, plus the separately stored synthetic-only LOCAL_DEMO path
 
 ## 1. Purpose and approval boundary
 
 This specification defines the AI-assisted classification boundary for ProductPulse. It covers the common classification contract, taxonomy governance, backend request construction, provider workflows, validation, durable states, recovery, traceability, safety, and evaluation.
 
-The PRD remains the product requirements source of truth. The Product Owner approved the AI design baseline on 21 November 2026, classification-attempt authority on 23 November, and taxonomy-version applicability for aggregation on 24 November. The v1.3 amendment records the Product Owner's 4 December approval of the initial apparel taxonomy scope, the definitive Other representation, and the version review and activation contract. The approved registry still requires a reviewed seed manifest with explicit stable IDs and a matching approval record for the persisted version before activation. The classification and Batch follow-on implementation contracts and other downstream decisions in Section 18 still have their own gates. See the [4 December Product Owner dispositions](DECISION_REGISTER.md#4-december-2026-product-owner-dispositions).
+The PRD remains the product requirements source of truth. The Product Owner approved the AI design baseline on 21 November 2026, classification-attempt authority on 23 November, and taxonomy-version applicability for aggregation on 24 November. The v1.3 amendment records the Product Owner's 4 December approval of the initial apparel taxonomy scope, the definitive Other representation, and the version review and activation contract. On 7 December, the exact apparel fixture manifest was approved for the isolated LOCAL_DEMO bootstrap; that bootstrap must verify the manifest hash and record the server-computed canonical content digest through the existing trusted approval contract. This scoped approval does not approve the production OpenAI seed, held-out freeze, or final evaluation gates. The classification and Batch follow-on implementation contracts and other downstream decisions in Section 18 still have their own gates. See the dated dispositions in the [Decision Register](DECISION_REGISTER.md).
 
 Approval as a design baseline does not authorize implementation that depends on unresolved selections or use of real or sensitive customer data. The MVP data boundary remains synthetic or permitted public non-sensitive data.
 
@@ -145,6 +145,14 @@ Select based on development data, not held-out results or cost alone. Record the
 5. The worker validates provider completion/refusal state, correlation, schema, taxonomy membership, source identity, and evidence grounding.
 6. A short persistence transaction records the validated classification or failure state, output labels, usage, latency, estimated cost, and safe error code. It persists only normalized classification fields required by the Data Model, not the raw provider payload.
 7. Successful definitive classifications trigger deterministic recomputation through the existing job flow. The model does not compute or write defect aggregates, incidents, or alerts.
+
+### 6.1 Isolated LOCAL_DEMO path — approved 7 December 2026
+
+`LOCAL_DEMO` is a separate Admin-selected mode for the hash-verified synthetic leadership-demo fixture in the isolated local demo database. It is not an OpenAI adapter and never calls OpenAI. The normal Responses and Batch paths, their common strict contract, and their evaluation gates remain unchanged.
+
+Use ruleset `local-apparel-keywords-v1`. The initial demo rules recognize explicit zipper failure patterns as the approved `functional_failure` / `zipper_failure` issue and only explicit non-defect phrases as `no_defect_non_actionable`. Other, contradictory, or weakly supported text is `NEEDS_REVIEW`; the ruleset does not guess a nearest category or use `other_product_defect` as a fallback. A definitive result stores an exact contiguous excerpt from the source text. Persist the original source identity, explicit taxonomy version, `classifier_provider=LOCAL_DEMO`, `api_path=LOCAL_DEMO`, and ruleset version on the immutable classification attempt. OpenAI attempts use `classifier_provider=OPENAI`, their existing API path/model/prompt fields, and a null local ruleset version.
+
+Read aggregates select exactly one `classifier_provider`; they do not combine OpenAI and LOCAL_DEMO attempts. Keep local results outside OpenAI model evaluation and usage claims.
 
 ## 7. Common Structured Outputs contract
 
@@ -678,8 +686,8 @@ The snap closure failure is explicit and has no matching specific issue code in 
 | PRD §§9, 11; AGENTS.md | Deterministic counts, thresholds, and alerts; source-to-classification-to-incident traceability; backend authorization. | Sections 2, 3, 6, and 13. |
 | PRD §§14–15; AC06, AC17, AC24 | Evaluation, injection handling, valid completed schemas, explicit incomplete coverage. | Sections 11, 14, and 15. |
 | Architecture §§8–10 | One backend worker; durable jobs; provider calls outside transactions; common model/contract; explicit states and linkage rules. | Sections 5–6, 9–13. |
-| DATA_MODEL v1.5.6 (Approved — Design Baseline, conditional) §§4.5–4.6, 6 | Classification attempts, labels, taxonomy contents and review evidence, durable source/job and Batch-file correlation, path, model/prompt/schema, usage, cost, latency, safe errors, source identity, and version-scoped aggregate contexts. | Sections 4, 7, 10–13. |
-| API_SPEC.yaml v1.5.5 (Approved — Design Baseline, conditional) | Admin taxonomy draft and activation workflow, immutable import processing mode, automatic dispatch, Admin retry eligibility and recovery-run response, classification states and summary fields, backend-only provider boundary, and explicit taxonomy-version aggregate filters/results. | Sections 3–4, 6, 9–13. |
+| DATA_MODEL v1.6.0 (Approved — Design Baseline with scoped LOCAL_DEMO amendment) §§4.5–4.6, 6 | Classification attempts, labels, taxonomy contents and review evidence, durable source/job and Batch-file correlation, path, provider/ruleset provenance, model/prompt/schema, usage, cost, latency, safe errors, source identity, and version-scoped aggregate contexts. | Sections 4, 6–7, 10–13. |
+| API_SPEC.yaml v1.5.6 (Approved — Design Baseline with scoped LOCAL_DEMO amendment) | Admin taxonomy draft and activation workflow, immutable import processing mode, automatic dispatch, Admin retry eligibility and recovery-run response, provider/ruleset fields, classification states and summary fields, backend-only provider boundary, and explicit taxonomy-version/provider aggregate filters/results. | Sections 3–4, 6, 9–13. |
 | DAI-03/04/05/07 | Explicit states; versioned taxonomy; one model and shared contract; import mode immutability. | Sections 4–12. |
 | EV-01/02/03/05 | Held-out discipline, class-specific gates, provisional detection recall, reporting without an unapproved cost budget. | Section 15. |
 
@@ -702,7 +710,7 @@ The snap closure failure is explicit and has no matching specific issue code in 
 
 | Item | Status / owner | Required before |
 |---|---|---|
-| Initial apparel taxonomy provisioning and approval evidence | Initial category/code scope and Other representation approved 4 December. Provide the reviewed seed manifest with explicit stable mappings, persist the version and retain matching trusted Product Owner approval evidence. | Activating the initial taxonomy or freezing it for held-out evaluation. |
+| Initial apparel taxonomy provisioning and approval evidence | For isolated LOCAL_DEMO only, the Product Owner approved the exact `tests/fixtures/apparel_taxonomy.json` manifest on 7 December; PP-062 may verify that manifest hash, create the taxonomy version, and bind the existing approval to its canonical content digest through the trusted server-side path. Production OpenAI use, held-out freeze, and final evaluation still require their separate seed/evaluation evidence and gates. | LOCAL_DEMO bootstrap under PP-062; production activation or held-out evaluation remains separately gated. |
 | Classification assignment and Batch follow-on contracts | 4 December assignment and polling policies are recorded in the Decision Register. Durable pin storage, exact hold status and controlled resumption, overflow status and polling deadline/recovery mechanics still need contract approval. | PP-016 and PP-017 implementation, as applicable. |
 | Selected OpenAI model identifier and supported snapshot | DAI-05 selection process approved; identifier unresolved. | AI integration implementation and final model evaluation. |
 | Classification retry budget and provider request limits | `CLASSIFICATION max_attempts=3` remains approved under PP-014. Provider rate/concurrency limits remain open. The 4 December OPS-02 policy sets separate Batch monitoring limits; its execution mechanics remain gated as above. | Implementing provider rate/concurrency controls or changing the approved classification retry behavior. |

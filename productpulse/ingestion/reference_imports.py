@@ -7,13 +7,17 @@ import hashlib
 import json
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import select, tuple_
 from sqlalchemy.orm import Session
 
+from productpulse.api_common import safe_audit
 from productpulse.ingestion.parser import PreviewParse, RowResult
 from productpulse.models import (
     Batch,
+    BackgroundJob,
     CsvUpload,
+    Feedback,
+    FeedbackLinkageEvent,
     IngestionConflict,
     Product,
     Supplier,
@@ -232,6 +236,160 @@ def persist_reference_rows(db: Session, preview: object, upload: CsvUpload, now:
             raise ValueError("unsupported reference upload kind")
     db.flush()
     return len(rows)
+
+
+def reconcile_reference_arrivals(
+    db: Session,
+    *,
+    upload_kind: str,
+    preview_id: str,
+    ingestion_job_id: str,
+    actor_user_id: str,
+    request_id_value: str | None,
+    now: str,
+) -> int:
+    """Link only pending feedback whose complete exact-ID mapping now exists."""
+    if upload_kind not in REFERENCE_KINDS:
+        return 0
+    accepted = db.scalars(
+        select(UploadPreviewRow).where(
+            UploadPreviewRow.preview_id == preview_id,
+            UploadPreviewRow.row_status == "ACCEPTED",
+        ).order_by(UploadPreviewRow.row_number)
+    ).all()
+    id_field = {
+        "PRODUCT_REFERENCE": "product_id",
+        "SUPPLIER_REFERENCE": "supplier_id",
+        "BATCH_REFERENCE": "batch_id",
+    }[upload_kind]
+    imported_ids = {
+        str(json.loads(row.normalized_row_text)[id_field])
+        for row in accepted
+        if row.normalized_row_text
+        and hashlib.sha256(row.normalized_row_text.encode("utf-8")).hexdigest() == row.row_payload_sha256
+    }
+    if not imported_ids:
+        return 0
+
+    candidates: list[Feedback] = []
+    pending_filter = Feedback.linkage_status == "LINKAGE_PENDING"
+    match_column = {
+        "PRODUCT_REFERENCE": Feedback.product_id,
+        "SUPPLIER_REFERENCE": Feedback.reported_supplier_id,
+        "BATCH_REFERENCE": Feedback.reported_batch_id,
+    }[upload_kind]
+    ordered_ids = sorted(imported_ids)
+    for offset in range(0, len(ordered_ids), 250):
+        candidates.extend(db.scalars(
+            select(Feedback).where(
+                pending_filter,
+                match_column.in_(ordered_ids[offset : offset + 250]),
+            ).order_by(Feedback.feedback_id)
+        ).all())
+    if not candidates:
+        return 0
+
+    # Keep existing partial values only when they already equal the source IDs.
+    exact_candidates = [
+        feedback for feedback in candidates
+        if feedback.reported_supplier_id
+        and feedback.reported_batch_id
+        and feedback.supplier_id in (None, feedback.reported_supplier_id)
+        and feedback.batch_id in (None, feedback.reported_batch_id)
+    ]
+    supplier_ids = sorted({feedback.reported_supplier_id for feedback in exact_candidates if feedback.reported_supplier_id})
+    known_suppliers: set[str] = set()
+    for offset in range(0, len(supplier_ids), 250):
+        known_suppliers.update(db.scalars(
+            select(Supplier.supplier_id).where(Supplier.supplier_id.in_(supplier_ids[offset : offset + 250]))
+        ).all())
+
+    batch_keys = sorted({
+        (feedback.reported_batch_id, feedback.product_id, feedback.reported_supplier_id)
+        for feedback in exact_candidates
+        if feedback.reported_supplier_id in known_suppliers
+    })
+    known_batches: set[tuple[str, str, str]] = set()
+    for offset in range(0, len(batch_keys), 250):
+        known_batches.update(db.execute(
+            select(Batch.batch_id, Batch.product_id, Batch.supplier_id).where(
+                tuple_(Batch.batch_id, Batch.product_id, Batch.supplier_id).in_(batch_keys[offset : offset + 250])
+            )
+        ).all())
+
+    linked_count = 0
+    for feedback in exact_candidates:
+        supplier_id = feedback.reported_supplier_id
+        batch_id = feedback.reported_batch_id
+        if supplier_id not in known_suppliers or (batch_id, feedback.product_id, supplier_id) not in known_batches:
+            continue
+        work_key = f"reference-linkage-recompute:{ingestion_job_id}:{feedback.feedback_id}"
+        recompute_job = BackgroundJob(
+            background_job_id=f"bgj_{uuid.uuid4().hex}",
+            job_type="RECONCILIATION",
+            work_key=work_key,
+            ingestion_job_id=ingestion_job_id,
+            status="QUEUED",
+            attempt_count=0,
+            max_attempts=3,
+            scheduled_at=now,
+            next_attempt_at=None,
+            worker_id=None,
+            lease_token=None,
+            lease_expires_at=None,
+            provider_input_file_id=None,
+            provider_batch_id=None,
+            last_error_code=None,
+            last_error_summary=None,
+            created_at=now,
+            started_at=None,
+            completed_at=None,
+        )
+        prior_supplier = feedback.supplier_id
+        prior_batch = feedback.batch_id
+        prior_status = feedback.linkage_status
+        db.add(recompute_job)
+        db.flush()
+        feedback.supplier_id = supplier_id
+        feedback.batch_id = batch_id
+        feedback.linkage_status = "LINKED"
+        event = FeedbackLinkageEvent(
+            linkage_event_id=f"fle_{uuid.uuid4().hex}",
+            feedback_id=feedback.feedback_id,
+            actor_user_id=actor_user_id,
+            ingestion_job_id=ingestion_job_id,
+            previous_supplier_id=prior_supplier,
+            previous_batch_id=prior_batch,
+            new_supplier_id=supplier_id,
+            new_batch_id=batch_id,
+            previous_status=prior_status,
+            new_status="LINKED",
+            resolution_method="REFERENCE_MAPPING",
+            reason="Exact feedback identifiers match imported references and their product relationship.",
+            recompute_job_id=recompute_job.background_job_id,
+            created_at=now,
+        )
+        db.add(event)
+        db.flush()
+        safe_audit(
+            db,
+            action="FEEDBACK_LINKAGE_UPDATED",
+            resource_type="FEEDBACK_LINKAGE_EVENT",
+            resource_id=event.linkage_event_id,
+            actor_user_id=actor_user_id,
+            before={"linkage_status": prior_status, "supplier_id": prior_supplier, "batch_id": prior_batch},
+            after={
+                "linkage_status": "LINKED",
+                "supplier_id": supplier_id,
+                "batch_id": batch_id,
+                "resolution_method": "REFERENCE_MAPPING",
+                "reference_ingestion_job_id": ingestion_job_id,
+                "recompute_job_id": recompute_job.background_job_id,
+            },
+            request_id_value=request_id_value,
+        )
+        linked_count += 1
+    return linked_count
 
 
 def persist_conflict_rows(db: Session, preview_id: str, upload_kind: str, rows: tuple[RowResult, ...], now: str) -> None:

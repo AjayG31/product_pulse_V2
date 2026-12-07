@@ -37,6 +37,7 @@ type Preview = {
   verified_sha256: string;
   parser_contract_version: string;
   state: string;
+  local_demo_eligible: boolean;
   counts: {
     total_rows: number;
     accepted_rows: number;
@@ -46,11 +47,11 @@ type Preview = {
   };
   rejection_report?: { available: boolean; href?: string | null; content_type?: string | null };
 };
-type ProcessingMode = "HISTORICAL_BATCH" | "INCREMENTAL_RESPONSES";
+type ProcessingMode = "HISTORICAL_BATCH" | "INCREMENTAL_RESPONSES" | "LOCAL_DEMO";
 type IngestionJob = {
   job_id: string;
   status: string;
-  processing_mode: ProcessingMode;
+  processing_mode: ProcessingMode | null;
   counts: { persisted_feedback: number };
 };
 type RetryEligibility = { eligible: boolean; reason_code: string };
@@ -93,6 +94,10 @@ const KINDS: Array<{ value: UploadKind; label: string }> = [
   { value: "SUPPLIER_REFERENCE", label: "Supplier reference" },
   { value: "BATCH_REFERENCE", label: "Batch reference" },
 ];
+
+function needsProcessingMode(uploadKind: UploadKind): boolean {
+  return uploadKind === "REVIEWS" || uploadKind === "RETURNS";
+}
 
 function parseFirstCsvRecord(source: string): string[] {
   const text = source.startsWith("\ufeff") ? source.slice(1) : source;
@@ -346,10 +351,16 @@ export function AdminIngestion() {
   }
 
   async function confirmImport() {
-    if (!preview || !csrfToken || !processingMode || !confirmationKey || preview.state !== "READY" || preview.counts.accepted_rows < 1) return;
+    if (!preview || !csrfToken || !confirmationKey || preview.state !== "READY" || preview.counts.accepted_rows < 1) return;
+    const processingModeRequired = needsProcessingMode(preview.upload_kind);
+    if (processingModeRequired && !processingMode) return;
     setConfirming(true);
     setError("");
     try {
+      const confirmationBody: { verified_sha256: string; processing_mode?: ProcessingMode } = {
+        verified_sha256: preview.verified_sha256,
+      };
+      if (processingModeRequired) confirmationBody.processing_mode = processingMode as ProcessingMode;
       const response = await fetch(`/admin/ingestion/previews/${encodeURIComponent(preview.preview_id)}/confirm`, {
         method: "POST",
         credentials: "include",
@@ -358,7 +369,7 @@ export function AdminIngestion() {
           "X-CSRF-Token": csrfToken,
           "Idempotency-Key": confirmationKey,
         },
-        body: JSON.stringify({ verified_sha256: preview.verified_sha256, processing_mode: processingMode }),
+        body: JSON.stringify(confirmationBody),
       });
       if (!response.ok) throw new Error(await safeProblem(response));
       const job = (await response.json()) as IngestionJob;
@@ -489,30 +500,46 @@ export function AdminIngestion() {
                 <Typography sx={{ alignSelf: "center" }}>Page {page}</Typography>
                 <Button onClick={() => void changePage(page + 1)} disabled={rows.length < 50 || loading || confirming}>Next</Button>
               </Stack>
-              {preview.upload_kind !== "PRODUCT_REFERENCE" && preview.upload_kind !== "SUPPLIER_REFERENCE" && preview.upload_kind !== "BATCH_REFERENCE" && preview.state === "READY" && preview.counts.accepted_rows > 0 && (
+              {preview.state === "READY" && preview.counts.accepted_rows > 0 && (
                 <Stack spacing={1.5} sx={{ mt: 2, maxWidth: 460 }}>
-                  <FormControl fullWidth>
-                    <InputLabel id="processing-mode-label">Processing mode</InputLabel>
-                    <Select
-                      labelId="processing-mode-label"
-                      label="Processing mode"
-                      value={processingMode}
-                      onChange={(event) => setProcessingMode(event.target.value as ProcessingMode | "")}
-                      disabled={Boolean(confirmedJob) || confirming}
-                    >
-                      <MenuItem value=""><em>Choose a processing mode</em></MenuItem>
-                      <MenuItem value="HISTORICAL_BATCH">Historical batch</MenuItem>
-                      <MenuItem value="INCREMENTAL_RESPONSES">Incremental responses</MenuItem>
-                    </Select>
-                  </FormControl>
-                  <Button variant="contained" onClick={() => void confirmImport()} disabled={!processingMode || Boolean(confirmedJob) || confirming}>
+                  {needsProcessingMode(preview.upload_kind) ? (
+                    <>
+                      {preview.upload_kind === "REVIEWS" && preview.local_demo_eligible === true && (
+                        <Alert severity="info">
+                          The server verified the approved synthetic reviews fixture. LOCAL_DEMO uses deterministic local rules and does not call an external provider.
+                        </Alert>
+                      )}
+                      <FormControl fullWidth>
+                        <InputLabel id="processing-mode-label">Processing mode</InputLabel>
+                        <Select
+                          labelId="processing-mode-label"
+                          label="Processing mode"
+                          value={processingMode}
+                          onChange={(event) => setProcessingMode(event.target.value as ProcessingMode | "")}
+                          disabled={Boolean(confirmedJob) || confirming}
+                        >
+                          <MenuItem value=""><em>Choose a processing mode</em></MenuItem>
+                          <MenuItem value="HISTORICAL_BATCH">Historical batch</MenuItem>
+                          <MenuItem value="INCREMENTAL_RESPONSES">Incremental responses</MenuItem>
+                          {preview.upload_kind === "REVIEWS" && preview.local_demo_eligible === true && (
+                            <MenuItem value="LOCAL_DEMO">LOCAL_DEMO — synthetic demo</MenuItem>
+                          )}
+                        </Select>
+                      </FormControl>
+                    </>
+                  ) : (
+                    <Typography color="text.secondary">Reference imports do not use a classification processing mode.</Typography>
+                  )}
+                  <Button variant="contained" onClick={() => void confirmImport()} disabled={(needsProcessingMode(preview.upload_kind) && !processingMode) || Boolean(confirmedJob) || confirming}>
                     {confirming ? "Confirming import…" : "Confirm import"}
                   </Button>
                 </Stack>
               )}
               {confirmedJob && (
                 <Alert severity="success" sx={{ mt: 2 }}>
-                  Import confirmed. Job {confirmedJob.job_id} is {confirmedJob.status.toLowerCase()} with {confirmedJob.counts.persisted_feedback} feedback records persisted.
+                  {needsProcessingMode(preview.upload_kind)
+                    ? `Import confirmed. Job ${confirmedJob.job_id} is ${confirmedJob.status.toLowerCase()} with ${confirmedJob.counts.persisted_feedback} feedback records persisted.`
+                    : `Reference import confirmed. Job ${confirmedJob.job_id} is ${confirmedJob.status.toLowerCase()}.`}
                 </Alert>
               )}
             </Box>
@@ -534,7 +561,7 @@ export function AdminIngestion() {
             <TableHead>
               <TableRow>
                 <TableCell>Job</TableCell><TableCell>Upload kind</TableCell><TableCell>Mode</TableCell>
-                <TableCell>Status</TableCell><TableCell>Rows</TableCell><TableCell>Created</TableCell><TableCell>Error code</TableCell>
+                <TableCell>Status</TableCell><TableCell>Imported / total</TableCell><TableCell>Created</TableCell><TableCell>Error code</TableCell>
                 <TableCell>Retry eligibility</TableCell><TableCell>Action</TableCell>
               </TableRow>
             </TableHead>
@@ -550,7 +577,9 @@ export function AdminIngestion() {
                   <TableCell>{job.upload_kind ?? "—"}</TableCell>
                   <TableCell>{job.processing_mode ?? "—"}</TableCell>
                   <TableCell>{job.status}</TableCell>
-                  <TableCell>{job.counts.persisted_feedback}/{job.counts.total_rows}</TableCell>
+                  <TableCell>
+                    {(job.upload_kind?.endsWith("_REFERENCE") ? job.counts.accepted_rows : job.counts.persisted_feedback)}/{job.counts.total_rows}
+                  </TableCell>
                   <TableCell>{job.created_at}</TableCell>
                   <TableCell>{job.last_error_code ?? "—"}</TableCell>
                   <TableCell>{job.retry_eligibility.reason_code}</TableCell>

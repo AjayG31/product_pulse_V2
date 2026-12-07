@@ -149,6 +149,36 @@ def _upload_reference(client: TestClient, csrf: str, kind: str, header: list[str
     return response.json()
 
 
+def _upload_review(client: TestClient, csrf: str) -> dict[str, object]:
+    header = ["review_id", "product_id", "supplier_id", "batch_id", "review_timestamp", "review_text", "rating", "source"]
+    output = io.StringIO(newline="")
+    writer = csv.writer(output, lineterminator="\r\n")
+    writer.writerow(header)
+    writer.writerow(["review-auto-link", "p-auto", "s-auto", "b-auto", "2026-11-20T09:10:11.000Z", "Synthetic classified review", "2", "demo"])
+    mappings = [
+        {"source_column_index": index, "source_header": name, "target_field": name}
+        for index, name in enumerate(header)
+    ]
+    response = client.post(
+        "/admin/ingestion/previews",
+        headers={"X-CSRF-Token": csrf, "Idempotency-Key": f"review-preview-{uuid.uuid4().hex}"},
+        files={
+            "upload_kind": (None, "REVIEWS"),
+            "column_mappings": (None, json.dumps(mappings), "application/json"),
+            "file": ("review.csv", output.getvalue().encode("utf-8"), "text/csv"),
+        },
+    )
+    assert response.status_code == 201, response.text
+    preview = response.json()
+    confirmed = client.post(
+        f"/admin/ingestion/previews/{preview['preview_id']}/confirm",
+        headers={"X-CSRF-Token": csrf, "Idempotency-Key": "confirm-review-before-references"},
+        json={"verified_sha256": preview["verified_sha256"], "processing_mode": "HISTORICAL_BATCH"},
+    )
+    assert confirmed.status_code == 202, confirmed.text
+    return {"preview": preview, "job": confirmed.json()}
+
+
 def test_admin_linkage_is_exact_audited_idempotent_and_historical_only(tmp_path):
     app, engine = _app(tmp_path)
     try:
@@ -260,6 +290,23 @@ def test_reference_imports_fill_only_missing_fields_and_preserve_conflicts(tmp_p
     try:
         with TestClient(app, base_url="https://testserver") as client:
             csrf = _login(client, "admin@example.test")
+            invalid_batch = _upload_reference(
+                client,
+                csrf,
+                "BATCH_REFERENCE",
+                ["batch_id", "product_id", "supplier_id"],
+                [["b-before-references", "p-not-imported", "s-not-imported"]],
+            )
+            assert invalid_batch["state"] == "INVALID"
+            assert invalid_batch["counts"]["accepted_rows"] == 0
+            invalid_confirmation = client.post(
+                f"/admin/ingestion/previews/{invalid_batch['preview_id']}/confirm",
+                headers={"X-CSRF-Token": csrf, "Idempotency-Key": "confirm-invalid-reference"},
+                json={"verified_sha256": invalid_batch["verified_sha256"]},
+            )
+            assert invalid_confirmation.status_code == 409
+            assert invalid_confirmation.json()["code"] == "PREVIEW_NOT_CONFIRMABLE"
+
             preview = _upload_reference(
                 client,
                 csrf,
@@ -324,6 +371,228 @@ def test_reference_imports_fill_only_missing_fields_and_preserve_conflicts(tmp_p
             reference_jobs = db.scalars(select(IngestionJob).where(IngestionJob.processing_mode.is_(None))).all()
             assert len(reference_jobs) == 3 and all(job.status == "COMPLETED" for job in reference_jobs)
             assert db.scalar(select(func.count()).select_from(BackgroundJob)) == 0
+    finally:
+        engine.dispose()
+
+
+def test_reference_arrival_reconciles_only_exact_pending_feedback_and_replays_safely(tmp_path):
+    app, engine = _app(tmp_path)
+    now = "2026-12-07T10:00:00.000Z"
+    defect = {"category_code": "DEFECT", "display_name": "Defect", "category_kind": "DEFECT"}
+    with Session(engine) as db:
+        db.add_all([
+            Product(product_id="p-other", name="Other Product", category=None, created_at=now, updated_at=now),
+            Supplier(supplier_id="s-other", name="Other Supplier", created_at=now, updated_at=now),
+            TaxonomyVersion(
+                taxonomy_version_id="tax-ref-auto",
+                version_label="reference-auto-v1",
+                content_sha256=taxonomy_content_digest(canonical_taxonomy_content("reference-auto-v1", [defect], [])),
+                state="DRAFT",
+                created_by="usr_admin_pp015",
+                created_at=now,
+            ),
+        ])
+        db.flush()
+        db.add(Batch(batch_id="b-wrong", product_id="p-other", supplier_id="s-other", created_at=now, updated_at=now))
+        db.add(TaxonomyCategory(taxonomy_version_id="tax-ref-auto", **defect))
+        db.commit()
+
+    try:
+        with TestClient(app, base_url="https://testserver") as client:
+            csrf = _login(client, "admin@example.test")
+            feedback_import = _upload_review(client, csrf)
+            assert feedback_import["job"]["status"] == "QUEUED"
+            feedback_id = None
+            original_source_hash = None
+            with Session(engine) as db:
+                feedback = db.scalar(select(Feedback).where(Feedback.source_record_id == "review-auto-link"))
+                assert feedback is not None
+                feedback_id = feedback.feedback_id
+                original_source_hash = feedback.payload_sha256
+                assert (feedback.supplier_id, feedback.batch_id, feedback.linkage_status) == (None, None, "LINKAGE_PENDING")
+                db.add_all([
+                    Feedback(
+                        feedback_id="fdb-missing-reference", source_type="REVIEW", source_record_id="review-missing-reference",
+                        product_id="p-auto", supplier_id=None, batch_id=None, reported_supplier_id="s-auto", reported_batch_id=None,
+                        linkage_status="LINKAGE_PENDING", event_time_utc=now, feedback_text="missing batch remains pending",
+                        rating=3, source_label=None, return_quantity=None, return_category=None, payload_sha256="d" * 64,
+                        record_origin="SYNTHETIC_SEED", ingestion_job_id=None, origin_preview_id=None, origin_row_number=None,
+                        origin_manifest_ref="synthetic://review-missing-reference", ingested_at=now,
+                    ),
+                    Feedback(
+                        feedback_id="fdb-conflicting-reference", source_type="REVIEW", source_record_id="review-conflicting-reference",
+                        product_id="p-1", supplier_id="s-1", batch_id="b-1", reported_supplier_id="s-auto", reported_batch_id="b-auto",
+                        linkage_status="LINKAGE_PENDING", event_time_utc=now, feedback_text="conflicting current identifiers remain intact",
+                        rating=2, source_label=None, return_quantity=None, return_category=None, payload_sha256="e" * 64,
+                        record_origin="SYNTHETIC_SEED", ingestion_job_id=None, origin_preview_id=None, origin_row_number=None,
+                        origin_manifest_ref="synthetic://review-conflicting-reference", ingested_at=now,
+                    ),
+                    Feedback(
+                        feedback_id="fdb-inconsistent-reference", source_type="REVIEW", source_record_id="review-inconsistent-reference",
+                        product_id="p-1", supplier_id=None, batch_id=None, reported_supplier_id="s-auto", reported_batch_id="b-wrong",
+                        linkage_status="LINKAGE_PENDING", event_time_utc=now, feedback_text="different product batch remains pending",
+                        rating=1, source_label=None, return_quantity=None, return_category=None, payload_sha256="f" * 64,
+                        record_origin="SYNTHETIC_SEED", ingestion_job_id=None, origin_preview_id=None, origin_row_number=None,
+                        origin_manifest_ref="synthetic://review-inconsistent-reference", ingested_at=now,
+                    ),
+                ])
+                classification_job = db.scalar(select(BackgroundJob).where(
+                    BackgroundJob.ingestion_job_id == feedback_import["job"]["job_id"],
+                    BackgroundJob.job_type == "CLASSIFICATION",
+                ))
+                assert classification_job is not None
+                db.add(Classification(
+                    classification_id="class-auto-link", feedback_id=feedback_id, attempt_number=1,
+                    background_job_id=classification_job.background_job_id, taxonomy_version_id="tax-ref-auto",
+                    api_path="RESPONSES", classifier_provider="OPENAI", local_ruleset_version=None,
+                    model_id="test-model", prompt_version="test-prompt", schema_version="test-schema",
+                    status="COMPLETED", has_defect=True, needs_review=False, severity_hint=None,
+                    evidence_excerpt="Synthetic classified review", provider_request_id=None, input_tokens=None,
+                    output_tokens=None, estimated_cost_micro_usd=None, latency_ms=None, error_code=None,
+                    created_at=now, started_at=now, completed_at=now,
+                ))
+                db.add(ClassificationLabel(
+                    classification_id="class-auto-link", label_role="PRIMARY", taxonomy_version_id="tax-ref-auto",
+                    category_code="DEFECT", specific_issue_code=None, logical_defect_id=None, label_order=0,
+                ))
+                db.commit()
+            feedback_replay = client.post(
+                f"/admin/ingestion/previews/{feedback_import['preview']['preview_id']}/confirm",
+                headers={"X-CSRF-Token": csrf, "Idempotency-Key": "confirm-review-before-references"},
+                json={"verified_sha256": feedback_import["preview"]["verified_sha256"], "processing_mode": "HISTORICAL_BATCH"},
+            )
+            assert feedback_replay.status_code == 202 and feedback_replay.json() == feedback_import["job"]
+
+            before = client.get("/products/p-auto?taxonomy_version_id=tax-ref-auto&classifier_provider=OPENAI")
+            assert before.status_code == 200, before.text
+            assert before.json()["product"]["defect_feedback_count"] == 0
+            assert before.json()["product"]["linkage_pending_feedback_count"] == 2
+
+            product_preview = _upload_reference(
+                client, csrf, "PRODUCT_REFERENCE", ["product_id", "name", "category"],
+                [["p-auto", "Auto Product", "Kitchen"], ["p-1", "Product One", "Kitchen"]],
+            )
+            with TestClient(app, base_url="https://testserver") as business:
+                business_csrf = _login(business, "business@example.test")
+                denied = business.post(
+                    f"/admin/ingestion/previews/{product_preview['preview_id']}/confirm",
+                    headers={"X-CSRF-Token": business_csrf, "Idempotency-Key": "business-reference-confirm"},
+                    json={"verified_sha256": product_preview["verified_sha256"]},
+                )
+                assert denied.status_code == 403
+            product_job = client.post(
+                f"/admin/ingestion/previews/{product_preview['preview_id']}/confirm",
+                headers={"X-CSRF-Token": csrf, "Idempotency-Key": "confirm-auto-product"},
+                json={"verified_sha256": product_preview["verified_sha256"]},
+            )
+            assert product_job.status_code == 202 and product_job.json()["status"] == "COMPLETED"
+            with Session(engine) as db:
+                assert db.get(Feedback, feedback_id).linkage_status == "LINKAGE_PENDING"
+                assert db.scalar(select(func.count()).select_from(FeedbackLinkageEvent)) == 0
+
+            supplier_preview = _upload_reference(
+                client, csrf, "SUPPLIER_REFERENCE", ["supplier_id", "name"], [["s-auto", "Supplier Auto"]]
+            )
+            supplier_job = client.post(
+                f"/admin/ingestion/previews/{supplier_preview['preview_id']}/confirm",
+                headers={"X-CSRF-Token": csrf, "Idempotency-Key": "confirm-auto-supplier"},
+                json={"verified_sha256": supplier_preview["verified_sha256"]},
+            )
+            assert supplier_job.status_code == 202 and supplier_job.json()["status"] == "COMPLETED"
+            with Session(engine) as db:
+                assert db.get(Feedback, feedback_id).linkage_status == "LINKAGE_PENDING"
+                assert db.get(Feedback, "fdb-inconsistent-reference").linkage_status == "LINKAGE_PENDING"
+                assert db.get(Feedback, "fdb-missing-reference").linkage_status == "LINKAGE_PENDING"
+                assert db.scalar(select(func.count()).select_from(FeedbackLinkageEvent)) == 0
+
+            batch_preview = _upload_reference(
+                client, csrf, "BATCH_REFERENCE", ["batch_id", "product_id", "supplier_id"], [["b-auto", "p-auto", "s-auto"]]
+            )
+            batch_job = client.post(
+                f"/admin/ingestion/previews/{batch_preview['preview_id']}/confirm",
+                headers={"X-CSRF-Token": csrf, "Idempotency-Key": "confirm-auto-batch"},
+                json={"verified_sha256": batch_preview["verified_sha256"]},
+            )
+            assert batch_job.status_code == 202 and batch_job.json()["status"] == "COMPLETED"
+            same_key_replay = client.post(
+                f"/admin/ingestion/previews/{batch_preview['preview_id']}/confirm",
+                headers={"X-CSRF-Token": csrf, "Idempotency-Key": "confirm-auto-batch"},
+                json={"verified_sha256": batch_preview["verified_sha256"]},
+            )
+            new_key_replay = client.post(
+                f"/admin/ingestion/previews/{batch_preview['preview_id']}/confirm",
+                headers={"X-CSRF-Token": csrf, "Idempotency-Key": "confirm-auto-batch-replay"},
+                json={"verified_sha256": batch_preview["verified_sha256"]},
+            )
+            assert same_key_replay.json() == batch_job.json()
+            assert new_key_replay.json() == batch_job.json()
+
+            after = client.get("/products/p-auto?taxonomy_version_id=tax-ref-auto&classifier_provider=OPENAI")
+            assert after.status_code == 200, after.text
+            assert after.json()["product"]["defect_feedback_count"] == 1
+            assert after.json()["product"]["linkage_pending_feedback_count"] == 1
+            assert after.json()["product"]["linkage_pending_unclassified_feedback_count"] == 1
+
+        with Session(engine) as db:
+            linked = db.get(Feedback, feedback_id)
+            assert linked is not None
+            assert (linked.supplier_id, linked.batch_id, linked.linkage_status) == ("s-auto", "b-auto", "LINKED")
+            assert (linked.source_type, linked.source_record_id, linked.feedback_text, linked.payload_sha256) == (
+                "REVIEW", "review-auto-link", "Synthetic classified review", original_source_hash,
+            )
+            assert linked.event_time_utc == "2026-11-20T09:10:11.000Z"
+            assert (linked.reported_supplier_id, linked.reported_batch_id) == ("s-auto", "b-auto")
+            assert db.get(Feedback, "fdb-conflicting-reference").supplier_id == "s-1"
+            assert db.get(Feedback, "fdb-conflicting-reference").batch_id == "b-1"
+            assert db.get(Feedback, "fdb-conflicting-reference").linkage_status == "LINKAGE_PENDING"
+            assert db.get(Feedback, "fdb-inconsistent-reference").linkage_status == "LINKAGE_PENDING"
+            assert db.get(Feedback, "fdb-missing-reference").linkage_status == "LINKAGE_PENDING"
+            assert db.scalar(select(func.count()).select_from(Feedback)) == 5
+            classification = db.get(Classification, "class-auto-link")
+            assert classification is not None and (classification.status, classification.has_defect, classification.taxonomy_version_id) == (
+                "COMPLETED", True, "tax-ref-auto",
+            )
+            preserved_label = db.get(ClassificationLabel, ("class-auto-link", "PRIMARY"))
+            assert preserved_label is not None and (preserved_label.category_code, preserved_label.taxonomy_version_id) == (
+                "DEFECT", "tax-ref-auto",
+            )
+            assert db.scalar(select(func.count()).select_from(Classification)) == 1
+            assert db.scalar(select(func.count()).select_from(BackgroundJob).where(BackgroundJob.job_type == "CLASSIFICATION")) == 1
+            linkage_events = db.scalars(select(FeedbackLinkageEvent)).all()
+            assert len(linkage_events) == 1
+            event = linkage_events[0]
+            assert event.resolution_method == "REFERENCE_MAPPING"
+            assert event.ingestion_job_id == batch_job.json()["job_id"]
+            assert (event.new_supplier_id, event.new_batch_id, event.previous_status, event.new_status) == (
+                "s-auto", "b-auto", "LINKAGE_PENDING", "LINKED",
+            )
+            recompute_jobs = db.scalars(select(BackgroundJob).where(BackgroundJob.job_type == "RECONCILIATION")).all()
+            assert len(recompute_jobs) == 1
+            assert recompute_jobs[0].status == "QUEUED" and recompute_jobs[0].max_attempts == 3
+            assert recompute_jobs[0].ingestion_job_id == batch_job.json()["job_id"]
+            assert db.scalar(select(func.count()).select_from(BackgroundJob).where(BackgroundJob.job_type == "DETECTION")) == 0
+            assert db.scalar(select(func.count()).select_from(DetectionResult)) == 0
+            linkage_audit = db.scalar(select(AuditEvent).where(
+                AuditEvent.action == "FEEDBACK_LINKAGE_UPDATED",
+                AuditEvent.resource_id == event.linkage_event_id,
+            ))
+            assert linkage_audit is not None
+            after_audit = json.loads(linkage_audit.after_state_text)
+            assert after_audit["reference_ingestion_job_id"] == batch_job.json()["job_id"]
+            assert after_audit["resolution_method"] == "REFERENCE_MAPPING"
+
+        runtime = WorkerRuntime(engine, handlers={"RECONCILIATION": reconciliation_registration(engine)})
+        assert runtime.run_once()
+        with Session(engine) as db:
+            recompute = db.scalar(select(BackgroundJob).where(BackgroundJob.job_type == "RECONCILIATION"))
+            assert recompute is not None and recompute.status == "COMPLETED"
+            recompute_audit = db.scalar(select(AuditEvent).where(AuditEvent.action == "HISTORICAL_AGGREGATE_RECOMPUTED"))
+            assert recompute_audit is not None
+            evidence = json.loads(recompute_audit.after_state_text)
+            assert evidence["linked_feedback_records"] == 1
+            assert evidence["linkage_pending_feedback_records"] == 1
+            assert evidence["coverage_state"] == "UNKNOWN"
+            assert evidence["incident_application_state"] == "NOT_APPLICABLE"
     finally:
         engine.dispose()
 
@@ -401,7 +670,7 @@ def test_product_aggregates_are_scoped_to_explicit_taxonomy_and_attempt_authorit
     try:
         with TestClient(app, base_url="https://testserver") as client:
             _login(client, "business@example.test")
-            latest = client.get("/products/p-1?taxonomy_version_id=tax-v1")
+            latest = client.get("/products/p-1?taxonomy_version_id=tax-v1&classifier_provider=OPENAI")
             assert latest.status_code == 200, latest.text
             product = latest.json()["product"]
             assert product["taxonomy_version_id"] == "tax-v1"
@@ -412,7 +681,7 @@ def test_product_aggregates_are_scoped_to_explicit_taxonomy_and_attempt_authorit
             assert product["linkage_pending_return_record_count"] == 1
             assert product["linkage_pending_returned_units"] == 2
 
-            other_version = client.get("/products/p-1?taxonomy_version_id=tax-v2")
+            other_version = client.get("/products/p-1?taxonomy_version_id=tax-v2&classifier_provider=OPENAI")
             assert other_version.status_code == 200
             other_product = other_version.json()["product"]
             assert other_product["taxonomy_version_id"] == "tax-v2"
@@ -421,9 +690,9 @@ def test_product_aggregates_are_scoped_to_explicit_taxonomy_and_attempt_authorit
 
             missing = client.get("/products/p-1")
             assert missing.status_code == 422
-            unknown = client.get("/products/p-1?taxonomy_version_id=tax-no-such-version")
+            unknown = client.get("/products/p-1?taxonomy_version_id=tax-no-such-version&classifier_provider=OPENAI")
             assert unknown.status_code == 422 and unknown.json()["code"] == "TAXONOMY_VERSION_INVALID"
-            page = client.get("/products?taxonomy_version_id=tax-v1")
+            page = client.get("/products?taxonomy_version_id=tax-v1&classifier_provider=OPENAI")
             assert page.status_code == 200 and page.json()["taxonomy_version_id"] == "tax-v1"
     finally:
         engine.dispose()
