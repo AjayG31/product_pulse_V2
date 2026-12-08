@@ -65,8 +65,8 @@ describe("Admin user management", () => {
 
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: "ProductPulse leadership demo" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Users" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Overview Dashboard" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "User Management" })).not.toBeInTheDocument();
     expect(calls.some((url) => url.startsWith("/admin/users"))).toBe(false);
   });
 
@@ -88,7 +88,7 @@ describe("Admin user management", () => {
     });
 
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Users" }));
+    await user.click(await screen.findByRole("button", { name: "User Management" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Loading user accounts");
     finishList?.(response(200, page([])));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("No user accounts match these filters."));
@@ -129,7 +129,7 @@ describe("Admin user management", () => {
     });
 
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Users" }));
+    await user.click(await screen.findByRole("button", { name: "User Management" }));
     expect(await screen.findByRole("table", { name: "User accounts" })).toBeVisible();
     expect(screen.queryByText("Viewer")).not.toBeInTheDocument();
 
@@ -181,7 +181,7 @@ describe("Admin user management", () => {
     });
 
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Users" }));
+    await user.click(await screen.findByRole("button", { name: "User Management" }));
     await user.click(await screen.findByRole("button", { name: "Reset password for target@example.test" }));
     const resetDialog = screen.getByRole("dialog", { name: "Reset temporary password" });
     const passwordInput = within(resetDialog).getByLabelText(/Temporary password/);
@@ -236,7 +236,7 @@ describe("Admin user management", () => {
     });
 
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Users" }));
+    await user.click(await screen.findByRole("button", { name: "User Management" }));
     await user.click(screen.getByRole("button", { name: "Provision user" }));
     const createDialog = screen.getByRole("dialog", { name: "Provision user" });
     await user.type(within(createDialog).getByLabelText(/Email/), "new.user@example.test");

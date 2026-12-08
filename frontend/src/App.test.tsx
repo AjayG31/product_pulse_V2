@@ -50,10 +50,20 @@ describe("authentication flows", () => {
     await user.type(screen.getByLabelText(/^Password/), "Temporary phrase 2026!");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
-    expect(await screen.findByRole("heading", { name: "ProductPulse leadership demo" })).toBeVisible();
-    expect(screen.getByText(/Signed in as business@example.test/)).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Overview Dashboard" })).toBeVisible();
+    expect(screen.getByText("business@example.test")).toBeVisible();
+    expect(screen.getByText("ProductPulse")).toBeVisible();
+    expect(screen.getAllByText("Product Quality Intelligence")).toHaveLength(2);
+    expect(screen.getByRole("combobox", { name: "Analysis engine" })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Taxonomy version" })).toBeVisible();
+    expect(screen.getByText("Local · rule-based")).toBeVisible();
+    expect(screen.queryByText("LOCAL_DEMO")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Overview Dashboard" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "CSV upload" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Data Ingestion" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Collapse navigation" }));
+    expect(screen.getByRole("button", { name: "Product Intelligence" })).toBeVisible();
+    expect(screen.queryByText("Product Intelligence")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Expand navigation" }));
     expect(calls.map((call) => call.url)).toEqual(["/auth/session", "/auth/csrf", "/auth/login"]);
     expect(calls[2].init?.credentials).toBe("include");
     expect(JSON.parse(String(calls[2].init?.body))).toEqual({ email: "business@example.test", password: "Temporary phrase 2026!" });
@@ -127,9 +137,9 @@ describe("authentication flows", () => {
     });
 
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "CSV upload" }));
-    expect(await screen.findByRole("heading", { name: "Admin CSV upload and preview" })).toBeVisible();
-    expect(await screen.findByRole("heading", { name: "Ingestion job status" })).toBeVisible();
+    await user.click(await screen.findByRole("button", { name: "Data Ingestion" }));
+    expect(await screen.findByRole("heading", { name: "Import data from CSV" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Processing History" })).toBeVisible();
     expect(screen.getByText("INGESTION_REPLAY_SAFE")).toBeVisible();
     expect(screen.getByText("REVIEWS")).toBeVisible();
     expect(screen.getByRole("link", { name: "Report" })).toHaveAttribute(
@@ -149,10 +159,10 @@ describe("authentication flows", () => {
       await user.click(selector);
       await user.click(screen.getByRole("option", { name: `${target} (required)` }));
     }
-    await user.click(screen.getByRole("button", { name: "Create preview" }));
+    await user.click(screen.getByRole("button", { name: "Validate and create preview" }));
 
     expect(await screen.findByRole("heading", { name: "Preview prv_01" })).toBeVisible();
-    expect(screen.getByText(/State: READY/)).toBeVisible();
+    expect(screen.getByText("Ready")).toBeVisible();
     expect(screen.getByRole("link", { name: "Download rejection report" })).toHaveAttribute(
       "href",
       "/admin/ingestion/previews/prv_01/rejection-report",
@@ -174,8 +184,8 @@ describe("authentication flows", () => {
     const confirmButton = screen.getByRole("button", { name: "Confirm import" });
     expect(confirmButton).toBeDisabled();
     await user.click(screen.getByRole("combobox", { name: "Processing mode" }));
-    expect(screen.getByRole("option", { name: /LOCAL_DEMO/ })).toBeVisible();
-    await user.click(screen.getByRole("option", { name: /LOCAL_DEMO/ }));
+    expect(screen.getByRole("option", { name: /Local Classification/ })).toBeVisible();
+    await user.click(screen.getByRole("option", { name: /Local Classification/ }));
     expect(confirmButton).toBeEnabled();
     await user.click(confirmButton);
     expect(await screen.findByRole("alert")).toHaveTextContent("Import confirmed. Job ing_01 is queued with 1 feedback records persisted.");
@@ -235,7 +245,7 @@ describe("authentication flows", () => {
     });
 
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "CSV upload" }));
+    await user.click(await screen.findByRole("button", { name: "Data Ingestion" }));
     expect(await screen.findByRole("button", { name: "Retry" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Current eligibility: WORK_IN_PROGRESS.");
@@ -267,7 +277,7 @@ describe("authentication flows", () => {
     const newPasswordInput = screen.getByLabelText(/^New password/) as HTMLInputElement;
     await user.type(temporaryInput, "Temporary phrase 2026!");
     await user.type(newPasswordInput, "A new permanent phrase 2026!");
-    await user.click(screen.getByRole("button", { name: "Change password" }));
+    await user.click(screen.getByRole("button", { name: "Update password" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Choose a compliant password.");
     expect(temporaryInput.value).toBe("");
@@ -275,8 +285,8 @@ describe("authentication flows", () => {
 
     await user.type(temporaryInput, "Temporary phrase 2026!");
     await user.type(newPasswordInput, "A new permanent phrase 2026!");
-    await user.click(screen.getByRole("button", { name: "Change password" }));
-    expect(await screen.findByRole("heading", { name: "ProductPulse leadership demo" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Update password" }));
+    expect(await screen.findByRole("heading", { name: "Overview Dashboard" })).toBeVisible();
     expect(JSON.parse(changes[1])).toEqual({
       current_password: "Temporary phrase 2026!",
       new_password: "A new permanent phrase 2026!",
@@ -340,7 +350,7 @@ describe("shared CSV confirmation flow", () => {
     });
 
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "CSV upload" }));
+    await user.click(await screen.findByRole("button", { name: "Data Ingestion" }));
     await user.click(screen.getByRole("combobox", { name: "CSV type" }));
     await user.click(screen.getByRole("option", { name: label }));
     const csv = new File([`${headers.join(",")}\r\n${row}\r\n`], "reference.csv", { type: "text/csv" });
@@ -350,7 +360,7 @@ describe("shared CSV confirmation flow", () => {
       await user.click(selector);
       await user.click(screen.getByRole("option", { name: `${header} (required)` }));
     }
-    await user.click(screen.getByRole("button", { name: "Create preview" }));
+    await user.click(screen.getByRole("button", { name: "Validate and create preview" }));
 
     expect(await screen.findByRole("heading", { name: `Preview ${previewId}` })).toBeVisible();
     expect(screen.queryByRole("combobox", { name: "Processing mode" })).not.toBeInTheDocument();
@@ -361,7 +371,7 @@ describe("shared CSV confirmation flow", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(`Reference import confirmed. Job ${jobId} is completed.`);
     expect(await screen.findByRole("link", { name: jobId })).toBeVisible();
-    expect(screen.getByText("COMPLETED")).toBeVisible();
+    expect(screen.getByText("Completed")).toBeVisible();
     expect(screen.getByRole("cell", { name: "1/1" })).toBeVisible();
     expect(confirmedBody).toEqual({ verified_sha256: "c".repeat(64) });
     const confirmCall = calls.find((call) => call.url === `/admin/ingestion/previews/${previewId}/confirm`);
@@ -391,18 +401,18 @@ describe("shared CSV confirmation flow", () => {
     });
 
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "CSV upload" }));
+    await user.click(await screen.findByRole("button", { name: "Data Ingestion" }));
     await user.click(screen.getByRole("combobox", { name: "CSV type" }));
     await user.click(screen.getByRole("option", { name: "Product reference" }));
     await user.upload(screen.getByLabelText("CSV file"), new File(["product_id\r\nP1001\r\n"], "invalid-product.csv", { type: "text/csv" }));
     const selector = screen.getByRole("combobox", { name: "Canonical field for source column 1" });
     await user.click(selector);
     await user.click(screen.getByRole("option", { name: "product_id (required)" }));
-    await user.click(screen.getByRole("button", { name: "Create preview" }));
+    await user.click(screen.getByRole("button", { name: "Validate and create preview" }));
 
     expect(await screen.findByRole("heading", { name: "Preview prv_invalid_reference" })).toBeVisible();
     expect(uploadKind).toBe("PRODUCT_REFERENCE");
-    expect(screen.getByText(/State: INVALID/)).toBeVisible();
+    expect(screen.getByText("Invalid")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Confirm import" })).not.toBeInTheDocument();
   });
 
@@ -428,7 +438,7 @@ describe("shared CSV confirmation flow", () => {
     });
 
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "CSV upload" }));
+    await user.click(await screen.findByRole("button", { name: "Data Ingestion" }));
     await user.click(screen.getByRole("combobox", { name: "CSV type" }));
     await user.click(screen.getByRole("option", { name: "Returns" }));
     const headers = ["return_id", "product_id", "supplier_id", "batch_id", "return_timestamp", "return_reason"];
@@ -439,11 +449,11 @@ describe("shared CSV confirmation flow", () => {
       await user.click(selector);
       await user.click(screen.getByRole("option", { name: `${header} (required)` }));
     }
-    await user.click(screen.getByRole("button", { name: "Create preview" }));
+    await user.click(screen.getByRole("button", { name: "Validate and create preview" }));
 
     expect(await screen.findByRole("heading", { name: "Preview prv_returns" })).toBeVisible();
     expect(screen.getByRole("combobox", { name: "Processing mode" })).toBeVisible();
-    expect(screen.queryByRole("option", { name: /LOCAL_DEMO/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Local Classification/ })).not.toBeInTheDocument();
     const confirmButton = screen.getByRole("button", { name: "Confirm import" });
     expect(confirmButton).toBeDisabled();
     await user.click(screen.getByRole("combobox", { name: "Processing mode" }));

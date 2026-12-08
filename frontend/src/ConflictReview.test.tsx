@@ -90,8 +90,8 @@ describe("Admin conflict review", () => {
 
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: "ProductPulse leadership demo" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Conflict review" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Overview Dashboard" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Conflict Review" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Conflict review" })).not.toBeInTheDocument();
     expect(calls.some((url) => url.startsWith("/admin/reconciliation/conflicts"))).toBe(false);
   });
@@ -121,7 +121,7 @@ describe("Admin conflict review", () => {
     });
 
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Conflict review" }));
+    await user.click(await screen.findByRole("button", { name: "Conflict Review" }));
     expect(await screen.findByRole("table", { name: "Conflict queue" })).toBeVisible();
     expect(await screen.findByText("cnf_source_01")).toBeVisible();
     const firstFilterCall = calls.find((call) => call.url.startsWith("/admin/reconciliation/conflicts?"));
@@ -178,7 +178,7 @@ describe("Admin conflict review", () => {
     });
 
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Conflict review" }));
+    await user.click(await screen.findByRole("button", { name: "Conflict Review" }));
     await user.click(await screen.findByRole("button", { name: "Review conflict cnf_reference_01" }));
     expect(await screen.findByText("Mapping key: product_id:p-01")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Apply incoming reference" }));
@@ -215,7 +215,7 @@ describe("Admin conflict review", () => {
     });
 
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Conflict review" }));
+    await user.click(await screen.findByRole("button", { name: "Conflict Review" }));
     await user.click(await screen.findByRole("button", { name: "Review conflict cnf_reference_01" }));
     expect(await screen.findByRole("button", { name: "Apply incoming reference" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Apply incoming reference" }));
@@ -245,7 +245,7 @@ describe("Admin conflict review", () => {
     });
 
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Conflict review" }));
+    await user.click(await screen.findByRole("button", { name: "Conflict Review" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Loading conflict queue");
     finishList?.(conflictPage([]));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("No conflicts match these filters."));

@@ -5,13 +5,18 @@ import {
   Button,
   Card,
   CardContent,
+  Chip,
   FormControl,
   InputLabel,
   MenuItem,
   Select,
   Stack,
+  Step,
+  StepLabel,
+  Stepper,
   Table,
   TableBody,
+  TableContainer,
   TableCell,
   TableHead,
   TableRow,
@@ -99,6 +104,17 @@ function needsProcessingMode(uploadKind: UploadKind): boolean {
   return uploadKind === "REVIEWS" || uploadKind === "RETURNS";
 }
 
+function processingModeLabel(mode: ProcessingMode | null | ""): string {
+  if (mode === "LOCAL_DEMO") return "Local Classification";
+  if (mode === "HISTORICAL_BATCH") return "Historical batch";
+  if (mode === "INCREMENTAL_RESPONSES") return "Incremental processing";
+  return "Not applicable";
+}
+
+function stateLabel(state: string): string {
+  return state.replaceAll("_", " ").toLowerCase().replace(/^./, (letter) => letter.toUpperCase());
+}
+
 function parseFirstCsvRecord(source: string): string[] {
   const text = source.startsWith("\ufeff") ? source.slice(1) : source;
   const values: string[] = [];
@@ -174,6 +190,7 @@ export function AdminIngestion() {
   const [jobMessage, setJobMessage] = useState("");
   const retryKeys = useRef<Record<string, string>>({});
   const [page, setPage] = useState(1);
+  const activeStep = confirmedJob ? 4 : preview ? 3 : loading && file ? 2 : file ? 1 : 0;
 
   const required = TARGETS[kind].required;
   const choices = [...required, ...TARGETS[kind].optional, "IGNORE"];
@@ -388,8 +405,10 @@ export function AdminIngestion() {
     <Card variant="outlined" sx={{ mt: 3 }}>
       <CardContent>
         <Stack spacing={2}>
-          <Typography component="h2" variant="h5">Admin CSV upload and preview</Typography>
-          <Typography color="text.secondary">Upload a CSV, map each source column, and review the immutable server preview.</Typography>
+          <Box><Typography component="h2" variant="h5">Import data from CSV</Typography><Typography color="text.secondary">Select a file, map source columns, validate the server preview, then confirm the import.</Typography></Box>
+          <Stepper activeStep={activeStep} alternativeLabel sx={{ px: { xs: 0, sm: 1 }, overflowX: "auto", "& .MuiStepLabel-label": { fontSize: { xs: 10, sm: 12 } } }}>
+            {["Select file", "Map columns", "Validate preview", "Confirm import", "Processing status"].map((label) => <Step key={label}><StepLabel>{label}</StepLabel></Step>)}
+          </Stepper>
           <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
             {KINDS.map((item) => (
               <Button key={item.value} component="a" href={`/admin/ingestion/templates/${item.value}`} variant="text" disabled={confirming}>
@@ -397,7 +416,7 @@ export function AdminIngestion() {
               </Button>
             ))}
           </Stack>
-          <FormControl fullWidth>
+          <FormControl fullWidth sx={{ maxWidth: 460 }}>
             <InputLabel id="upload-kind-label">CSV type</InputLabel>
             <Select
               labelId="upload-kind-label"
@@ -420,7 +439,7 @@ export function AdminIngestion() {
             Choose CSV file
             <input hidden type="file" accept=".csv,text/csv" aria-label="CSV file" disabled={confirming} onChange={chooseFile} />
           </Button>
-          {file && <Typography color="text.secondary">Selected file: {file.name}</Typography>}
+          {file && <Chip icon={<span aria-hidden="true">✓</span>} label={`Selected file · ${file.name}`} color="success" variant="outlined" sx={{ alignSelf: "flex-start", maxWidth: "100%" }} />}
           {headers.length > 0 && (
             <Box>
               <Typography component="h3" variant="h6" sx={{ mb: 1 }}>Map source columns</Typography>
@@ -463,38 +482,43 @@ export function AdminIngestion() {
             </Box>
           )}
           {error && <Alert role="alert" severity="error">{error}</Alert>}
-          <Button variant="contained" onClick={createPreview} disabled={!file || !mappingValid || loading || confirming}>
-            {loading ? "Creating preview…" : "Create preview"}
+          <Button variant="contained" onClick={createPreview} disabled={!file || !mappingValid || loading || confirming} sx={{ alignSelf: "flex-start" }}>
+            {loading ? "Validating preview…" : "Validate and create preview"}
           </Button>
           {preview && (
             <Box>
-              <Typography component="h3" variant="h6">Preview {preview.preview_id}</Typography>
-              <Typography>State: {preview.state}</Typography>
-              <Typography>File: {preview.original_filename} ({preview.file_size_bytes} bytes)</Typography>
-              <Typography>SHA-256: {preview.verified_sha256}</Typography>
-              <Typography>Parser: {preview.parser_contract_version}</Typography>
-              <Typography>
-                Rows: {preview.counts.total_rows}; accepted {preview.counts.accepted_rows}; rejected {preview.counts.rejected_rows};
-                duplicate no-op {preview.counts.duplicate_noop_rows}; conflicts {preview.counts.conflict_rows}
-              </Typography>
+              <Stack spacing={1.25}>
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ justifyContent: "space-between", alignItems: { sm: "center" } }}>
+                  <Box><Typography component="h3" variant="h6">Preview {preview.preview_id}</Typography><Typography variant="body2" color="text.secondary">Validated CSV · {preview.original_filename}</Typography></Box>
+                  <Chip label={stateLabel(preview.state)} color={preview.state === "READY" ? "success" : preview.state === "REJECTED" ? "error" : "default"} variant="outlined" />
+                </Stack>
+                <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+                  <Chip label={`${preview.counts.accepted_rows} accepted`} color="success" variant="outlined" />
+                  <Chip label={`${preview.counts.rejected_rows} rejected`} color={preview.counts.rejected_rows ? "warning" : "default"} variant="outlined" />
+                  <Chip label={`${preview.counts.duplicate_noop_rows} duplicate no-op`} variant="outlined" />
+                  <Chip label={`${preview.counts.conflict_rows} conflicts`} color={preview.counts.conflict_rows ? "warning" : "default"} variant="outlined" />
+                  <Chip label={`${preview.counts.total_rows} total rows`} variant="outlined" />
+                </Stack>
+                <Typography variant="caption" color="text.secondary">File size: {preview.file_size_bytes} bytes · Parser: {preview.parser_contract_version} · Verified SHA-256: {preview.verified_sha256}</Typography>
+              </Stack>
               {preview.rejection_report?.available && preview.rejection_report.href && (
                 <Button component="a" href={preview.rejection_report.href} download variant="outlined">
                   Download rejection report
                 </Button>
               )}
-              <Table size="small" aria-label="Preview row outcomes">
+              <TableContainer sx={{ mt: 1.5 }}><Table size="small" aria-label="Preview row outcomes">
                 <TableHead><TableRow><TableCell>Row</TableCell><TableCell>Status</TableCell><TableCell>Source identity</TableCell><TableCell>Reason</TableCell></TableRow></TableHead>
                 <TableBody>
                   {rows.map((row) => (
                     <TableRow key={row.row_number}>
                       <TableCell>{row.row_number}</TableCell>
-                      <TableCell>{row.row_status}</TableCell>
+                      <TableCell><Chip size="small" label={stateLabel(row.row_status)} color={row.row_status === "ACCEPTED" ? "success" : row.row_status === "REJECTED" || row.row_status === "CONFLICT" ? "warning" : "default"} variant="outlined" /></TableCell>
                       <TableCell>{row.source_record_id ?? "—"}</TableCell>
                       <TableCell>{(row.rejection_detail ?? row.rejection_codes.join(", ")) || "—"}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </Table></TableContainer>
               <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
                 <Button onClick={() => void changePage(page - 1)} disabled={page <= 1 || loading || confirming}>Previous</Button>
                 <Typography sx={{ alignSelf: "center" }}>Page {page}</Typography>
@@ -506,7 +530,7 @@ export function AdminIngestion() {
                     <>
                       {preview.upload_kind === "REVIEWS" && preview.local_demo_eligible === true && (
                         <Alert severity="info">
-                          The server verified the approved synthetic reviews fixture. LOCAL_DEMO uses deterministic local rules and does not call an external provider.
+                          The server verified the approved synthetic reviews fixture. Local Classification uses deterministic local rules; live OpenAI analysis is not active in this workspace.
                         </Alert>
                       )}
                       <FormControl fullWidth>
@@ -522,7 +546,7 @@ export function AdminIngestion() {
                           <MenuItem value="HISTORICAL_BATCH">Historical batch</MenuItem>
                           <MenuItem value="INCREMENTAL_RESPONSES">Incremental responses</MenuItem>
                           {preview.upload_kind === "REVIEWS" && preview.local_demo_eligible === true && (
-                            <MenuItem value="LOCAL_DEMO">LOCAL_DEMO — synthetic demo</MenuItem>
+                          <MenuItem value="LOCAL_DEMO">Local Classification · rule-based</MenuItem>
                           )}
                         </Select>
                       </FormControl>
@@ -550,14 +574,14 @@ export function AdminIngestion() {
     <Card variant="outlined" sx={{ mt: 3 }}>
       <CardContent>
         <Stack spacing={2}>
-          <Typography component="h2" variant="h5">Ingestion job status</Typography>
+          <Typography component="h2" variant="h5">Processing History</Typography>
           <Typography color="text.secondary">Review import status and retry eligibility. Recovery is available only when the server confirms safe replay.</Typography>
           <Button variant="outlined" onClick={() => void loadJobs()} disabled={jobsLoading} sx={{ alignSelf: "flex-start" }}>
             {jobsLoading ? "Refreshing jobs…" : "Refresh jobs"}
           </Button>
           {jobsError && <Alert role="alert" severity="error">{jobsError}</Alert>}
           {jobMessage && <Alert role="status" severity={jobMessage.startsWith("Recovery queued") ? "success" : "info"}>{jobMessage}</Alert>}
-          <Table size="small" aria-label="Ingestion job status">
+          <TableContainer><Table size="small" aria-label="Processing History">
             <TableHead>
               <TableRow>
                 <TableCell>Job</TableCell><TableCell>Upload kind</TableCell><TableCell>Mode</TableCell>
@@ -575,8 +599,8 @@ export function AdminIngestion() {
                     )}
                   </TableCell>
                   <TableCell>{job.upload_kind ?? "—"}</TableCell>
-                  <TableCell>{job.processing_mode ?? "—"}</TableCell>
-                  <TableCell>{job.status}</TableCell>
+                  <TableCell>{processingModeLabel(job.processing_mode)}</TableCell>
+                  <TableCell><Chip size="small" label={stateLabel(job.status)} color={job.status === "COMPLETED" ? "success" : job.status === "FAILED" ? "error" : job.status === "PARTIAL" ? "warning" : "default"} variant="outlined" /></TableCell>
                   <TableCell>
                     {(job.upload_kind?.endsWith("_REFERENCE") ? job.counts.accepted_rows : job.counts.persisted_feedback)}/{job.counts.total_rows}
                   </TableCell>
@@ -601,7 +625,7 @@ export function AdminIngestion() {
                 <TableRow><TableCell colSpan={9}>No ingestion jobs found.</TableCell></TableRow>
               )}
             </TableBody>
-          </Table>
+          </Table></TableContainer>
           <Stack direction="row" spacing={1}>
             <Button onClick={() => void loadJobs(jobsPage - 1)} disabled={jobsPage <= 1 || jobsLoading}>Previous jobs</Button>
             <Typography sx={{ alignSelf: "center" }}>Page {jobsPage} of {jobsTotalPages}</Typography>

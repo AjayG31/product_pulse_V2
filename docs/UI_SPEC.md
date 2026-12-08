@@ -1,8 +1,8 @@
 # ProductPulse UI/UX Specification
 
-**Version:** 0.4.6\
-**Status:** Approved Design Baseline with scoped 7 December LOCAL_DEMO and DAI-09 amendments  
-**Approval date:** 22 November 2026; scoped taxonomy-version display clarification approved 24 November 2026; taxonomy amendment approved 4 December 2026; isolated Demo Mode and exact-ID linkage amendment approved 7 December 2026\
+**Version:** 0.4.7\
+**Status:** Approved Design Baseline with scoped 7 December LOCAL_DEMO and DAI-09 amendments and 8 December 2026 presentation refresh  
+**Approval date:** 22 November 2026; scoped taxonomy-version display clarification approved 24 November 2026; taxonomy amendment approved 4 December 2026; isolated Demo Mode and exact-ID linkage amendment approved 7 December 2026; presentation refresh approved 8 December 2026\
 **Requirements source:** PRD v1.9  
 **Related specifications:** Architecture v1.6 (Approved); AI_SPEC v1.4 (Approved scoped Demo Mode amendment); Tech Stack v1.2.1; Detection Specification v1.2 (Draft with scoped Demo Mode clause; v1.0 remains the Approved Design Baseline); Alert Specification v0.3 (Draft); API_SPEC.yaml v1.5.7 (Approved — scoped Demo Mode and DAI-09 amendments); Data Model v1.6.1 (Approved — scoped Demo Mode and DAI-09 amendments); Security v1.1; Decision Register v2.6.
 
@@ -468,4 +468,34 @@ Display only API-returned metrics. Keep PB-05 values pending. Preserve the exist
 For local development, serve the browser at `http://localhost:5173` and proxy unchanged `/auth`, `/admin`, `/dashboard`, `/products`, `/feedback`, `/readiness`, and `/health` paths to `http://127.0.0.1:8000`. Preserve the browser `Host` and `Origin` headers (`changeOrigin: false`); do not rewrite paths or origins. Keep browser requests same-origin so the existing host-only Secure session cookie, Origin/Referer validation, `credentials: include`, and CSRF header contract remain intact. Backend authorization remains authoritative.
 
 No incompatible requirement was identified for the UI workflows described here. The PRD describes automatic warning/email scope, while the current Detection clarification explicitly holds activation pending calibration; this approved design baseline preserves the gate and does not treat the broader PRD scope as evidence that the feature is active.
+
+## 13. Product presentation refresh — approved 8 December 2026
+
+This addendum records the Product Owner-approved PP-066 presentation refresh. It changes presentation and navigation only. Existing API fields, enum values, taxonomy IDs, authorization, ingestion/reconciliation behavior, authentication, and data provenance remain unchanged. This addendum supersedes earlier user-facing labels below where they conflict, including the scoped LOCAL_DEMO labels in §12.
+
+### 13.1 Product language and application shell
+
+- Use **ProductPulse** and **Product Quality Intelligence** as the product identity. Authenticated navigation labels are **Overview Dashboard**, **Product Intelligence**, **Feedback Explorer**, and, for Admins only, **Data Ingestion**, **Conflict Review**, and **User Management**.
+- Use a responsive collapsible sidebar with the product identity, role-appropriate navigation, selected-page indication, and a clean page header. The header presents the page title, explicit analysis-engine and taxonomy-version selectors, the authenticated identity and role, and sign-out.
+- Present `LOCAL_DEMO` as **Local Classification** or **Local Classification Engine** in user-facing labels. State discreetly that it uses deterministic local rules and synthetic source data. Do not suggest that live OpenAI analysis is active. Keep provider values and provenance in their existing API/storage form.
+- Replace “leadership demo”, “synthetic demo” page headings, and “provisional demo trend” headings with professional product language. A local trend remains clearly marked **Provisional**; synthetic-source provenance remains visible where relevant.
+- Use the approved existing MUI/React/Recharts stack: dark navy navigation, neutral content background, white cards, restrained blue/teal accents, amber provisional/coverage warnings, red errors, consistent typography and spacing, subtle borders/shadows, and responsive layouts. Do not add a dependency for icons; use the existing stack or small inline assets.
+
+### 13.2 Overview and emerging insights
+
+- Give primary KPI emphasis to feedback analyzed, classification coverage, unique defect-bearing feedback, unclassified feedback, return records, and returned units, each with its API-provided value/unit and clear visual hierarchy. Keep API null/PENDING_DEFINITION warning metrics in a secondary status area and render them as pending.
+- Use only API-returned data for charts: UTC-bucketed complaint trends and category breakdowns from `GET /dashboard/trends`; product comparisons from the existing product or trend responses; and observation versus normalized baseline from the existing provisional-trend response. Label units, axes, and exact windows. Preserve zero-baseline handling and coverage states; never invent ratios or convert missing values to zero. If a value cannot be represented honestly, show an unavailable state or omit that chart.
+- Keep the existing manual and 30-second dashboard refresh. Do not infer severity, risk, incidents, notifications, or production detection from demo data.
+- Name the provisional insight area **Emerging Defect Insights** and mark its result **Provisional**. Show only metadata returned by existing APIs; where product, category/issue, supplier, or batch details are available, resolve them through the existing feedback/product responses. Show observation count, normalized baseline count, source and classification coverage, local ruleset provenance, and exact contributing-feedback count. Drill-down must load the exact feedback IDs returned by the trend API.
+
+### 13.3 Product, feedback, and Admin screens
+
+- Product views retain API-backed name/category, linked and linkage-pending defect counts, defect category/issue breakdown, supplier/batch associations, and feedback investigation actions. Keep linked and `LINKAGE_PENDING` values visually distinct.
+- Feedback views improve search, filters, table readability, and status badges. A detail panel retains original source text, classification labels/status, exact evidence excerpt, provider/taxonomy/ruleset provenance, supplier/batch linkage, and source lineage. Customer feedback remains untrusted text. Contributing-feedback views preserve the exact returned records.
+- Admin ingestion presents the existing workflow as **Select file → Map columns → Validate preview → Confirm import → Processing status**. Keep all five CSV types, mapping and validation, explicit confirmation, review/return mode selection, reference-import behavior, Local Classification eligibility, job recovery, and backend-enforced Admin authorization unchanged. Processing history and row outcomes use clear status and validation summaries.
+- Login, forced password change, conflict review, and user management use the shared visual theme. Preserve Secure/HttpOnly cookies, CSRF, password-clearing behavior, forced changes, and backend RBAC.
+
+### 13.4 Acceptance and verification boundary
+
+Automated verification uses Vitest/React Testing Library and the approved local PowerShell check runner. Visual layout, responsive behavior, keyboard operation, and the complete Admin workflow require reproducible browser observation in addition to automated tests. Keep manual verification evidence separate from automated results. This refresh does not activate detection, create incidents, or send notifications.
 

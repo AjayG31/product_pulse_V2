@@ -46,12 +46,13 @@ describe("demo product and feedback explorers", () => {
     render(<ProductExplorer context={context} onExploreFeedback={onExploreFeedback} />);
     await user.click(await screen.findByRole("button", { name: "Trail jacket" }));
 
-    expect(await screen.findByRole("heading", { name: "Trail jacket detail" })).toBeVisible();
-    expect(screen.getByText("Linked defect records: 2 · unclassified: 1")).toBeVisible();
-    expect(screen.getByText("Pending-link defect records: 1 · pending-link unclassified: 1")).toBeVisible();
-    expect(screen.getByText("Demo supplier · batch B101 · 2 linked feedback")).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Trail jacket" })).toBeVisible();
+    expect(screen.getByText("Linked defect feedback")).toBeVisible();
+    expect(screen.getAllByText("Pending-link defects")).toHaveLength(2);
+    expect(screen.getByText("Demo supplier")).toBeVisible();
+    expect(screen.getByText("Batch B101")).toBeVisible();
     expect(calls.every((url) => url.includes("classifier_provider=LOCAL_DEMO") && url.includes(context.taxonomy_version_id))).toBe(true);
-    await user.click(screen.getByRole("button", { name: "Explore this product’s feedback" }));
+    await user.click(screen.getByRole("button", { name: "Investigate feedback" }));
     expect(onExploreFeedback).toHaveBeenCalledWith("P1001");
   });
 
@@ -91,8 +92,9 @@ describe("demo product and feedback explorers", () => {
 
     expect(await screen.findByRole("heading", { name: "Feedback r1" })).toBeVisible();
     expect(screen.getByRole("alert")).toHaveTextContent("Needs review");
-    expect(screen.getByText(/provider: LOCAL_DEMO/)).toBeVisible();
-    expect(screen.getByText(/Taxonomy: tax_local_demo_apparel_v1 · ruleset: local-demo-rules-v1/)).toBeVisible();
+    expect(screen.getByText(/Provider: Local Classification Engine/)).toBeVisible();
+    expect(screen.getByText(/Taxonomy version: tax_local_demo_apparel_v1/)).toBeVisible();
+    expect(screen.getByText("Local ruleset: local-demo-rules-v1")).toBeVisible();
     expect(screen.getByText("Labels: Sizing concern")).toBeVisible();
     expect(screen.getByText(/Evidence excerpt: uncertain claim/)).toBeVisible();
     expect(screen.getByText("<img src=x onerror=alert(1)>")).toBeVisible();
@@ -132,7 +134,7 @@ describe("demo product and feedback explorers", () => {
 
     render(<FeedbackExplorer context={context} initialProductId="P1001" initialFeedbackIds={feedbackIds} onProductOpen={vi.fn()} />);
 
-    expect(await screen.findByText("Exact contributing records (6) · LOCAL_DEMO · taxonomy tax_local_demo_apparel_v1")).toBeVisible();
+    expect(await screen.findByText("Exact contributing records (6) · Local Classification Engine · taxonomy tax_local_demo_apparel_v1")).toBeVisible();
     expect(screen.getAllByRole("button", { name: /^review-/ })).toHaveLength(6);
     expect(calls.filter((url) => url.startsWith("/feedback/")).map((url) => url.split("?")[0])).toEqual(
       feedbackIds.map((feedbackId) => `/feedback/${feedbackId}`),
@@ -142,8 +144,9 @@ describe("demo product and feedback explorers", () => {
     await user.click(screen.getByRole("button", { name: "review-3" }));
     expect(await screen.findByRole("heading", { name: "Feedback review-3" })).toBeVisible();
     expect(screen.getByText("The jacket zipper broke after one day.")).toBeVisible();
-    expect(screen.getByText(/provider: LOCAL_DEMO/)).toBeVisible();
-    expect(screen.getByText(/Taxonomy: tax_local_demo_apparel_v1 · ruleset: local-apparel-keywords-v1/)).toBeVisible();
+    expect(screen.getByText(/Provider: Local Classification Engine/)).toBeVisible();
+    expect(screen.getByText(/Taxonomy version: tax_local_demo_apparel_v1/)).toBeVisible();
+    expect(screen.getByText("Local ruleset: local-apparel-keywords-v1")).toBeVisible();
     expect(screen.getByText("Labels: Zipper failure")).toBeVisible();
     expect(screen.getByText(/Evidence excerpt: zipper broke/)).toBeVisible();
     expect(calls).toContain(`/feedback/fdb_3?classifier_provider=LOCAL_DEMO`);

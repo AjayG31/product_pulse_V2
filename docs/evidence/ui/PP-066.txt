@@ -1,0 +1,57 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261208003757
+Username: ARLML918\CodexSandboxOffline
+RunAs User: ARLML918\CodexSandboxOffline
+Configuration Name: 
+Machine: ARLML918 (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1 -Ticket PP-066
+Process ID: 2844
+PSVersion: 5.1.26100.10068
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10068
+BuildVersion: 10.0.26100.10068
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+uv: uv 0.13.9 (6b2d39dcc 2026-11-17 x86_64-pc-windows-msvc)
+Node.js: 26.13.0
+npm: 11.20.0
+Python: Python 3.12.16
+
+===== PP-066 full backend regression including migrations and worker startup =====
+Command arguments: ["D:\\product_pulse_V2\\.tools\\bin\\uv.exe","run","--locked","--offline","pytest","-v","-p","no:cacheprovider","--basetemp","D:\\product_pulse_V2\\.tools\\pytest-temp\\PP-066-0041bc7bae224e55a64d209c25c4416a"]
+
+Exit code: 0
+
+===== PP-066 full Vitest / React Testing Library =====
+Command arguments: ["C:\\Program Files\\nodejs\\npm.cmd","run","test"]
+
+Exit code: 0
+
+===== PP-066 frontend type-check and production build =====
+Command arguments: ["C:\\Program Files\\nodejs\\npm.cmd","run","build"]
+
+Exit code: 0
+
+===== PP-066 local OpenAPI contract test =====
+Command arguments: ["D:\\product_pulse_V2\\.tools\\bin\\uv.exe","run","--locked","--offline","pytest","-q","-p","no:cacheprovider","--basetemp","D:\\product_pulse_V2\\.tools\\pytest-temp\\PP-066-0041bc7bae224e55a64d209c25c4416a","tests/test_api_spec_contract.py"]
+
+Exit code: 0
+
+===== PP-066 Bandit =====
+Command arguments: ["D:\\product_pulse_V2\\.tools\\bin\\uv.exe","run","--locked","--offline","bandit","-r","productpulse"]
+
+Exit code: 0
+
+===== source snapshot identity =====
+Implementation source snapshot v2 SHA-256 (generated artifacts excluded): 9c2e6a419dec5e5d55bbc21e6108b70f89850f9775064c5619cd8ad647e09a83
+Files included: 120
+
+Ticket PP-066 local checks passed.
+**********************
+Windows PowerShell transcript end
+End time: 20261208003848
+**********************
