@@ -36,6 +36,15 @@ Do not invent business rules or silently change requirements.
   synthetic-fixture-only exception for the isolated local demo. It uses
   deterministic local patterns, records separate provenance, and does not
   replace the OpenAI Responses or Batch requirements or PP-016/PP-017.
+- The Product Owner-approved LOCAL_HYBRID path is an additive local provider
+  for arbitrary validated synthetic reviews and returns CSVs in the isolated
+  local workflow. It requires explicit synthetic-data acknowledgement, uses
+  deterministic rules plus a pinned pretrained model through the backend
+  worker, records separate provenance, and never calls OpenAI. The model is
+  installed only by an explicit setup step; startup and processing must not
+  download it. This path does not replace OpenAI Responses or Batch, PP-016,
+  or PP-017. Do not permit real customer data or claim that acknowledgement
+  verifies data provenance.
 - OpenAI API calls must execute on the backend.
 - Never expose API keys to the frontend.
 - Defect calculations and alert thresholds must use

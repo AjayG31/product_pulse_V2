@@ -1,16 +1,16 @@
 # ProductPulse Implementation Plan
 
-**Version:** 1.4
-**Status:** Approved — Planning Baseline and Milestone Workflow; M1–M5 complete through 4 December 2026; Demo Mode milestone prepared, approval pending<br>
-**Date:** 7 December 2026  
+**Version:** 1.5
+**Status:** M1-M5 and PP-062-065 complete; PP-066 implementation complete with visual acceptance pending; PP-067-070 authorized as a bounded milestone under the recorded readiness gates<br>
+**Date:** 9 December 2026  
 **Status update:** 26 November 2026. M3 tickets PP-018, PP-034, PP-035, PP-015, and PP-036 are Done. M4 tickets PP-029, PP-048, and PP-037 are Done, and the Product Owner formally accepted M4 on 26 November 2026; see `docs/evidence/m4/M4_COMPLETION_REPORT.md`. This status update does not change the approved planning baseline, dependencies, product requirements, or specification contracts.<br>
 **Approval date:** 21 November 2026  
 **Taxonomy status, 4 December 2026.** M5 completed in the approved order PP-038 → PP-039. The full backend regression passed all 141 tests, including worker startup. [M5 verification report](evidence/m5/M5_VERIFICATION_REPORT.md) · [Security review](evidence/m5/M5_SECURITY_HOLD.md)<br>
-**Demo Mode status, 7 December 2026.** The Product Owner approved an isolated synthetic-only `LOCAL_DEMO` addendum. PP-062–PP-065 are prepared for one bounded milestone; implementation has not started.<br>
+**Demo Mode status, 7 December 2026.** The approved PP-062-065 milestone is complete with retained evidence in `docs/DEMO_MILESTONE_BRIEF.md` and `docs/evidence/demo/`; the original OpenAI paths and production gates remain unchanged.<br>
 **Approval scope:** Planning baseline and milestone workflow. M1 is complete: PP-010, PP-011, and PP-023 are Done with evidence in docs/M1_MILESTONE_REPORT.md. M2 is complete: PP-012, PP-013, and PP-014 are Done with evidence in docs/evidence/m2/M2_MILESTONE_REPORT.md. PP-007 is Done. The Product Owner separately approved M3 for PP-018, PP-034, PP-035, PP-015, and PP-036 on 24 November 2026; all five tickets are Done with evidence in `docs/evidence/m3/M3_COMPLETION_REPORT.md`. M4 was separately authorized on 25 November 2026 for PP-029, PP-048, and PP-037; all three implementation tickets are Done and M4 was formally accepted by the Product Owner on 26 November 2026, as recorded in `docs/evidence/m4/M4_COMPLETION_REPORT.md`.
-**Milestone workflow approval:** Product Owner approved 21 November 2026. The ticket graph and decision statuses are unchanged.  
-**Requirements source:** [PRD](PRD.md) v1.8  
-**Decision authority:** [Decision Register](DECISION_REGISTER.md) v2.5
+**Milestone workflow approval:** Product Owner approved 21 November 2026. The bounded PP-067-070 scope was explicitly authorized in the 9 December 2026 prompt, conditional on recording specification updates and readiness in [the milestone brief](LOCAL_HYBRID_MILESTONE_BRIEF.md). Ticket gates remain active.  
+**Requirements source:** [PRD](PRD.md) v2.0  
+**Decision authority:** [Decision Register](DECISION_REGISTER.md) v2.7
 
 ## 1. Purpose and boundaries
 
@@ -55,12 +55,12 @@ Planning phases and the backlog table are sequencing aids, not pre-approved mile
 
 ### 2.3 Source baseline at review
 
-- PRD v1.8 is the product source of truth. It requires F01-F17, AC01-AC24, and the §14.1 capstone evidence, with the scoped synthetic LOCAL_DEMO addendum in §16.1. PRD change RC-01 replaces hosted CI merge gates with local automated verification, a documented pre-merge checklist, and retained evidence; all listed workshop deliverables remain required.
+- PRD v2.0 is the product source of truth. It requires F01-F17, AC01-AC24, and the ?14.1 capstone evidence, with the scoped LOCAL_DEMO and LOCAL_HYBRID appendices; neither local path replaces OpenAI or production requirements. PRD change RC-01 preserves the local verification/checklist workflow and all listed workshop deliverables.
 - ARC-01 through ARC-08 retain their recorded scopes. PP-001 is Done with approved implementation and test tools, repeatable local PowerShell scripts, and the ARC-06 local verification/pre-merge process. GitHub Actions and Playwright are excluded. Exact package releases are resolved at project setup. Host and operational parameters remain open as recorded in the specs.
-- TECH_STACK v1.2.1 records the PP-001-approved tooling, PP-003 authentication details, PP-014 classification queue snapshot, PP-007 worker parameters, and the 23 November M3 retry budgets. Email sink and deployment-specific periodic backup cadence/retention remain open.
-- API_SPEC v1.5.6, DATA_MODEL v1.6.0, UI_SPEC v0.4.5, SECURITY v1.1, and AI_SPEC v1.4 are conditional design baselines, with only the recorded LOCAL_DEMO amendments approved. Their other implementation dependencies still apply.
-- DETECTION_SPEC v1.2 remains a Draft clarification except for the scoped read-only demo trend clause; v1.0 remains the approved conditional baseline. ALERT_SPEC v0.3 and EVALUATION_PLAN v0.6 remain Draft.
-- PB-01 and exact DAI-06 coverage parameters, EV-01/02/03, the model ID, and deployment-specific OPS-01 suitability remain pending or proposed. PP-005's attempt selection and explicit aggregation-version policy are approved. The 4 December approval resolves the scoped initial taxonomy and confirmed Other policies and defines proof of review of the exact version before activation. The approved Batch polling policy still needs a durable execution and recovery contract. Deployment backup cadence and retention and alert routing/provider decisions remain open. Use the approved PP-003, PP-004 and PP-007 baselines for dependent work.
+- TECH_STACK v1.3 records the PP-001-approved tooling, PP-003 authentication details, PP-014 classification queue snapshot, PP-007 worker parameters, the 23 November M3 retry budgets, and the optional pinned LOCAL_HYBRID CPU stack. Email sink and deployment-specific periodic backup cadence/retention remain open.
+- API_SPEC v1.6.0, DATA_MODEL v1.7.0, UI_SPEC v0.5.0, SECURITY v1.2, and AI_SPEC v1.5 include scoped LOCAL_HYBRID/self-contained-ingestion amendments. Their other implementation dependencies and production gates still apply.
+- DETECTION_SPEC v1.2 remains a Draft clarification except for the scoped read-only demo trend clause; v1.0 remains the approved conditional baseline. ALERT_SPEC v0.3 and EVALUATION_PLAN v0.7 remains Draft overall; EV-06 is approved only for the development comparison.
+- PB-01 and exact DAI-06 coverage parameters, EV-01/02/03, the production OpenAI model ID and deployment-specific OPS-01 suitability remain pending or proposed; the scoped LOCAL_HYBRID model pin is approved. PP-005's attempt selection and explicit aggregation-version policy are approved. The 4 December approval resolves the scoped initial taxonomy and confirmed Other policies and defines proof of review of the exact version before activation. The approved Batch polling policy still needs a durable execution and recovery contract. Deployment backup cadence and retention and alert routing/provider decisions remain open. Use the approved PP-003, PP-004 and PP-007 baselines for dependent work.
 
 ## 3. Dependency-ordered phases and milestones
 
@@ -374,3 +374,13 @@ Execution order is PP-062 → PP-063 → PP-064 → PP-065. PP-062 is Implementa
 PP-016 and PP-017 remain gated, incomplete, and outside this milestone. General DAI-06 coverage calibration, PB-01 production thresholds, PB-05 KPI definitions, OpenAI evaluation, detection activation, incidents, and notifications remain unchanged and fail-closed.
 
 PP-063 and PP-064 cover only the bounded LOCAL_DEMO API/UI slice. PP-019 and PP-020 remain open and retain their existing dependencies and full-P0 acceptance gates.
+
+## 13. Authorized 9 December LOCAL_HYBRID and self-contained-ingestion milestone
+
+The Product Owner authorized the bounded PP-067-PP-070 scope once the affected specifications, ticket readiness, checks, dependencies, and evidence requirements were recorded. The single milestone brief is `LOCAL_HYBRID_MILESTONE_BRIEF.md`; it lists exclusions, versions, execution order, readiness and hold points, test mappings, and evidence. No per-ticket approval is required.
+
+Execution order is PP-067 -> PP-068 -> PP-069 -> PP-070, one ticket at a time. PP-067 is Implementation Ready after its Done dependencies; PP-068 is IR after PP-067. PP-069 is IR after PP-068. PP-070 is IR after PP-069 and owns the required PP-066 visual recheck plus new UI acceptance; visual checks are mandatory completion evidence. Recheck each ticket immediately before starting and keep dependent work paused when any required acceptance check fails or is unavailable.
+
+The PP-066 visual acceptance remains pending because the browser access host is unavailable. PP-067 through PP-069 are independent of browser observation. PP-070 may start after PP-069, but remains incomplete until the PP-066 visual recheck and new UI acceptance are recorded. Do not migrate, reset, or reseed the user's configured database. Use only isolated temporary databases for migration tests.
+
+PP-016/017, OpenAI evaluation, held-out evaluation, planted-cluster and lead-time evaluation, PB-01/DAI-06 production calibration, detection activation, incidents, notifications, and email are outside scope and remain gated. LOCAL_HYBRID development evaluation does not satisfy or replace them.

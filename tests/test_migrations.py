@@ -19,7 +19,7 @@ def test_schema_version_migration_creates_identity_tables(tmp_path, monkeypatch)
     script = ScriptDirectory.from_config(config)
 
     assert config.get_main_option("script_location") == "migrations"
-    assert script.get_heads() == ["pp062_local_demo_001"]
+    assert script.get_heads() == ["pp068_local_hybrid_001"]
     monkeypatch.setenv("PRODUCTPULSE_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("PRODUCTPULSE_SQLITE_BUSY_TIMEOUT_MS", "731")
     from productpulse.database import create_database_engine
@@ -59,6 +59,18 @@ def test_schema_version_migration_creates_identity_tables(tmp_path, monkeypatch)
         row_checks = {item["name"] for item in inspector.get_check_constraints("upload_preview_rows")}
         assert "ck_upload_previews_count_total" in preview_checks
         assert {"ck_upload_preview_rows_snapshot", "ck_upload_preview_rows_source_identity"}.issubset(row_checks)
+        preview_row_columns = {item["name"]: item for item in inspector.get_columns("upload_preview_rows")}
+        assert preview_row_columns["reference_outcomes_text"]["nullable"] is False
+        ingestion_columns = {item["name"]: item for item in inspector.get_columns("ingestion_jobs")}
+        assert ingestion_columns["synthetic_data_acknowledged"]["nullable"] is False
+        ingestion_checks = {item["name"] for item in inspector.get_check_constraints("ingestion_jobs")}
+        assert {"ck_ingestion_jobs_mode", "ck_ingestion_jobs_synthetic_ack"}.issubset(ingestion_checks)
+        classification_columns = {item["name"] for item in inspector.get_columns("classifications")}
+        assert {"model_revision", "local_reference_library_version", "local_threshold_version"}.issubset(classification_columns)
+        classification_checks = {item["name"] for item in inspector.get_check_constraints("classifications")}
+        assert {
+            "ck_classifications_api_path", "ck_classifications_provider", "ck_classifications_provider_provenance",
+        }.issubset(classification_checks)
         upload_indexes = {item["name"] for item in inspector.get_indexes("csv_uploads")}
         assert "ix_csv_uploads_uploaded_by_at" in upload_indexes
         report_checks = {item["name"] for item in inspector.get_check_constraints("rejection_report_artifacts")}
@@ -92,6 +104,7 @@ def test_schema_version_migration_creates_identity_tables(tmp_path, monkeypatch)
             ).scalar_one() == "QUEUED:0:3"
             assert connection.execute(text("PRAGMA integrity_check")).scalar_one() == "ok"
             assert connection.execute(text("PRAGMA foreign_key_check")).all() == []
+            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "pp068_local_hybrid_001"
         background_indexes = {item["name"] for item in inspector.get_indexes("background_jobs")}
         assert {"ix_background_jobs_status_schedule", "ix_background_jobs_lease_expires", "uq_background_jobs_provider_input", "uq_background_jobs_id_taxonomy"}.issubset(background_indexes)
         with engine.connect() as connection:

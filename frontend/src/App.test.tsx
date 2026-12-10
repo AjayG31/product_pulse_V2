@@ -111,7 +111,7 @@ describe("authentication flows", () => {
           original_filename: "reviews.csv",
           file_size_bytes: 123,
           verified_sha256: "a".repeat(64),
-          parser_contract_version: "reviews-v1",
+          parser_contract_version: "reviews-v2",
           state: "READY",
           local_demo_eligible: true,
           counts: { total_rows: 2, accepted_rows: 1, rejected_rows: 1, duplicate_noop_rows: 0, conflict_rows: 0 },
@@ -123,7 +123,13 @@ describe("authentication flows", () => {
         });
       }
       if (url === "/admin/ingestion/previews/prv_01/rows?page=1&page_size=50") {
-        return response(200, { items: [{ row_number: 1, row_status: "ACCEPTED", source_record_id: "r1", rejection_codes: [] }] });
+        return response(200, { items: [{
+          row_number: 1, row_status: "ACCEPTED", source_record_id: "r1", rejection_codes: [],
+          reference_outcomes: [
+            { reference_type: "PRODUCT", source_identifier: "p1", outcome: "CREATE_ON_CONFIRM", reason_code: "REFERENCE_NOT_FOUND" },
+            { reference_type: "SUPPLIER", source_identifier: null, outcome: "LINKAGE_PENDING", reason_code: "SUPPLIER_IDENTIFIER_MISSING" },
+          ],
+        }] });
       }
       if (url === "/admin/ingestion/previews/prv_01/confirm") {
         return response(202, {
@@ -148,8 +154,10 @@ describe("authentication flows", () => {
     );
     expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Download Reviews template" })).toHaveAttribute("href", "/admin/ingestion/templates/REVIEWS");
+    expect(screen.getByRole("link", { name: "Download synthetic Reviews-v2 sample" })).toHaveAttribute("href", "/samples/local-hybrid-samples-v1/reviews-v2.csv");
+    expect(screen.getByRole("link", { name: "Download synthetic Returns-v2 sample" })).toHaveAttribute("href", "/samples/local-hybrid-samples-v1/returns-v2.csv");
     const csv = new File([
-      "review_id,product_id,supplier_id,batch_id,review_timestamp,review_text\r\nr1,p1,,,2026-11-20T09:10:11Z,good product\r\n",
+      "review_id,product_id,supplier_id,batch_id,review_timestamp,review_text,product_name,category,supplier_name\r\nr1,p1,,,2026-11-20T09:10:11Z,good product,Shirt,Apparel,\r\n",
     ], "reviews.csv", { type: "text/csv" });
     await user.upload(screen.getByLabelText("CSV file"), csv);
 
@@ -158,6 +166,12 @@ describe("authentication flows", () => {
       const selector = screen.getByRole("combobox", { name: `Canonical field for source column ${index + 1}` });
       await user.click(selector);
       await user.click(screen.getByRole("option", { name: `${target} (required)` }));
+    }
+    for (const [index, target] of ["product_name", "category", "supplier_name"].entries()) {
+      const columnIndex = index + targets.length;
+      const selector = screen.getByRole("combobox", { name: `Canonical field for source column ${columnIndex + 1}` });
+      await user.click(selector);
+      await user.click(screen.getByRole("option", { name: `${target} (optional)` }));
     }
     await user.click(screen.getByRole("button", { name: "Validate and create preview" }));
 
@@ -168,13 +182,16 @@ describe("authentication flows", () => {
       "/admin/ingestion/previews/prv_01/rejection-report",
     );
     expect(screen.getByText("r1")).toBeVisible();
+    expect(screen.getByText(/PRODUCT: Create on confirm/)).toBeVisible();
+    expect(screen.getByText(/SUPPLIER: Linkage pending/)).toBeVisible();
     const uploadCall = calls.find((call) => call.url === "/admin/ingestion/previews");
     expect(uploadCall?.init?.credentials).toBe("include");
     expect(new Headers(uploadCall?.init?.headers).get("X-CSRF-Token")).toBe("admin-session-csrf");
     expect(new Headers(uploadCall?.init?.headers).get("Idempotency-Key")).toBeTruthy();
     const body = uploadCall?.init?.body as FormData;
     expect(body.get("upload_kind")).toBe("REVIEWS");
-    expect(JSON.parse(String(body.get("column_mappings")))).toEqual(targets.map((target_field, source_column_index) => ({
+    const mappedTargets = [...targets, "product_name", "category", "supplier_name"];
+    expect(JSON.parse(String(body.get("column_mappings")))).toEqual(mappedTargets.map((target_field, source_column_index) => ({
       source_column_index,
       source_header: target_field,
       target_field,
@@ -457,10 +474,55 @@ describe("shared CSV confirmation flow", () => {
     const confirmButton = screen.getByRole("button", { name: "Confirm import" });
     expect(confirmButton).toBeDisabled();
     await user.click(screen.getByRole("combobox", { name: "Processing mode" }));
+    expect(screen.getByRole("option", { name: /Local Hybrid Classification/ })).toBeVisible();
     await user.click(screen.getByRole("option", { name: "Incremental responses" }));
     expect(confirmButton).toBeEnabled();
     await user.click(confirmButton);
     expect(await screen.findByRole("alert")).toHaveTextContent("Import confirmed. Job ing_returns is queued with 1 feedback records persisted.");
     expect(confirmedBody).toEqual({ verified_sha256: "e".repeat(64), processing_mode: "INCREMENTAL_RESPONSES" });
+  });
+
+  it("requires and submits explicit synthetic-data acknowledgement for Local Hybrid", async () => {
+    const user = userEvent.setup();
+    let confirmedBody: unknown;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url === "/auth/session") return response(200, { user: adminUser, csrf_token: "admin-session-csrf" });
+      if (url === "/admin/ingestion/jobs?page=1&page_size=50") return response(200, { items: [], page: { page: 1, total_pages: 1 } });
+      if (url === "/admin/ingestion/previews") return response(201, {
+        preview_id: "prv_hybrid_ui", upload_kind: "REVIEWS", original_filename: "reviews.csv", file_size_bytes: 80,
+        verified_sha256: "f".repeat(64), parser_contract_version: "reviews-v2", state: "READY", local_demo_eligible: false,
+        counts: { total_rows: 1, accepted_rows: 1, rejected_rows: 0, duplicate_noop_rows: 0, conflict_rows: 0 },
+      });
+      if (url === "/admin/ingestion/previews/prv_hybrid_ui/rows?page=1&page_size=50") return response(200, { items: [] });
+      if (url === "/admin/ingestion/previews/prv_hybrid_ui/confirm") {
+        confirmedBody = JSON.parse(String(init?.body));
+        return response(202, { job_id: "ing_hybrid_ui", status: "QUEUED", processing_mode: "LOCAL_HYBRID", counts: { persisted_feedback: 1 } });
+      }
+      throw new Error(`Unexpected request ${url}`);
+    });
+
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Data Ingestion" }));
+    const headers = ["review_id", "product_id", "supplier_id", "batch_id", "review_timestamp", "review_text"];
+    const csv = new File([`${headers.join(",")}\r\nr1,p1,s1,b1,2026-12-01T00:00:00Z,The zipper does not close.\r\n`], "reviews.csv", { type: "text/csv" });
+    await user.upload(screen.getByLabelText("CSV file"), csv);
+    for (const [index, header] of headers.entries()) {
+      const selector = screen.getByRole("combobox", { name: `Canonical field for source column ${index + 1}` });
+      await user.click(selector);
+      await user.click(screen.getByRole("option", { name: `${header} (required)` }));
+    }
+    await user.click(screen.getByRole("button", { name: "Validate and create preview" }));
+    expect(await screen.findByRole("heading", { name: "Preview prv_hybrid_ui" })).toBeVisible();
+    await user.click(screen.getByRole("combobox", { name: "Processing mode" }));
+    await user.click(screen.getByRole("option", { name: /Local Hybrid Classification/ }));
+    expect(screen.getByText(/acknowledgement is recorded but does not prove/)).toBeVisible();
+    const confirmButton = screen.getByRole("button", { name: "Confirm import" });
+    expect(confirmButton).toBeDisabled();
+    await user.click(screen.getByRole("checkbox", { name: "I acknowledge this file contains synthetic data." }));
+    expect(confirmButton).toBeEnabled();
+    await user.click(confirmButton);
+    expect(await screen.findByText("Import confirmed. Job ing_hybrid_ui is queued with 1 feedback records persisted.")).toBeVisible();
+    expect(confirmedBody).toEqual({ verified_sha256: "f".repeat(64), processing_mode: "LOCAL_HYBRID", synthetic_data_acknowledged: true });
   });
 });

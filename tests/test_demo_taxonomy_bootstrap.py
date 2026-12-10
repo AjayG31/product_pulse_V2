@@ -11,6 +11,34 @@ from productpulse.models import TaxonomyVersion, TaxonomyVersionApproval
 from test_demo_ingestion import demo_app
 
 
+def test_approved_database_path_accepts_original_directory_and_resolved_alias(tmp_path):
+    local_app_data = tmp_path / "LocalAppData"
+    productpulse_root = local_app_data / "ProductPulse"
+    original_path = productpulse_root / "leadership-demo-2026-12-07"
+    alias_path = productpulse_root / "temporary" / ".." / "leadership-demo-2026-12-07"
+
+    assert bootstrap.is_approved_isolated_data_dir(original_path, local_app_data) is True
+    assert bootstrap.is_approved_isolated_data_dir(alias_path, local_app_data) is True
+
+
+def test_approved_database_path_accepts_local_hybrid_directory(tmp_path):
+    local_app_data = tmp_path / "LocalAppData"
+    hybrid_path = local_app_data / "ProductPulse" / "local-hybrid-2026-12-10"
+
+    assert bootstrap.is_approved_isolated_data_dir(hybrid_path, local_app_data) is True
+
+
+def test_approved_database_path_rejects_unapproved_directories(tmp_path):
+    local_app_data = tmp_path / "LocalAppData"
+    unapproved_paths = (
+        local_app_data / "ProductPulse" / "local-hybrid-2026-12-09",
+        tmp_path / "ProductPulse" / "local-hybrid-2026-12-10",
+    )
+
+    for path in unapproved_paths:
+        assert bootstrap.is_approved_isolated_data_dir(path, local_app_data) is False
+
+
 def test_approved_demo_taxonomy_bootstrap_is_digest_bound_and_idempotent(demo_app):
     _app, engine = demo_app
 

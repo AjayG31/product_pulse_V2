@@ -108,8 +108,8 @@ def test_admin_can_download_each_approved_template_and_business_user_cannot(tmp_
         with TestClient(app, base_url="https://testserver") as client:
             csrf = _sign_in(client, "admin@example.test")
             templates = {
-                "REVIEWS": b"review_id,product_id,supplier_id,batch_id,review_timestamp,review_text,rating,source\r\n",
-                "RETURNS": b"return_id,product_id,supplier_id,batch_id,return_timestamp,return_reason,return_quantity,return_category\r\n",
+                "REVIEWS": b"review_id,product_id,supplier_id,batch_id,review_timestamp,review_text,rating,source,product_name,category,supplier_name\r\n",
+                "RETURNS": b"return_id,product_id,supplier_id,batch_id,return_timestamp,return_reason,return_quantity,return_category,product_name,category,supplier_name\r\n",
                 "PRODUCT_REFERENCE": b"product_id,name,category\r\n",
                 "SUPPLIER_REFERENCE": b"supplier_id,name\r\n",
                 "BATCH_REFERENCE": b"batch_id,product_id,supplier_id\r\n",

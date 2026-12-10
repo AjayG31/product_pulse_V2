@@ -1,0 +1,45 @@
+{
+  "version": "local-hybrid-samples-v1",
+  "provenance": "synthetic_only",
+  "taxonomy_version_id": "tax_local_demo_apparel_v1",
+  "supplier_id": "PULSE-SUP-01",
+  "rows": {
+    "returns-v2.csv": {
+      "count": 12,
+      "sha256": "3b00f16a7130b465e0520f1750b57d665c2190ce1bea6a033fd37596bd92c9cd"
+    },
+    "reviews-v2.csv": {
+      "count": 12,
+      "sha256": "48ca5fae47a84cec24c1ecfeb493683bb836b67ae11013c81741cc6d4f2cbcdb"
+    }
+  },
+  "scenario_counts": {
+    "reviews": {
+      "ambiguous": 1,
+      "appearance_defect": 1,
+      "fabric_tear": 1,
+      "fit_discomfort": 1,
+      "mixed_positive_negative": 1,
+      "multiple_defects": 1,
+      "negation": 1,
+      "non_defect": 1,
+      "paraphrase": 1,
+      "premature_wear": 1,
+      "too_small": 1,
+      "unsupported": 1
+    },
+    "returns": {
+      "ambiguous": 1,
+      "finish_defect": 1,
+      "mixed_positive_negative": 1,
+      "multiple_damage_context": 1,
+      "negation": 1,
+      "non_defect": 2,
+      "packaging_damage": 1,
+      "performance_failure": 1,
+      "shipping_damage": 1,
+      "too_large": 1,
+      "unsupported": 1
+    }
+  }
+}

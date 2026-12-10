@@ -21,7 +21,7 @@ csv.field_size_limit(MAX_FILE_BYTES)
 UPLOAD_SPECS: dict[str, dict[str, Any]] = {
     "REVIEWS": {
         "version": "reviews-v1",
-        "fields": {"review_id", "product_id", "supplier_id", "batch_id", "review_timestamp", "review_text", "rating", "source"},
+        "fields": {"review_id", "product_id", "product_name", "category", "supplier_id", "supplier_name", "batch_id", "review_timestamp", "review_text", "rating", "source"},
         "required_headers": {"review_id", "product_id", "supplier_id", "batch_id", "review_timestamp", "review_text"},
         "required_values": {"review_id", "product_id", "review_timestamp", "review_text"},
         "identity": "review_id",
@@ -29,7 +29,7 @@ UPLOAD_SPECS: dict[str, dict[str, Any]] = {
     },
     "RETURNS": {
         "version": "returns-v1",
-        "fields": {"return_id", "product_id", "supplier_id", "batch_id", "return_timestamp", "return_reason", "return_quantity", "return_category"},
+        "fields": {"return_id", "product_id", "product_name", "category", "supplier_id", "supplier_name", "batch_id", "return_timestamp", "return_reason", "return_quantity", "return_category"},
         "required_headers": {"return_id", "product_id", "supplier_id", "batch_id", "return_timestamp", "return_reason"},
         "required_values": {"return_id", "product_id", "return_timestamp", "return_reason"},
         "identity": "return_id",
@@ -62,8 +62,8 @@ UPLOAD_SPECS: dict[str, dict[str, Any]] = {
 }
 
 TEMPLATES: dict[str, tuple[str, ...]] = {
-    "REVIEWS": ("review_id", "product_id", "supplier_id", "batch_id", "review_timestamp", "review_text", "rating", "source"),
-    "RETURNS": ("return_id", "product_id", "supplier_id", "batch_id", "return_timestamp", "return_reason", "return_quantity", "return_category"),
+    "REVIEWS": ("review_id", "product_id", "supplier_id", "batch_id", "review_timestamp", "review_text", "rating", "source", "product_name", "category", "supplier_name"),
+    "RETURNS": ("return_id", "product_id", "supplier_id", "batch_id", "return_timestamp", "return_reason", "return_quantity", "return_category", "product_name", "category", "supplier_name"),
     "PRODUCT_REFERENCE": ("product_id", "name", "category"),
     "SUPPLIER_REFERENCE": ("supplier_id", "name"),
     "BATCH_REFERENCE": ("batch_id", "product_id", "supplier_id"),
@@ -72,7 +72,7 @@ TEMPLATES: dict[str, tuple[str, ...]] = {
 _TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.(\d{1,3}))?(?:Z|[+-]\d{2}:\d{2})$")
 _IDENTIFIERS = {"review_id", "return_id", "product_id", "supplier_id", "batch_id"}
 _FEEDBACK_TEXT = {"review_text", "return_reason"}
-_OPTIONAL_TEXT = {"source", "return_category", "name", "category"}
+_OPTIONAL_TEXT = {"source", "return_category", "name", "category", "product_name", "supplier_name"}
 _SAFE_DETAILS = {
     "COLUMN_COUNT_MISMATCH": "The row does not match the mapped column count.",
     "EMPTY_REQUIRED_VALUE": "A required value is empty.",
@@ -81,6 +81,7 @@ _SAFE_DETAILS = {
     "INVALID_TIMESTAMP": "The timestamp must include Z or an explicit offset and use at most millisecond precision.",
     "INVALID_INTEGER": "The value must be an integer in the allowed range.",
     "INVALID_SOURCE_ID": "The row does not contain a usable source identity.",
+    "REFERENCE_MAPPING_CONFLICT": "An embedded reference conflicts with an existing or earlier mapping.",
 }
 
 
@@ -102,6 +103,7 @@ class RowResult:
     row_payload_sha256: str | None
     rejection_codes: tuple[str, ...]
     rejection_detail: str | None
+    reference_outcomes_text: str | None = None
 
 
 @dataclass(frozen=True)
@@ -242,8 +244,13 @@ def parse_preview(
     rejected = sum(row.row_status == "REJECTED" for row in rows)
     duplicates = sum(row.row_status == "DUPLICATE_NOOP" for row in rows)
     conflicts = sum(row.row_status == "CONFLICT" for row in rows)
+    version = spec["version"]
+    if upload_kind in {"REVIEWS", "RETURNS"} and any(
+        str(item["target_field"]) in {"product_name", "category", "supplier_name"} for item in canonical
+    ):
+        version = f"{upload_kind.lower()}-v2"
     return PreviewParse(
-        parser_contract_version=spec["version"],
+        parser_contract_version=version,
         header=tuple(header),
         mappings=tuple(canonical),
         rows=tuple(rows),

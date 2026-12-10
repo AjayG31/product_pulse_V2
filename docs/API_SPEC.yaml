@@ -1,15 +1,15 @@
 openapi: 3.1.0
 info:
   title: ProductPulse REST API
-  version: 1.5.7
-  summary: Approved Design Baseline with 7 December LOCAL_DEMO and DAI-09 exact-linkage amendments.
+  version: 1.6.0
+  summary: Approved Design Baseline with scoped 9 December LOCAL_HYBRID and self-contained feedback amendments.
   description: |
-    The 7 December 2026 scoped LOCAL_DEMO and exact-ID linkage amendments build on the 4 December
-    conditional design baseline. It uses PRD v1.9, Decision Register v2.6,
-    Tech Stack v1.2.1, Architecture v1.6, and Data Model v1.6.1
+    The 9 December 2026 scoped LOCAL_HYBRID and self-contained feedback amendments build on the 7 December
+    scoped design baseline. It uses PRD v2.0, Decision Register v2.7,
+    Tech Stack v1.3, Architecture v1.6, and Data Model v1.7.0
     (Approved — Design Baseline; conditional implementation dependencies remain),
     Detection Specification v1.2 (draft with scoped demo-only trend clause), Alert Specification v0.3
-    (draft), and AI_SPEC v1.4. This scoped amendment does not resolve other
+    (draft), and AI_SPEC v1.5. This scoped amendment does not resolve other
     decisions marked Pending Calibration, Proposed, or Open and does not authorize
     activation of detection, notifications, or other functionality whose
     prerequisites remain unresolved.
@@ -56,25 +56,26 @@ tags:
     description: Public coarse health and Admin operational/audit summaries.
 security:
   - sessionCookie: []
-x-contract-status: Approved - Design Baseline with scoped 7 December LOCAL_DEMO and DAI-09 exact-ID linkage amendments
-x-revision-date: 2026-12-07
-x-approval-date: 2026-12-07
-x-previous-approved-version: 1.5.6
+x-contract-status: Approved Design Baseline with scoped 9 December LOCAL_HYBRID and self-contained feedback amendments
+x-revision-date: 2026-12-09
+x-approval-date: 2026-12-09
+x-previous-approved-version: 1.5.7
 x-source-documents:
-  prd: PRD.md v1.9
-  decision_register: DECISION_REGISTER.md v2.6
-  tech_stack: TECH_STACK.md v1.2.1
+  prd: PRD.md v2.0
+  decision_register: DECISION_REGISTER.md v2.7
+  tech_stack: TECH_STACK.md v1.3
   architecture: ARCHITECTURE.md v1.6
-  data_model: DATA_MODEL.md v1.6.1, Approved Design Baseline with scoped LOCAL_DEMO and DAI-09 amendments
+  data_model: DATA_MODEL.md v1.7.0, Approved Design Baseline with scoped LOCAL_HYBRID and self-contained-ingestion amendments
   detection_spec: DETECTION_SPEC.md v1.2, draft with scoped Demo Mode trend clause; v1.0 remains approved baseline
   alert_spec: ALERT_SPEC.md v0.3, draft; not approved for implementation
 x-contract-decisions:
   approved-behavior:
     - Admin and Business User are the only MVP roles; authorization is enforced by the backend on every protected operation.
     - Upload, preview, confirmation, ingestion retry, configuration, reconciliation, and detailed operations are Admin-only.
-    - Normal review/return imports have an explicit Admin-selected HISTORICAL_BATCH or INCREMENTAL_RESPONSES mode and use the corresponding OpenAI API; reference imports have no mode. Retries preserve the mode.
+    - Normal OpenAI review/return imports retain explicit Admin-selected HISTORICAL_BATCH or INCREMENTAL_RESPONSES modes and their corresponding APIs. The additive LOCAL_HYBRID mode accepts acknowledged synthetic reviews/returns and performs local-only processing; reference imports have no mode. Retries preserve the mode.
     - The additive LOCAL_DEMO mode is accepted only for the hash-matched packaged synthetic fixture in the isolated demo database. The preview response exposes local_demo_eligible and confirmation rechecks it. Demo classification never calls OpenAI.
-    - Every classification-backed dashboard/product/feedback read selects one classifier_provider and, where required, one taxonomy_version_id. OPENAI and LOCAL_DEMO attempts are never combined.
+    - Every classification-backed dashboard/product/feedback read selects one classifier_provider and, where required, one taxonomy_version_id. OPENAI, LOCAL_DEMO, and LOCAL_HYBRID attempts are never combined.
+    - LOCAL_HYBRID requires synthetic_data_acknowledged=true at confirmation for arbitrary validated synthetic review/return files. The acknowledgement is recorded but does not verify provenance; real customer data is prohibited. The backend uses only the explicitly installed pinned model and fails closed when it is missing.
     - The provisional demo trend read uses only the fixture manifest's exact complete scope and definitive LOCAL_DEMO results; it is read-only and emits no severity, incident, detection result, or notification.
     - A validated classification has one PRIMARY label and at most one SECONDARY label; the API response array contains no more than two labels, and the backend enforces role uniqueness and classification-state invariants.
     - Preview identity is immutable and confirmation is bound to the verified SHA-256 of the staged bytes.
@@ -98,7 +99,7 @@ x-contract-decisions:
     - Authentication uses Argon2id/argon2-cffi (19 MiB, 2 iterations, parallelism 1), the approved NFC 15-128 code-point policy, 30-minute idle/8-hour absolute sessions, concurrent sessions, and the host-only __Host-productpulse_session cookie.
     - GET /auth/csrf bootstraps a 10-minute pre-login CSRF cookie/token; login validates matching cookie/header and exact same-origin Origin/Referer. Session mutations require session-bound CSRF; production CORS is same-origin.
     - First Admin setup is one-time and protected. Admin-created/reset temporary passwords require change before normal use; reset/deactivation/change revokes sessions. Email normalization and login throttles follow the approved SEC-01/02 contract.
-    - CSV uploads are capped at 20,000,000 bytes and 50,000 logical data records; strict UTF-8 permits one leading BOM; five parser-contract versions, offset-aware millisecond UTC timestamps, exact IDs, and field limits follow DAI-01.
+    - CSV uploads are capped at 20,000,000 bytes and 50,000 logical data records; strict UTF-8 permits one leading BOM; Reviews-v1/v2, Returns-v1/v2, and three reference parser contracts preserve offset-aware millisecond UTC timestamps, exact IDs, and field limits.
     - DAI-02 preserves source rows: identical payloads are no-ops, changed payloads conflict and never overwrite. Reference conflicts use explicit KEEP_EXISTING, DISMISS, or guarded APPLY_INCOMING_REFERENCE with stale-state 409.
     - DAI-09 reconciles affected LINKAGE_PENDING feedback after successful product, supplier, or batch reference imports only when every required ID matches exactly and product/supplier/batch relationships are consistent and unambiguous. Missing/ambiguous links remain pending; conflicting IDs are never guessed, fabricated, or overwritten. Linkage events, audit provenance, and durable RECONCILIATION jobs are created atomically with the reference import; existing retries and idempotency apply. Classification and taxonomy history remain unchanged; dashboard aggregates reflect corrected linkage. LOCAL_DEMO reconciliation does not activate detection, create incidents, or send notifications.
     - Preview idempotency keys bind to request fingerprints; previews bind exact bytes/hash, parser version, mappings, and outcomes. Rejection reports are protected formula-safe UTF-8 CSV for rejected/conflicting rows only, excluding raw feedback and duplicate no-ops.
@@ -117,7 +118,7 @@ x-contract-decisions:
 
     - PP-007 approves a 5-second SQLite busy timeout with 2 additional `SQLITE_BUSY` retries after rollback; a 5-minute worker lease renewed every 60 seconds; 5-second worker polling; 60-second reconciliation; and 5/15/45-second eligible retry delays. PP-014-created classification work remains limited to 3 total attempts. OPS-02 additionally sets 3 total claims per INGESTION run, per RECONCILIATION job, and per M3 historical DETECTION job. INGESTION Admin recovery creates a new audited run under the same ingestion job and only for safely replayable work; RECONCILIATION and historical DETECTION retry only known-safe transient failures. BATCH_POLL and provider-specific notification retry limits remain unresolved; notification routing, sink selection, and external idempotency remain gated under PP-008. Deployment-specific periodic backup cadence and backup retention remain open. Non-login route rate limits and API versioning are unaffected.
     - GET /incidents exposes its documented filter subset; category_code and source_type are not incident filters. The UI must visibly mark them as unapplied to incident rows, as allowed by PRD §6.2.
-    - AI_SPEC v1.4 defines the approved initial apparel categories, specific codes and confirmed Other exception, with a separately approved exact fixture for isolated LOCAL_DEMO. Create an immutable draft and require matching trusted approval for its exact contents before activation. This API creates no implicit seed or active version.
+    - AI_SPEC v1.5 defines the approved initial apparel categories, specific codes and confirmed Other exception, with a separately approved exact fixture for isolated LOCAL_DEMO. Create an immutable draft and require matching trusted approval for its exact contents before activation. This API creates no implicit seed or active version.
   proposed-contract-details-for-review:
 
 
@@ -202,8 +203,12 @@ x-csv-input-contract:
   bom: One optional UTF-8 BOM at byte offset zero; strip it before parsing the first header.
   csv_dialect: RFC-4180-style; reject malformed file-level structure before creating preview.
   parser_contract_versions:
-    REVIEWS: reviews-v1
-    RETURNS: returns-v1
+    REVIEWS:
+      latest: reviews-v2
+      accepts: [reviews-v1, reviews-v2]
+    RETURNS:
+      latest: returns-v2
+      accepts: [returns-v1, returns-v2]
     PRODUCT_REFERENCE: product-reference-v1
     SUPPLIER_REFERENCE: supplier-reference-v1
     BATCH_REFERENCE: batch-reference-v1
@@ -271,6 +276,9 @@ x-csv-input-contract:
       required_values: [review_id, product_id, review_timestamp, review_text]
       mapping_resolvable_blank_values: [supplier_id, batch_id]
       optional_headers: [rating, source]
+      latest_contract: reviews-v2
+      accepted_contracts: [reviews-v1, reviews-v2]
+      v2_optional_headers: [product_name, category, supplier_name]
       constraints:
         rating: Integer from 1 through 5 when present.
         review_text: Non-empty.
@@ -279,6 +287,9 @@ x-csv-input-contract:
       required_values: [return_id, product_id, return_timestamp, return_reason]
       mapping_resolvable_blank_values: [supplier_id, batch_id]
       optional_headers: [return_quantity, return_category]
+      latest_contract: returns-v2
+      accepted_contracts: [returns-v1, returns-v2]
+      v2_optional_headers: [product_name, category, supplier_name]
       constraints:
         return_quantity: Positive integer when present.
         return_reason: Non-empty.
@@ -339,7 +350,9 @@ paths:
         thresholds and provider-health assessment parameters remain pending in
         the operations specification; return UNKNOWN until readiness can be
         established. A ready provider does not prove acceptance or delivery of
-        any message.
+        any message. The payload may state whether the pinned local-hybrid model
+        is ready, missing, invalid, or unknown; it never exposes a filesystem
+        path and does not authorize processing.
       x-required-roles: [ADMIN, BUSINESS_USER]
       x-decision-references: [DAI-06, PB-01, ARC-08]
       responses:
@@ -360,6 +373,8 @@ paths:
                   activation_state: INACTIVE
                   coverage_state: UNKNOWN
                 processing_state: UNKNOWN
+                local_hybrid_model_state: SETUP_REQUIRED
+                local_hybrid_model_revision: null
                 notifications:
                   automatic_activation_state: INACTIVE
                   manual_confirmation_state: UNKNOWN
@@ -554,7 +569,7 @@ paths:
         returned with a null value and PENDING_DEFINITION. Each response uses
         exactly one explicitly supplied taxonomy_version_id and
         classifier_provider for classification-backed metrics; omission is a
-        validation error. Results from OPENAI and LOCAL_DEMO are never combined.
+        validation error. Results from OPENAI, LOCAL_DEMO, and LOCAL_HYBRID are never combined.
       x-required-roles: [ADMIN, BUSINESS_USER]
       x-prd-requirements: [F09, F15, PRD 6.2, PRD 9.1]
       x-acceptance-criteria: [AC08, AC16, AC20, AC21, AC24]
@@ -1553,7 +1568,7 @@ paths:
       operationId: downloadIngestionTemplate
       tags: [Ingestion]
       summary: Download a CSV template
-      description: Review, return, and minimal product/supplier/batch reference template columns are summarized in the top-level x-csv-input-contract extension; parser contract versions are listed there and increment when parsing, validation, or normalization semantics change.
+      description: Returns the latest versioned Reviews-v2 or Returns-v2 template, or the existing product/supplier/batch reference template. Reviews-v1 and Returns-v1 remain accepted; supported headers and parser versions are summarized in x-csv-input-contract.
       x-required-roles: [ADMIN]
       x-prd-requirements: [F02, F07, PRD 6.7, PRD 7.1, PRD 7.2]
       x-acceptance-criteria: [AC02, AC19]
@@ -1694,6 +1709,7 @@ paths:
                 file_size_bytes: 18320
                 verified_sha256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
                 local_demo_eligible: false
+                local_hybrid_eligible: false
                 parser_contract_version: reviews-v1
                 column_mappings:
                   - source_column_index: 0
@@ -1860,7 +1876,12 @@ paths:
         Confirmation creates one durable job for that preview; repeating
         confirmation with the same mode returns the same job and cannot
         duplicate source rows. A review/return preview requires the Admin to
-        select HISTORICAL_BATCH or INCREMENTAL_RESPONSES. After newly accepted
+        select HISTORICAL_BATCH, INCREMENTAL_RESPONSES, LOCAL_DEMO, or LOCAL_HYBRID
+        subject to the selected mode's eligibility checks. LOCAL_HYBRID requires
+        synthetic_data_acknowledged=true; acknowledgement is not provenance proof.
+        For self-contained Reviews-v2 and Returns-v2, reference outcomes are
+        previewed without master-data or feedback writes, then verified and
+        committed atomically with accepted feedback. After newly accepted
         feedback is persisted, one durable CLASSIFICATION work item is created
         for the ingestion job in the same SQLite transaction. The item is
         QUEUED with attempt_count 0 and max_attempts 3 (total claimed attempts,
@@ -1903,6 +1924,7 @@ paths:
                 preview_id: prv_01
                 idempotency_key: confirm-preview-01
                 processing_mode: HISTORICAL_BATCH
+                synthetic_data_acknowledged: false
                 status: QUEUED
                 counts:
                   total_rows: 120
@@ -3298,7 +3320,7 @@ components:
       name: classifier_provider
       in: query
       required: true
-      description: Select one provenance stream. OPENAI and LOCAL_DEMO attempts are never combined.
+      description: Select one provenance stream. OPENAI, LOCAL_DEMO, and LOCAL_HYBRID attempts are never combined.
       schema:
         $ref: '#/components/schemas/ClassifierProvider'
     SortOrder:
@@ -3648,10 +3670,10 @@ components:
       enum: [REVIEWS, RETURNS, PRODUCT_REFERENCE, SUPPLIER_REFERENCE, BATCH_REFERENCE]
     ImportProcessingMode:
       type: string
-      enum: [HISTORICAL_BATCH, INCREMENTAL_RESPONSES, LOCAL_DEMO]
+      enum: [HISTORICAL_BATCH, INCREMENTAL_RESPONSES, LOCAL_DEMO, LOCAL_HYBRID]
     ClassifierProvider:
       type: string
-      enum: [OPENAI, LOCAL_DEMO]
+      enum: [OPENAI, LOCAL_DEMO, LOCAL_HYBRID]
     PreviewState:
       type: string
       enum: [READY, INVALID, CONFIRMED, EXPIRED]
@@ -3785,7 +3807,7 @@ components:
       additionalProperties: false
     ReadinessResponse:
       type: object
-      required: [generated_at, detection, processing_state, notifications]
+      required: [generated_at, detection, processing_state, local_hybrid_model_state, local_hybrid_model_revision, notifications]
       properties:
         generated_at:
           type: string
@@ -3796,6 +3818,13 @@ components:
           type: string
           enum: [HEALTHY, DEGRADED, UNKNOWN]
           description: Coarse backend processing state. Use UNKNOWN until the backend can reliably determine current processing health; UNKNOWN is not HEALTHY and is not evidence of zero product defects.
+        local_hybrid_model_state:
+          type: string
+          enum: [READY, SETUP_REQUIRED, INVALID, UNKNOWN]
+          description: Safe model-artifact readiness only. No local path or provider secret is returned; this value does not authorize a classification request.
+        local_hybrid_model_revision:
+          type: [string, 'null']
+          description: The approved pinned revision when present and verified; null when missing, invalid, or unknown.
         notifications:
           $ref: '#/components/schemas/ReadinessNotifications'
       additionalProperties: false
@@ -4271,7 +4300,7 @@ components:
       additionalProperties: false
     ClassificationSummary:
       type: object
-      required: [status, taxonomy_version_id, classifier_provider, labels]
+      required: [status, taxonomy_version_id, classifier_provider, local_ruleset_version, model_revision, local_reference_library_version, local_threshold_version, labels]
       properties:
         status:
           $ref: '#/components/schemas/ClassificationStatus'
@@ -4295,12 +4324,21 @@ components:
           type: [string, 'null']
         api_path:
           type: [string, 'null']
-          enum: [RESPONSES, BATCH, LOCAL_DEMO, 'null']
+          enum: [RESPONSES, BATCH, LOCAL_DEMO, LOCAL_HYBRID, 'null']
         classifier_provider:
           $ref: '#/components/schemas/ClassifierProvider'
         local_ruleset_version:
           type: [string, 'null']
-          description: Present only for LOCAL_DEMO; never an OpenAI prompt or model version.
+          description: Present for local providers; never an OpenAI prompt or model version.
+        model_revision:
+          type: [string, 'null']
+          description: Pinned model revision for LOCAL_HYBRID; null for LOCAL_DEMO and OPENAI.
+        local_reference_library_version:
+          type: [string, 'null']
+          description: Version of the synthetic semantic-example library for LOCAL_HYBRID; null for other providers.
+        local_threshold_version:
+          type: [string, 'null']
+          description: Versioned similarity thresholds and margins for LOCAL_HYBRID; null for other providers.
         labels:
           type: array
           maxItems: 2
@@ -5273,6 +5311,9 @@ components:
         local_demo_eligible:
           type: boolean
           description: True only when the immutable preview hash matches the packaged synthetic demo fixture; confirmation rechecks it.
+        local_hybrid_eligible:
+          type: boolean
+          description: True only for valid REVIEWS/RETURNS previews when the pinned local model and supported taxonomy are installed; it does not prove that input is synthetic.
         parser_contract_version:
           type: string
         column_mappings:
@@ -5322,6 +5363,26 @@ components:
         rejection_detail:
           type: [string, 'null']
           description: Safe Admin explanation; no full raw feedback text.
+        reference_outcomes:
+          type: array
+          description: Outcomes for references used by this row; conflicts reject this row from confirmation.
+          items:
+            $ref: '#/components/schemas/PreviewReferenceOutcome'
+      additionalProperties: false
+    PreviewReferenceOutcome:
+      type: object
+      required: [reference_type, source_identifier, outcome, reason_code]
+      properties:
+        reference_type:
+          type: string
+          enum: [PRODUCT, SUPPLIER, BATCH]
+        source_identifier:
+          type: [string, 'null']
+        outcome:
+          type: string
+          enum: [CREATE_ON_CONFIRM, REUSE, LINKAGE_PENDING, CONFLICT]
+        reason_code:
+          type: string
       additionalProperties: false
     PreviewRowPage:
       type: object
@@ -5344,7 +5405,10 @@ components:
           description: Must equal preview metadata and the hash of bytes re-read from protected artifact storage.
         processing_mode:
           $ref: '#/components/schemas/ImportProcessingMode'
-          description: Required for REVIEWS and RETURNS previews; LOCAL_DEMO is accepted only for a hash-matched packaged synthetic fixture. Omit for reference-data previews. The endpoint enforces upload kind and fixture hash.
+          description: Required for REVIEWS and RETURNS previews. LOCAL_DEMO is accepted only for its hash-matched packaged fixture; LOCAL_HYBRID requires the explicit synthetic_data_acknowledged flag. Omit for reference-data previews.
+        synthetic_data_acknowledged:
+          type: boolean
+          description: Required true only when processing_mode is LOCAL_HYBRID. Records the Admin acknowledgement; it does not verify provenance. Real customer data is prohibited. Must be omitted for other modes.
       additionalProperties: false
     IngestionJobCounts:
       type: object
@@ -5371,7 +5435,7 @@ components:
       additionalProperties: false
     IngestionJob:
       type: object
-      required: [job_id, preview_id, idempotency_key, processing_mode, status, counts, retry_eligibility, created_at]
+      required: [job_id, preview_id, idempotency_key, processing_mode, synthetic_data_acknowledged, status, counts, retry_eligibility, created_at]
       properties:
         job_id:
           type: string
@@ -5385,6 +5449,9 @@ components:
             - $ref: '#/components/schemas/ImportProcessingMode'
             - type: 'null'
           description: Immutable mode selected at confirmation; null only for reference-data imports. Retained on retry.
+        synthetic_data_acknowledged:
+          type: boolean
+          description: True only for an explicitly acknowledged LOCAL_HYBRID synthetic-data import; false for all other modes. Not proof of origin.
         status:
           $ref: '#/components/schemas/IngestionJobStatus'
         counts:

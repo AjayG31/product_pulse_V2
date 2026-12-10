@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -5,6 +6,26 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
+
+
+class ReadinessDetection(StrictModel):
+    activation_state: Literal["ACTIVE", "INACTIVE", "UNKNOWN"]
+    coverage_state: Literal["SUFFICIENT", "INSUFFICIENT", "UNKNOWN"]
+
+
+class ReadinessNotifications(StrictModel):
+    automatic_activation_state: Literal["ACTIVE", "INACTIVE", "UNKNOWN"]
+    manual_confirmation_state: Literal["ENABLED", "DISABLED", "UNKNOWN"]
+    email_provider_state: Literal["AVAILABLE", "UNAVAILABLE", "UNKNOWN"]
+
+
+class ReadinessResponse(StrictModel):
+    generated_at: datetime
+    detection: ReadinessDetection
+    processing_state: Literal["HEALTHY", "DEGRADED", "UNKNOWN"]
+    local_hybrid_model_state: Literal["READY", "SETUP_REQUIRED", "INVALID", "UNKNOWN"]
+    local_hybrid_model_revision: str | None
+    notifications: ReadinessNotifications
 
 
 class PublicUser(StrictModel):
@@ -57,7 +78,7 @@ class PageMeta(StrictModel):
     total_pages: int
 
 
-ClassifierProvider = Literal["OPENAI", "LOCAL_DEMO"]
+ClassifierProvider = Literal["OPENAI", "LOCAL_DEMO", "LOCAL_HYBRID"]
 ClassificationStatus = Literal["QUEUED", "IN_PROGRESS", "COMPLETED", "RETRYABLE_FAILED", "TERMINAL_FAILED", "NEEDS_REVIEW"]
 LinkageStatus = Literal["LINKED", "LINKAGE_PENDING"]
 SourceType = Literal["REVIEW", "RETURN"]
@@ -177,9 +198,12 @@ class ClassificationSummary(StrictModel):
     schema_version: str | None = None
     model_id: str | None = None
     prompt_version: str | None = None
-    api_path: Literal["RESPONSES", "BATCH", "LOCAL_DEMO"] | None = None
+    api_path: Literal["RESPONSES", "BATCH", "LOCAL_DEMO", "LOCAL_HYBRID"] | None = None
+    model_revision: str | None
+    local_reference_library_version: str | None
+    local_threshold_version: str | None
     classifier_provider: ClassifierProvider
-    local_ruleset_version: str | None = None
+    local_ruleset_version: str | None
     labels: list[ClassificationLabelSummary]
     error_code: str | None = None
 
@@ -274,6 +298,13 @@ class UploadPreviewResponse(StrictModel):
     confirmed_at: str | None = None
 
 
+class PreviewReferenceOutcome(StrictModel):
+    reference_type: Literal["PRODUCT", "SUPPLIER", "BATCH"]
+    source_identifier: str | None = None
+    outcome: Literal["CREATE_ON_CONFIRM", "REUSE", "LINKAGE_PENDING", "CONFLICT"]
+    reason_code: str
+
+
 class UploadPreviewRowResponse(StrictModel):
     preview_id: str
     row_number: int = Field(ge=1, le=50000)
@@ -282,6 +313,7 @@ class UploadPreviewRowResponse(StrictModel):
     source_record_id: str | None = None
     rejection_codes: list[str]
     rejection_detail: str | None = None
+    reference_outcomes: list[PreviewReferenceOutcome] = Field(default_factory=list)
 
 
 class UploadPreviewRowPage(StrictModel):
@@ -323,7 +355,7 @@ class ResolveConflictRequest(StrictModel):
     resolution_note: str = Field(min_length=1, max_length=2000)
 
 
-ImportProcessingMode = Literal["HISTORICAL_BATCH", "INCREMENTAL_RESPONSES", "LOCAL_DEMO"]
+ImportProcessingMode = Literal["HISTORICAL_BATCH", "INCREMENTAL_RESPONSES", "LOCAL_DEMO", "LOCAL_HYBRID"]
 IngestionJobStatus = Literal["QUEUED", "RUNNING", "COMPLETED", "PARTIAL", "FAILED"]
 RetryEligibilityReason = Literal[
     "ELIGIBLE", "NOT_FAILED", "WORK_IN_PROGRESS", "NO_RETRYABLE_WORK", "BLOCKING_CAUSE_UNRESOLVED",
@@ -334,6 +366,7 @@ RetryEligibilityReason = Literal[
 class ConfirmPreviewRequest(StrictModel):
     verified_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     processing_mode: ImportProcessingMode | None = None
+    synthetic_data_acknowledged: bool = False
 
 
 class IngestionJobCounts(StrictModel):
@@ -355,6 +388,7 @@ class IngestionJobResponse(StrictModel):
     preview_id: str
     idempotency_key: str
     processing_mode: ImportProcessingMode | None
+    synthetic_data_acknowledged: bool
     status: IngestionJobStatus
     counts: IngestionJobCounts
     retry_eligibility: RetryEligibility

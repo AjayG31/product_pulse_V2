@@ -401,8 +401,8 @@ def test_runtime_reconciles_at_startup_and_each_sixty_seconds(tmp_path, monkeypa
     try:
         calls = []
 
-        def record_reconcile(engine_arg, *, now=None, safe_retry_job_types=frozenset()):
-            calls.append((now, safe_retry_job_types))
+        def record_reconcile(engine_arg, *, now=None, safe_retry_job_types=frozenset(), safe_retry_processing_modes_by_type=None):
+            calls.append((now, safe_retry_job_types, safe_retry_processing_modes_by_type))
             return 0
 
         monkeypatch.setattr("productpulse.worker_runtime.reconcile_expired_leases", record_reconcile)

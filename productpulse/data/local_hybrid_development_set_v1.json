@@ -1,0 +1,1917 @@
+{
+  "version": "local-hybrid-ev06-development-v1",
+  "taxonomy_version": "Synthetic apparel taxonomy review v1",
+  "partition": "development_only",
+  "records": [
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-001",
+      "text": "The front fastening separates as soon as I tug the pull tab.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "zipper_failure"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-002",
+      "text": "The slider catches repeatedly and leaves the jacket open.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "zipper_failure"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-003",
+      "text": "Its zip track parts halfway up instead of joining together.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "zipper_failure"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-004",
+      "text": "The coat cannot stay closed because the closure slips apart.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "zipper_failure"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-005",
+      "text": "The fastening mechanism detached after a handful of wears.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "zipper_failure"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-001",
+      "text": "The teeth on the front closure will not engage anymore.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "zipper_failure"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-002",
+      "text": "Every attempt to pull the zip upward ends in a jam.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "zipper_failure"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-003",
+      "text": "The coat opens again because its slider no longer grips.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "zipper_failure"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-004",
+      "text": "A light pull made the zipper pull come off in my hand.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "zipper_failure"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-005",
+      "text": "The fastening on this return will not secure the front.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "zipper_failure"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-006",
+      "text": "The chest measures less than the size guide promises.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_small"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-007",
+      "text": "My shoulders feel squeezed in the size I normally buy.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_small"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-008",
+      "text": "There is not enough room to bend my arms comfortably.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_small"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-009",
+      "text": "The labelled medium wears like a much smaller size.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_small"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-010",
+      "text": "The sleeves stop above my wrists although they should reach them.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_small"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-006",
+      "text": "The waist circumference falls short of the published chart.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_small"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-007",
+      "text": "I cannot layer anything underneath because the torso is undersized.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_small"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-008",
+      "text": "The fit pulls tight whenever I reach forward.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_small"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-009",
+      "text": "This garment is narrower than its listed measurements.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_small"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-010",
+      "text": "The size leaves the shoulders and chest constricted.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_small"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-011",
+      "text": "The body is much wider than the measurement table indicates.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_large"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-012",
+      "text": "The cuffs cover my hands because the sleeves are too long.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_large"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-013",
+      "text": "There is excess room around the waist even after adjustment.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_large"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-014",
+      "text": "The shoulders droop far below where they should sit.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_large"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-015",
+      "text": "This labelled small hangs on me like an oversized coat.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_large"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-011",
+      "text": "Its sleeves and body extend beyond my expected fit.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_large"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-012",
+      "text": "The garment dimensions are substantially bigger than the chart.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_large"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-013",
+      "text": "The waist and chest both have far too much slack.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_large"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-014",
+      "text": "I ordered my usual size, but this one has an oversized cut.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_large"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-015",
+      "text": "The coat hangs loosely despite the smallest available size.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_large"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-016",
+      "text": "The neck binding rubs until my skin feels sore.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fit_discomfort"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-017",
+      "text": "I feel pressure from the cut whenever I sit down.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fit_discomfort"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-018",
+      "text": "The inner fabric irritates me whenever I move around.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fit_discomfort"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-019",
+      "text": "Wearing this for an hour becomes uncomfortable.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fit_discomfort"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-020",
+      "text": "The seams chafe against my arms during a normal walk.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fit_discomfort"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-016",
+      "text": "The collar scratches at my neck throughout the day.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fit_discomfort"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-017",
+      "text": "This cut causes pain across my back when I reach.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fit_discomfort"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-018",
+      "text": "The lining keeps rubbing my skin even over a base layer.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fit_discomfort"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-019",
+      "text": "I experience discomfort from the garment during everyday use.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fit_discomfort"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-020",
+      "text": "The shape of the coat makes moving around unpleasant.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fit_discomfort"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-021",
+      "text": "A hole opened in the side panel without catching on anything.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fabric_tear"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-022",
+      "text": "The cloth split beside the pocket during routine wear.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fabric_tear"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-023",
+      "text": "The sleeve material ripped after only a few outings.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fabric_tear"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-024",
+      "text": "A tear appeared in the body fabric after gentle use.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fabric_tear"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-025",
+      "text": "The textile has a split that was not there when new.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fabric_tear"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-021",
+      "text": "An ordinary movement made the material give way.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fabric_tear"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-022",
+      "text": "The panel has a rip despite no snag or unusual force.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fabric_tear"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-023",
+      "text": "The fabric is torn through near the lower seam.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fabric_tear"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-024",
+      "text": "The side of the coat split while I was walking normally.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fabric_tear"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-025",
+      "text": "A section of material separated during light everyday use.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fabric_tear"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-026",
+      "text": "The elbows turned threadbare after a few weeks of wear.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "premature_wear"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-027",
+      "text": "Little fibre balls covered the surface after gentle washing.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "premature_wear"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-028",
+      "text": "The material lost its shape much sooner than expected.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "premature_wear"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-029",
+      "text": "The colour faded noticeably after very little use.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "premature_wear"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-030",
+      "text": "This fabric looks worn out even though I bought it recently.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "premature_wear"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-026",
+      "text": "The textile deteriorated before the season was over.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "premature_wear"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-027",
+      "text": "Its surface has started pilling after just two washes.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "premature_wear"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-028",
+      "text": "The coat's elbows show excessive wear from ordinary use.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "premature_wear"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-029",
+      "text": "The fabric looks aged despite following the care label.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "premature_wear"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-030",
+      "text": "The material became rough and worn after a short time.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "premature_wear"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-031",
+      "text": "A faded blotch is visible across the front panel.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "appearance_defect"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-032",
+      "text": "There was a dark mark on the sleeve before I wore it.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "appearance_defect"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-033",
+      "text": "The colour looks uneven in one section of the garment.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "appearance_defect"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-034",
+      "text": "A noticeable blemish remains on the otherwise clean coat.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "appearance_defect"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-035",
+      "text": "The print has a pale patch that should not be there.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "appearance_defect"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-031",
+      "text": "An irregular discoloration runs along the side.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "appearance_defect"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-032",
+      "text": "The finish has a visible stain near the collar.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "appearance_defect"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-033",
+      "text": "One panel looks splotchy compared with the rest.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "appearance_defect"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-034",
+      "text": "The surface arrived with an obvious mark on it.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "appearance_defect"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-035",
+      "text": "The colour has a patchy area that cannot be cleaned away.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "appearance_defect"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-036",
+      "text": "Several threads are hanging from the cuff seam.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "finish_defect"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-037",
+      "text": "The top layer is peeling away from the edge.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "finish_defect"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-038",
+      "text": "There are gaps in the stitches along the lower hem.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "finish_defect"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-039",
+      "text": "The inner finishing strip has lifted loose.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "finish_defect"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-040",
+      "text": "An unfinished rough edge catches on the lining.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "finish_defect"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-036",
+      "text": "The stitching around the sleeve is visibly loose.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "finish_defect"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-037",
+      "text": "A coating is flaking from the surface after ordinary wear.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "finish_defect"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-038",
+      "text": "The hem has missing stitches and an uneven finish.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "finish_defect"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-039",
+      "text": "Loose thread ends are coming out of the jacket seams.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "finish_defect"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-040",
+      "text": "The fabric trim has detached from the inside edge.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "finish_defect"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-041",
+      "text": "The carton was caved in when the parcel reached me.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "packaging_damage"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-042",
+      "text": "The box had a large tear along one side on arrival.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "packaging_damage"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-043",
+      "text": "My order came in packaging that was crushed flat.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "packaging_damage"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-044",
+      "text": "The shipping container split open before delivery.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "packaging_damage"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-045",
+      "text": "A corner of the product box was badly dented.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "packaging_damage"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-041",
+      "text": "The outer package arrived torn and compressed.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "packaging_damage"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-042",
+      "text": "The parcel's protective carton was ripped through.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "packaging_damage"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-043",
+      "text": "The box was damaged before I opened the shipment.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "packaging_damage"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-044",
+      "text": "The package seam had burst and the carton was bent.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "packaging_damage"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-045",
+      "text": "The item box arrived with a crushed lid and split edge.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "packaging_damage"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-046",
+      "text": "The item was bent while being carried to my address.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "shipping_damage"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-047",
+      "text": "A panel was damaged on the journey from the warehouse.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "shipping_damage"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-048",
+      "text": "The coat arrived with a break caused during transit.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "shipping_damage"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-049",
+      "text": "The product was crushed between dispatch and delivery.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "shipping_damage"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-050",
+      "text": "A tear appeared after the parcel was mishandled en route.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "shipping_damage"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-046",
+      "text": "The delivery process left the garment with a damaged section.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "shipping_damage"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-047",
+      "text": "There is a dent in the item from its trip through shipping.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "shipping_damage"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-048",
+      "text": "The carrier seems to have damaged the product in transit.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "shipping_damage"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-049",
+      "text": "It was in good shape before dispatch but arrived broken.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "shipping_damage"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-050",
+      "text": "The item suffered damage while it was being transported.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "shipping_damage"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-051",
+      "text": "A light drizzle soaks through the layer sold as rainproof.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "performance_failure"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-052",
+      "text": "The wind barrier lets a mild breeze pass straight through.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "performance_failure"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-053",
+      "text": "This insulating coat does not hold warmth in cool weather.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "performance_failure"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-054",
+      "text": "The weatherproof finish failed during an ordinary shower.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "performance_failure"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-055",
+      "text": "The jacket provides none of the rain protection in its listing.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "performance_failure"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-051",
+      "text": "Water comes through despite the stated resistance rating.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "performance_failure"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-052",
+      "text": "A gentle wind passes through the panel advertised as blocking it.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "performance_failure"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-053",
+      "text": "The thermal lining fails to keep me warm outside.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "performance_failure"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-054",
+      "text": "The promised weather protection is absent in normal conditions.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "performance_failure"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-055",
+      "text": "The fabric lets rain through during a brief walk.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "performance_failure"
+      ],
+      "scenario": "unseen_paraphrase"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-056",
+      "text": "The coat feels balanced and comfortable from morning until evening.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-057",
+      "text": "No quality issue appeared after a month of regular wear.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-058",
+      "text": "The material and stitching remain in good condition after washing.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-059",
+      "text": "The zipper moves easily and the front stays shut.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "negation_or_mixed_positive"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-060",
+      "text": "My order arrived safely and the garment matches its description.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-061",
+      "text": "Everything about the fit feels right for my usual size.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-062",
+      "text": "The fabric blocks light rain exactly as the label says.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "negation_or_mixed_positive"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-063",
+      "text": "The parcel was intact and the item had no marks.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-064",
+      "text": "The sleeves and body sit where the measurement guide said they would.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-065",
+      "text": "The finish is smooth, even, and free of loose threads.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-066",
+      "text": "The lining is comfortable and does not rub my skin.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-067",
+      "text": "After several wears the cloth still looks fresh and holds its shape.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-068",
+      "text": "The protective box was clean and undamaged when it arrived.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-069",
+      "text": "I have no complaints about this coat's quality or performance.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "negation_or_mixed_positive"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-070",
+      "text": "The surface colour is consistent from collar to hem.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-056",
+      "text": "The fastener works reliably on every use.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-057",
+      "text": "The garment feels roomy enough and does not restrict me.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-058",
+      "text": "Its seams are neat and the hem is fully stitched.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-059",
+      "text": "The jacket kept the wind out on a cool afternoon.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-060",
+      "text": "The package and product arrived in perfect condition.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-061",
+      "text": "There are no visible flaws and the cloth feels sturdy.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "negation_or_mixed_positive"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-062",
+      "text": "The return is only for preference; the item itself is sound.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "negation_or_mixed_positive"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-063",
+      "text": "The coat performs as described and feels comfortable.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-064",
+      "text": "The size, colour, finish, and material are all as expected.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-065",
+      "text": "This garment has been reliable through my normal routine.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "negation_or_mixed_positive"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-066",
+      "text": "The fabric has not faded or stretched with ordinary care.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-067",
+      "text": "The delivery was careful and left no damage to the product.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-068",
+      "text": "I see no fault in the stitching, panels, or closures.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-069",
+      "text": "The weather layer worked well throughout a light shower.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-070",
+      "text": "The item is in good condition with no defects to report.",
+      "gold_outcome": "NO_DEFECT",
+      "gold_issue_codes": [],
+      "scenario": "non_defect"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-071",
+      "text": "The front fastening splits apart, and a hole has opened in the side cloth.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "zipper_failure",
+        "fabric_tear"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-072",
+      "text": "The chest is narrower than listed, and loose threads hang from one cuff.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_small",
+        "finish_defect"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-073",
+      "text": "The sleeves are much longer than shown, and a pale blotch marks the front.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_large",
+        "appearance_defect"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-074",
+      "text": "The lining rubs my neck, while the elbows have already gone threadbare.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fit_discomfort",
+        "premature_wear"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-075",
+      "text": "The carton arrived crushed and the coat inside was bent in transit.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "packaging_damage",
+        "shipping_damage"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-076",
+      "text": "Rain passes through the shell, and the side panel has split during normal use.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "performance_failure",
+        "fabric_tear"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-077",
+      "text": "The zip jams halfway up, and several stitches are missing by the hem.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "zipper_failure",
+        "finish_defect"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-078",
+      "text": "The chest feels undersized even though the sleeves hang far past my hands.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_small",
+        "too_large"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-079",
+      "text": "A dark mark covers one panel, and the surface coating is peeling at its edge.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "appearance_defect",
+        "finish_defect"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-080",
+      "text": "The textile is pilling badly, and a rip has formed beside the pocket.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "premature_wear",
+        "fabric_tear"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-081",
+      "text": "The item was crushed during delivery and the outer box was split open.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "shipping_damage",
+        "packaging_damage"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-082",
+      "text": "The collar chafes my neck, and the shoulders leave too little room to move.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fit_discomfort",
+        "too_small"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-083",
+      "text": "The water barrier leaks in drizzle, and the colour is blotchy across the back.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "performance_failure",
+        "appearance_defect"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-084",
+      "text": "The closure will not stay shut, while the body is wider than the size chart.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "zipper_failure",
+        "too_large"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-085",
+      "text": "The fabric tore near the seam, where loose threads were already visible.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fabric_tear",
+        "finish_defect"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-071",
+      "text": "The waist is narrower than advertised and an obvious stain is on the front.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_small",
+        "appearance_defect"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-072",
+      "text": "The coat hangs oversized and its elbows look threadbare after brief use.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_large",
+        "premature_wear"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-073",
+      "text": "The inner edge rubs my arm and the binding has unfinished rough threads.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fit_discomfort",
+        "finish_defect"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-074",
+      "text": "The box was crushed and the garment inside has a visible colour mark.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "packaging_damage",
+        "appearance_defect"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-075",
+      "text": "The delivery left the coat bent, with a torn panel near its lower side.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "shipping_damage",
+        "fabric_tear"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-076",
+      "text": "The rain layer leaks and the sealed seams are coming apart at the shoulder.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "performance_failure",
+        "finish_defect"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-077",
+      "text": "The fastening detached and a discoloured patch is visible near the chest.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "zipper_failure",
+        "appearance_defect"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-078",
+      "text": "The garment is tight through the torso and the collar keeps chafing my skin.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_small",
+        "fit_discomfort"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-079",
+      "text": "The fit is far too wide, and the parcel journey left a dent in one panel.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_large",
+        "shipping_damage"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-080",
+      "text": "A section of cloth split, while the rest of the material is already worn thin.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fabric_tear",
+        "premature_wear"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-081",
+      "text": "The package arrived with a crushed corner, and the sleeve has a dark stain.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "appearance_defect",
+        "packaging_damage"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-082",
+      "text": "The seam finish is loose, and the product was bent before it reached me.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "finish_defect",
+        "shipping_damage"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-083",
+      "text": "The cut irritates my shoulders and the wind passes through the claimed barrier.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "fit_discomfort",
+        "performance_failure"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-084",
+      "text": "The chest pulls tight, then a panel split while I moved normally.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "too_small",
+        "fabric_tear"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-085",
+      "text": "The fabric has pilled after a week and the front zip no longer closes.",
+      "gold_outcome": "DEFECT",
+      "gold_issue_codes": [
+        "premature_wear",
+        "zipper_failure"
+      ],
+      "scenario": "multiple_defects"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-086",
+      "text": "The zipper does not stick and the coat closes without trouble.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "negation"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-087",
+      "text": "There is no tear in the fabric; the small line is only a fold.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "negation"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-088",
+      "text": "The jacket is not too tight, although the photo makes it look that way.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "negation"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-089",
+      "text": "The carton was not crushed and the item was not harmed in transit.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "negation"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-090",
+      "text": "It does not leak in rain; I returned it because I changed my mind.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "negation"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-091",
+      "text": "The colour is lovely, but the front fastening slips open.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "mixed_positive_negative"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-092",
+      "text": "The fabric feels soft, yet a tear appeared beside the pocket.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "mixed_positive_negative"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-093",
+      "text": "The coat is warm, though the advertised rain layer lets water in.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "mixed_positive_negative"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-094",
+      "text": "I like the shape, but the sleeves are wider than the chart says.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "mixed_positive_negative"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-095",
+      "text": "The package was neat, but the product arrived bent on one side.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "mixed_positive_negative"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-096",
+      "text": "The jacket feels wrong in a way I cannot describe.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "ambiguous"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-097",
+      "text": "Something about the garment seems off, but I am unsure what.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "ambiguous"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-098",
+      "text": "It is not what I expected and I cannot say why.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "ambiguous"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-099",
+      "text": "The product has a problem, though I have not found any sign of it.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "ambiguous"
+    },
+    {
+      "source_type": "REVIEW",
+      "source_record_id": "ev06-review-100",
+      "text": "The fit or material might be odd; it is hard to tell.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "ambiguous"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-086",
+      "text": "The garment has an unusual smell after storage.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "unsupported"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-087",
+      "text": "The decorative button design is not my style.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "unsupported"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-088",
+      "text": "I expected a different shade than the one I selected.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "unsupported"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-089",
+      "text": "The coat does not match my personal fashion preference.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "unsupported"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-090",
+      "text": "I changed my mind about keeping this item.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "unsupported"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-091",
+      "text": "No quality concern: the seams are not loose and the zipper is not jammed.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "negation"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-092",
+      "text": "It might run small or the chart might be inaccurate; I cannot decide.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "ambiguous"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-093",
+      "text": "The logo placement is not where I would personally put it.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "unsupported"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-094",
+      "text": "The package looked unusual, but I cannot tell if anything is damaged.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "ambiguous"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-095",
+      "text": "The colour is not patchy; the shadow in my photo caused that impression.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "negation"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-096",
+      "text": "I wanted a different style, so this return is not about quality.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "unsupported"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-097",
+      "text": "There may be a mark on the coat, but it could be a lighting effect.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "ambiguous"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-098",
+      "text": "The buttons are too decorative for my taste, with no problem using them.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "unsupported"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-099",
+      "text": "One measurement looks unusual but I do not know if the garment is defective.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "ambiguous"
+    },
+    {
+      "source_type": "RETURN",
+      "source_record_id": "ev06-return-100",
+      "text": "The surface has no stain and the package was not damaged.",
+      "gold_outcome": "UNCERTAIN",
+      "gold_issue_codes": [],
+      "scenario": "negation"
+    }
+  ]
+}

@@ -38,6 +38,21 @@ APPROVAL_REFERENCE = "PO-DECISION-REGISTER-2026-12-07-LOCAL-DEMO"
 # The owner decision records a calendar date without a time; this is its UTC date boundary.
 APPROVED_AT = "2026-12-07T00:00:00Z"
 TAXONOMY_VERSION_ID = "tax_local_demo_apparel_v1"
+APPROVED_DATA_DIRECTORY_NAMES = (
+    "leadership-demo-2026-12-07",
+    "local-hybrid-2026-12-10",
+)
+
+
+def is_approved_isolated_data_dir(data_dir: str | Path, local_app_data: str | Path) -> bool:
+    """Accept only the explicitly approved, resolved local database paths."""
+
+    productpulse_root = Path(local_app_data).expanduser().resolve() / "ProductPulse"
+    approved_paths = {
+        (productpulse_root / directory_name).resolve()
+        for directory_name in APPROVED_DATA_DIRECTORY_NAMES
+    }
+    return Path(data_dir).expanduser().resolve() in approved_paths
 
 
 def approved_taxonomy_content() -> tuple[dict[str, object], str]:
@@ -199,8 +214,7 @@ def main() -> int:
         local_app_data = os.environ.get("LOCALAPPDATA")
         if not local_app_data:
             raise RuntimeError("LOCALAPPDATA is required for the isolated demo database")
-        expected = (Path(local_app_data) / "ProductPulse" / "leadership-demo-2026-12-07").resolve()
-        if Path(settings.data_dir).resolve() != expected:
+        if not is_approved_isolated_data_dir(settings.data_dir, local_app_data):
             raise RuntimeError("Demo taxonomy bootstrap is restricted to the approved isolated database path")
         engine = create_database_engine(settings)
         try:

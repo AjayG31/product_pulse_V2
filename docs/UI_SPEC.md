@@ -1,10 +1,10 @@
 # ProductPulse UI/UX Specification
 
-**Version:** 0.4.7\
-**Status:** Approved Design Baseline with scoped 7 December LOCAL_DEMO and DAI-09 amendments and 8 December 2026 presentation refresh  
-**Approval date:** 22 November 2026; scoped taxonomy-version display clarification approved 24 November 2026; taxonomy amendment approved 4 December 2026; isolated Demo Mode and exact-ID linkage amendment approved 7 December 2026; presentation refresh approved 8 December 2026\
-**Requirements source:** PRD v1.9  
-**Related specifications:** Architecture v1.6 (Approved); AI_SPEC v1.4 (Approved scoped Demo Mode amendment); Tech Stack v1.2.1; Detection Specification v1.2 (Draft with scoped Demo Mode clause; v1.0 remains the Approved Design Baseline); Alert Specification v0.3 (Draft); API_SPEC.yaml v1.5.7 (Approved — scoped Demo Mode and DAI-09 amendments); Data Model v1.6.1 (Approved — scoped Demo Mode and DAI-09 amendments); Security v1.1; Decision Register v2.6.
+**Version:** 0.5.0\
+**Status:** Approved Design Baseline with scoped 9 December LOCAL_HYBRID and self-contained feedback addendum\
+**Approval date:** 22 November 2026; scoped taxonomy-version display clarification approved 24 November 2026; taxonomy amendment approved 4 December 2026; LOCAL_DEMO and exact-ID linkage amendment approved 7 December 2026; presentation refresh approved 8 December 2026; LOCAL_HYBRID and self-contained feedback amendment approved 9 December 2026\
+**Requirements source:** PRD v2.0  
+**Related specifications:** Architecture v1.6 (Approved); AI_SPEC v1.5; Tech Stack v1.3; Detection Specification v1.2 (Draft with scoped Demo Mode clause; v1.0 remains the Approved Design Baseline); Alert Specification v0.3 (Draft); API_SPEC.yaml v1.6.0; Data Model v1.7.0; Security v1.2; Decision Register v2.7.
 
 ## 1. Purpose and approval boundary
 
@@ -498,4 +498,13 @@ This addendum records the Product Owner-approved PP-066 presentation refresh. It
 ### 13.4 Acceptance and verification boundary
 
 Automated verification uses Vitest/React Testing Library and the approved local PowerShell check runner. Visual layout, responsive behavior, keyboard operation, and the complete Admin workflow require reproducible browser observation in addition to automated tests. Keep manual verification evidence separate from automated results. This refresh does not activate detection, create incidents, or send notifications.
+## 14. Self-contained feedback and LOCAL_HYBRID — approved 9 December 2026
+
+- Admins may upload Reviews and Returns independently using the current v2 downloadable templates. Keep v1 accepted. The preview shows accepted, rejected, duplicate, and conflict counts plus per-row embedded-reference outcomes: create on confirm, reuse, linkage pending, or conflict. No reference or feedback is created until explicit confirmation.
+- During confirmation, LOCAL_HYBRID requires a checked, explicit synthetic-data acknowledgement with nearby text that acknowledgement does not verify origin and real customer data is prohibited. Business Users never see ingestion controls. LOCAL_DEMO remains restricted to its hash-verified packaged fixture.
+- Show the exact user-facing engine name **Local Hybrid Classification**. Keep it separately selectable from **Local Classification** (LOCAL_DEMO) and the future OpenAI provider. Disable local hybrid selection when the pinned model or supported taxonomy is unavailable; never download a model from the app. Show a concise setup-needed state.
+- Dashboard, product, and feedback pages query and display only the selected provider and taxonomy version. Keep provider streams separate. If there are no local-hybrid results, show an empty state; preserve exact feedback drill-down, original source identity, source text, exact evidence, and model/revision/ruleset/reference-library/threshold provenance.
+- LOCAL_HYBRID is a development/local analysis provider. Do not expose its results as production detection, create incidents, send notifications, or replace the separate LOCAL_DEMO trend path.
+
+Automated frontend checks cover engine selection, acknowledgement, independent upload/template selection, provider-scoped requests, provenance, and empty states. Browser acceptance must also observe desktop/narrow layout, Admin and Business User permissions, template download, preview without persistence, acknowledgement enforcement, and source drill-down. Record unavailable visual checks explicitly; automated tests do not substitute for observation.
 

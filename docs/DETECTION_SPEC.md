@@ -1,12 +1,12 @@
 # ProductPulse Deterministic Detection Specification
 
 **Version:** 1.2  
-**Status:** Draft clarification with scoped 7 December Demo Mode clause; v1.0 remains the Approved — Design Baseline  
+**Status:** Draft clarification with scoped 7 December LOCAL_DEMO trend clause and 9 December LOCAL_HYBRID non-activation statement; v1.0 remains the Approved Design Baseline  
 **Prior approval date:** 21 November 2026  
-**Clarification dates:** 21, 23, and 24 November 2026, 4 December 2026, and 7 December 2026\
-**Requirements source:** [PRD](PRD.md) v1.8  
-**Related decisions:** Decision Register v2.5; PB-01 Pending Calibration; PB-03 Approved; PB-04 Approved with notification edge cases open; PB-05 definitions pending; PB-06 Approved; PB-09 Approved; DAI-04 Approved; 4 December catch-all counting and cluster exclusion approved; PP-005 attempt selection and taxonomy-version applicability approved; DAI-06 linkage-recomputation boundary approved, coverage parameters Pending Calibration; 7 December LOCAL_DEMO trend view scoped and approved; EV-01/02/03 Pending Calibration\
-**Related contracts:** [Architecture](ARCHITECTURE.md) v1.6 Approved; [Data Model](DATA_MODEL.md) v1.6.0 Approved — Design Baseline with scoped LOCAL_DEMO amendment; [API](API_SPEC.yaml) v1.5.6 Approved — Design Baseline with scoped LOCAL_DEMO amendment; [Alert Specification](ALERT_SPEC.md) v0.3 Draft; [AI Specification](AI_SPEC.md) v1.4 Approved — Design Baseline with scoped amendment
+**Clarification dates:** 21, 23, and 24 November 2026, 4 December 2026, 7 December 2026, and 9 December 2026\
+**Requirements source:** [PRD](PRD.md) v2.0  
+**Related decisions:** Decision Register v2.7; PB-01 Pending Calibration; PB-03 Approved; PB-04 Approved with notification edge cases open; PB-05 definitions pending; PB-06 Approved; PB-09 Approved; DAI-04 Approved; DAI-06 linkage-recomputation boundary approved, coverage parameters Pending Calibration; LOCAL_DEMO trend view remains scoped; LOCAL_HYBRID is excluded from production detection; EV-01/02/03 Pending Calibration\
+**Related contracts:** [Architecture](ARCHITECTURE.md) v1.6 Approved; [Data Model](DATA_MODEL.md) v1.7.0; [API](API_SPEC.yaml) v1.6.0; [Alert Specification](ALERT_SPEC.md) v0.3 Draft; [AI Specification](AI_SPEC.md) v1.5.
 
 ## Approval boundary and terminology
 
@@ -396,7 +396,7 @@ Implement tests for the cases below once the required calibration and test-tool 
 
 ## 16. Consistency review and approval boundary
 
-The v1.0 approval review used AGENTS.md and PRD v1.6, Decision Register v1.2, Architecture v1.3, Data Model v1.2 (Draft update), API_SPEC.yaml v1.1.0 (Approved at that review), AI_SPEC.md v1.0, and TECH_STACK.md v0.7. Current linked baselines API_SPEC.yaml v1.5.6, DATA_MODEL.md v1.6.0, and UI_SPEC.md v0.4.5 are Approved — Design Baselines subject to documented conditions; AI_SPEC.md v1.4 records the scoped approved LOCAL_DEMO amendment; ALERT_SPEC.md v0.3 remains Draft.
+The v1.0 approval review used the historical sources recorded at that approval. Current linked contracts are API_SPEC.yaml v1.6.0, DATA_MODEL.md v1.7.0, UI_SPEC.md v0.5.0, and AI_SPEC.md v1.5. The scoped LOCAL_HYBRID amendment explicitly excludes its results from production detection; ALERT_SPEC.md v0.3 remains Draft.
 
 Consistency findings:
 
@@ -404,7 +404,7 @@ Consistency findings:
 - Where PRD §9.1 says no automatic warning under insufficient history, this specification adopts the stricter and explicit Architecture/Data Model/API behavior: no automatic incident and no automatic email. That also follows the user's instruction for this deliverable.
 - The PRD's 5/10/20 counts and 2×/3×/5× ratios are consistently labeled provisional. PB-01 stays Pending Calibration; DAI-06 method is preserved without approving its coverage values.
 - The updated API and Data Model define the read-only no-incident rationale, classification/coverage fingerprint inputs, and recoverable application state. PB-09's historical recomputation boundary and primary-label evidence tie-break are reflected consistently. The approved DAI-06 linkage-recomputation boundary and PP-005 within-version attempt-selection rule are recorded above; these scoped approvals do not approve the rest of this draft.
-- No contradiction was found with the PRD requirements, approved Architecture, SQLite single-writer constraint, PB-06 linkage boundary, or PB-03 recurrence rule. `DATA_MODEL.md` v1.6.0 and `API_SPEC.yaml` v1.5.6 are Approved Design Baselines with a scoped LOCAL_DEMO amendment. The v1.0 detection baseline remains approved. The v1.2 draft contains only the earlier scoped approvals plus the 7 December demo-only clause in §17; production DAI-06/PB-01/EV calibration and all other draft clauses remain gated.
+- No contradiction was found with the PRD requirements, approved Architecture, SQLite single-writer constraint, PB-06 linkage boundary, or PB-03 recurrence rule. `DATA_MODEL.md` v1.7.0 and `API_SPEC.yaml` v1.6.0 include the scoped LOCAL_HYBRID amendment; production behavior remains gated. The v1.0 detection baseline remains approved. The v1.2 draft contains only the earlier scoped approvals plus the 7 December demo-only clause in §17; production DAI-06/PB-01/EV calibration and all other draft clauses remain gated.
 - The 7 December exact-fixture approval permits only the isolated LOCAL_DEMO taxonomy bootstrap through the trusted digest-bound path. Production OpenAI activation and held-out evaluation retain their exact-content and evaluation gates. DAI-06 general coverage scope/completeness/gating parameters, PB-01 thresholds, EV-01/02/03 calibration parameters, and PB-04/ALERT_SPEC notification edge cases remain open.
 
 **Approval:** The Product Owner approved `DETECTION_SPEC.md` v1.0 as **Approved — Design Baseline** on 21 November 2026, with the conditions recorded above. Subsequent scoped approvals cover DAI-06 linkage and PP-005 attempt selection on 23 November, taxonomy-version applicability on 24 November, catch-all clauses in §§2 and 10 on 4 December, and read-only LOCAL_DEMO trends in §17 on 7 December. The exact reviewed taxonomy version and the applicable PB-01, general DAI-06, EV-01/02/03, and ALERT_SPEC prerequisites remain gates for production detection, incident, and notification behavior.
@@ -416,3 +416,7 @@ Consistency findings:
 This is a read-only synthetic-demo comparison, not production detection. It uses `T` in UTC, observed `[T−7 days,T)`, and baseline `[T−35 days,T−7 days)`; `baseline_7d = baseline_28d_count / 4`. It is available only for LOCAL_DEMO classifications, one explicit taxonomy version, the exact hash-matched fixture scope, and its explicit complete 35-day source-coverage manifest. Every feedback record in both windows must have a definitive classification; pending, failed, or `NEEDS_REVIEW` feedback keeps classification coverage incomplete and visible.
 
 Return the observed and baseline counts, normalized baseline and ratio only when source and classification coverage support them. A complete zero baseline is shown as `No prior observed complaints`, with counts and no infinite ratio. Insufficient/unknown source coverage or incomplete classification coverage is returned explicitly and is not converted to zero. A nonzero comparison may describe direction only; this clause approves no minimum count, ratio threshold, severity, trigger, detection activation, persisted detection result, incident, or notification. Keep this view outside the current-monitoring detection and incident-application paths.
+
+## 18. LOCAL_HYBRID non-activation ? approved 9 December 2026
+
+`LOCAL_HYBRID` classifications are excluded from production detection, source-coverage declarations, detection results, incidents, and notifications. The provisional trend in ?17 remains LOCAL_DEMO-only and keeps its existing exact-fixture coverage contract. This addendum changes no PB-01 threshold, DAI-06 coverage parameter, EV-01/02/03 gate, detection rule, or activation state. The original PRD requirements for deterministic cluster detection and lead-time comparison against the sentiment baseline remain in force.

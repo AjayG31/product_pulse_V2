@@ -1,0 +1,67 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261209223604
+Username: ARLML918\CodexSandboxOffline
+RunAs User: ARLML918\CodexSandboxOffline
+Configuration Name: 
+Machine: ARLML918 (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1 -Ticket PP-068
+Process ID: 23400
+PSVersion: 5.1.26100.10068
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10068
+BuildVersion: 10.0.26100.10068
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+uv: uv 0.13.9 (6b2d39dcc 2026-11-17 x86_64-pc-windows-msvc)
+Node.js: 26.13.0
+npm: 11.20.0
+Python: Python 3.12.16
+
+===== PP-068 pinned local-hybrid import smoke =====
+
+
+===== PP-068 backend, acknowledgement, classifier, worker and migration pytest =====
+
+
+===== PP-068 explicit setup and artifact hash tests =====
+
+
+===== PP-068 OpenAPI contract pytest =====
+
+Explicit model setup command: python -m productpulse.setup_local_hybrid_model --model-dir .tools/models/pp068-all-minilm-l6-v2
+
+===== PP-068 installed model revision and hash verification =====
+
+
+===== PP-068 real pinned-model offline embedding smoke =====
+
+
+===== PP-068 Bandit =====
+
+
+===== source snapshot identity =====
+Implementation source snapshot v2 SHA-256 (generated artifacts excluded): 6a6dfac416e85e1b53a5219f1b78c51dbe89cb1b4c6e8bc1ab87103198e312cf
+Files included: 135
+
+Ticket PP-068 local checks passed.
+**********************
+Windows PowerShell transcript end
+End time: 20261209223706
+**********************
+
+PP-068 verification summary (2026-12-09)
+Command: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1 -Ticket PP-068
+Exit code: 0
+- Runtime import smoke: passed; numpy 2.5.5, sentence-transformers 6.3.0, torch 2.9.1+cpu, transformers 5.1.0.
+- Backend, acknowledgement, classifier, worker, migration/auth tests: 71 passed; one Starlette/httpx deprecation warning.
+- Explicit setup and model artifact hash tests: 3 passed, 1 deselected because the real model smoke is run separately.
+- OpenAPI contract: 1 passed.
+- Installed model verification: READY; revision 1110a243fdf4706b3f48f1d95db1a4f5529b4d41; model.safetensors SHA-256 53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db.
+- Pinned-model local-only embedding smoke: 1 passed in 21.04s with offline environment and no snapshot download allowed.
+- Bandit: no issues identified.
+- Source snapshot: 135 files; SHA-256 6a6dfac416e85e1b53a5219f1b78c51dbe89cb1b4c6e8bc1ab87103198e312cf.
+- No migration was run against the configured user database; migration checks use isolated test databases.

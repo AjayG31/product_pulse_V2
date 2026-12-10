@@ -1,9 +1,9 @@
 # ProductPulse AI Classification Specification
 
-**Version:** 1.4\
-**Status:** Approved — Design Baseline with scoped amendments through 7 December Demo Mode\
-**Approval dates:** 21 November 2026 (design baseline), 23 November (attempt authority), 24 November (aggregate version applicability), 4 December (apparel taxonomy and review/activation), and 7 December (isolated LOCAL_DEMO)\
-**Scope:** Backend classification of review and return feedback through OpenAI Responses API and Batch API, plus the separately stored synthetic-only LOCAL_DEMO path
+**Version:** 1.5\
+**Status:** Approved Design Baseline with scoped LOCAL_DEMO and LOCAL_HYBRID amendments\
+**Approval dates:** 21 November 2026 (design baseline), 23 November (attempt authority), 24 November (aggregate version applicability), 4 December (apparel taxonomy and review/activation), 7 December (isolated LOCAL_DEMO), and 9 December (LOCAL_HYBRID development path)\
+**Scope:** Backend classification through OpenAI Responses and Batch APIs, separately stored LOCAL_DEMO, and the additive synthetic-only LOCAL_HYBRID development path
 
 ## 1. Purpose and approval boundary
 
@@ -49,7 +49,7 @@ The classification service must:
 ## 3. Normative invariants
 
 1. **Backend-only:** OpenAI calls originate only from the backend worker through a provider adapter. The browser never receives the OpenAI key, provider payloads, or a direct classification capability.
-2. **Import-selected path:** Each confirmed REVIEW/RETURN import has an immutable Admin-selected mode: HISTORICAL_BATCH or INCREMENTAL_RESPONSES. Newly persisted eligible feedback is queued automatically after persistence. Retries preserve that import mode.
+2. **Import-selected path:** Each confirmed REVIEW/RETURN import has an immutable Admin-selected mode. OpenAI paths remain HISTORICAL_BATCH or INCREMENTAL_RESPONSES; the separately approved LOCAL_DEMO and LOCAL_HYBRID paths retain their scoped eligibility and provenance rules in ??6.1-6.2. Newly persisted eligible feedback is queued after confirmation. Retries preserve that import mode.
 3. **Common contract:** Both provider paths use the same contract version and selected model for an attempt. The taxonomy version and all prompt/schema versions are pinned and recorded for every attempt.
 4. **Source identity:** The server owns source identity and linkage. A provider result must correlate to the original source; model output cannot overwrite or create source identity.
 5. **No silent negatives:** A failed, invalid, uncertain, incomplete, refused, or needs-review result is never represented as NO_DEFECT.
@@ -153,6 +153,20 @@ Select based on development data, not held-out results or cost alone. Record the
 Use ruleset `local-apparel-keywords-v1`. The initial demo rules recognize explicit zipper failure patterns as the approved `functional_failure` / `zipper_failure` issue and only explicit non-defect phrases as `no_defect_non_actionable`. Other, contradictory, or weakly supported text is `NEEDS_REVIEW`; the ruleset does not guess a nearest category or use `other_product_defect` as a fallback. A definitive result stores an exact contiguous excerpt from the source text. Persist the original source identity, explicit taxonomy version, `classifier_provider=LOCAL_DEMO`, `api_path=LOCAL_DEMO`, and ruleset version on the immutable classification attempt. OpenAI attempts use `classifier_provider=OPENAI`, their existing API path/model/prompt fields, and a null local ruleset version.
 
 Read aggregates select exactly one `classifier_provider`; they do not combine OpenAI and LOCAL_DEMO attempts. Keep local results outside OpenAI model evaluation and usage claims.
+
+### 6.2 LOCAL_HYBRID path — approved 9 December 2026
+
+`LOCAL_HYBRID` is an additive Admin-selected provider for arbitrary validated synthetic Reviews and Returns CSVs. The explicit confirmation records an acknowledgement; it is not evidence that input is synthetic. Real customer data is not permitted. The provider requires the exact approved taxonomy version and runs only through the existing durable worker. It makes no OpenAI, Hugging Face, or other network call during application startup or processing. Missing or invalid local model artifacts fail closed before confirmation or classification. A separate explicit setup command downloads and verifies the pinned model revision.
+
+The approved model is `sentence-transformers/all-MiniLM-L6-v2` at revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`; its model license is Apache-2.0. Its 22.7M parameters are in a 90.9 MB `model.safetensors` file. The approved implementation dependency set is pinned in `uv.lock`: Sentence Transformers 6.3.0, a compatible pinned PyTorch CPU build, and NumPy. Project Python 3.12 is supported; CPU inference is the required baseline and GPU availability is not required. The runtime model path is supplied by local configuration. Load with local-only behavior; never pass a model repository name to an implicit online loader in a request or worker path.
+
+The provider uses the enhanced deterministic rules first. Rules cover approved issue-code synonyms and paraphrases, common inflections, negation and contrast, positive/non-defect statements, and multiple defect expressions. If rules cannot resolve a supported result, compare incoming source sentences with the versioned reference-example library by NumPy cosine similarity over Sentence Transformers embeddings. Thresholds and top-score margins come from the approved development calibration report; they are versioned and are not probabilities. A missing threshold version is a fail-closed configuration error.
+
+Only labels in the pinned taxonomy can be persisted. Return exactly one primary label and no more than one secondary label, and add the secondary only when distinct source evidence independently supports it. Preserve a source span and return its exact original-text substring as evidence. A reference example is never evidence for an incoming record. If a rule and semantic candidate conflict, the similarity is below threshold, the top two scores lack the calibrated margin, a negated expression is unsupported, or the input does not support a clear taxonomy label, persist `NEEDS_REVIEW` with no definitive labels. Do not emit or store a calibrated confidence probability.
+
+Persist `classifier_provider=LOCAL_HYBRID`, `api_path=LOCAL_HYBRID`, the exact `taxonomy_version_id`, model ID and revision, local ruleset version, reference-library version, threshold version, source identity, validated labels, and exact evidence. Local token/cost fields remain null; record measured processing latency. Keep these results separate from LOCAL_DEMO and OPENAI in all filters and aggregates. Never change or automatically reclassify prior LOCAL_DEMO or OPENAI attempts.
+
+LOCAL_HYBRID results do not create or activate detection results, incidents, notifications, or source coverage declarations. The provisional demo trend remains scoped to LOCAL_DEMO. OpenAI Responses/Batch contracts, PP-016/PP-017, production model selection, and their evaluation requirements remain unchanged.
 
 ## 7. Common Structured Outputs contract
 
@@ -687,7 +701,7 @@ The snap closure failure is explicit and has no matching specific issue code in 
 | PRD §§14–15; AC06, AC17, AC24 | Evaluation, injection handling, valid completed schemas, explicit incomplete coverage. | Sections 11, 14, and 15. |
 | Architecture §§8–10 | One backend worker; durable jobs; provider calls outside transactions; common model/contract; explicit states and linkage rules. | Sections 5–6, 9–13. |
 | DATA_MODEL v1.6.0 (Approved — Design Baseline with scoped LOCAL_DEMO amendment) §§4.5–4.6, 6 | Classification attempts, labels, taxonomy contents and review evidence, durable source/job and Batch-file correlation, path, provider/ruleset provenance, model/prompt/schema, usage, cost, latency, safe errors, source identity, and version-scoped aggregate contexts. | Sections 4, 6–7, 10–13. |
-| API_SPEC.yaml v1.5.6 (Approved — Design Baseline with scoped LOCAL_DEMO amendment) | Admin taxonomy draft and activation workflow, immutable import processing mode, automatic dispatch, Admin retry eligibility and recovery-run response, provider/ruleset fields, classification states and summary fields, backend-only provider boundary, and explicit taxonomy-version/provider aggregate filters/results. | Sections 3–4, 6, 9–13. |
+| API_SPEC.yaml v1.6.0 (Approved — Design Baseline with scoped LOCAL_DEMO amendment) | Admin taxonomy draft and activation workflow, immutable import processing mode, automatic dispatch, Admin retry eligibility and recovery-run response, provider/ruleset fields, classification states and summary fields, backend-only provider boundary, and explicit taxonomy-version/provider aggregate filters/results. | Sections 3–4, 6, 9–13. |
 | DAI-03/04/05/07 | Explicit states; versioned taxonomy; one model and shared contract; import mode immutability. | Sections 4–12. |
 | EV-01/02/03/05 | Held-out discipline, class-specific gates, provisional detection recall, reporting without an unapproved cost budget. | Section 15. |
 

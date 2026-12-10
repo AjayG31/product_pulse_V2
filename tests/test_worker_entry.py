@@ -40,6 +40,6 @@ def test_worker_entry_uses_configured_database_without_provider_key(tmp_path):
     )
 
     assert result.returncode == 0
-    assert "worker_poll_complete; reconciliation and LOCAL_DEMO classification handlers registered" in result.stderr
+    assert "worker_poll_complete; reconciliation, LOCAL_DEMO, and LOCAL_HYBRID handlers registered" in result.stderr
     assert "worker_configuration_invalid" not in result.stderr
     assert "Traceback" not in result.stderr

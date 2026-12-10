@@ -1,11 +1,11 @@
 # ProductPulse Security Specification
 
-**Version:** 1.1  
-**Status:** Approved — Design Baseline  
-**Approval date:** 22 November 2026  
-**Requirements source:** [PRD](PRD.md) v1.7  
-**Decision basis:** [Decision Register](DECISION_REGISTER.md) v1.8  
-**Related specifications:** Architecture v1.4 (Approved); Data Model v1.5 (Approved — Design Baseline, conditional); API_SPEC.yaml v1.5.0 (Approved — Design Baseline, conditional); UI_SPEC.md v0.4 (Approved — Design Baseline, conditional); Tech Stack v1.1; AI_SPEC.md v1.0 (Approved — Design Baseline); ALERT_SPEC.md v0.2 (Draft); DETECTION_SPEC.md v1.1 (Draft clarification; v1.0 remains the Approved — Design Baseline).
+**Version:** 1.2  
+**Status:** Approved Design Baseline with scoped synthetic-only LOCAL_HYBRID and CSV references amendment  
+**Approval date:** 22 November 2026; scoped amendment approved 9 December 2026  
+**Requirements source:** [PRD](PRD.md) v2.0  
+**Decision basis:** [Decision Register](DECISION_REGISTER.md) v2.7  
+**Related specifications:** Architecture v1.6 (Approved); Data Model v1.7.0; API_SPEC.yaml v1.6.0; UI_SPEC.md v0.5.0; Tech Stack v1.3; AI_SPEC.md v1.5; ALERT_SPEC.md v0.3 (Draft); DETECTION_SPEC.md v1.2 (Draft clarification; v1.0 remains the Approved Design Baseline).
 
 ## 1. Purpose and approval boundary
 
@@ -117,7 +117,7 @@ After login with a temporary credential, restrict the account to session inspect
 
 - Only Admins may upload, preview, map, confirm, inspect reports/jobs, or retry ingestion. Enforce authorization before persisting bytes or creating upload/preview/job state.
 - Enforce an inclusive file-part ceiling of 20,000,000 bytes while streaming, before parsing/publication. Permit no more than 50,000 logical CSV data records after the header; blank records count. Return 413 when the file part exceeds its byte ceiling and 422 when the logical data-row cap is exceeded.
-- Accept strict UTF-8 only. Strip one UTF-8 BOM only at byte offset zero. Reject malformed UTF-8, alternate encodings, malformed CSV/file structure, and unsupported upload kinds. Use the RFC-4180-style parser contract and the version identifiers reviews-v1, returns-v1, product-reference-v1, supplier-reference-v1, and batch-reference-v1. Increment the relevant identifier when parser, validation, or normalization semantics change.
+- Accept strict UTF-8 only. Strip one UTF-8 BOM only at byte offset zero. Reject malformed UTF-8, alternate encodings, malformed CSV/file structure, and unsupported upload kinds. Use the RFC-4180-style parser contract and the version identifiers reviews-v1/v2, returns-v1/v2, product-reference-v1, supplier-reference-v1, and batch-reference-v1. Increment the relevant identifier when parser, validation, or normalization semantics change.
 - Accept timestamps only as RFC 3339/ISO-8601 with Z or an explicit offset and at most three fractional-second digits. Normalize to UTC at fixed millisecond precision. Reject offset-free timestamps and excess fractional precision; do not guess or round.
 - Enforce decoded value limits without truncation: feedback text 16,384 Unicode code points; identifiers 256 code points; all other mapped text 1,024 code points; and every decoded field at most 65,536 UTF-8 bytes. Reject empty, whitespace-only, or leading/trailing-whitespace identifiers. Preserve all other accepted source identifier/text code points without trim, case-fold, or Unicode normalization. Compare identifiers exactly and case-sensitively.
 - Admin mapping remains by source-column index and exact header; every required target maps exactly once, no canonical target is duplicated, and only optional source columns may map to IGNORE. The server validates the mapping against the staged bytes.
@@ -240,3 +240,11 @@ This document is subordinate to the PRD for product behavior and to the Decision
 - Keep real email and sensitive customer data outside the MVP boundary. No notification, deployment, or detection feature is activated by this security specification.
 
 Changes to an approved security decision require an explicit decision-register update and aligned revisions to affected API, data, architecture, UI, AI, alert, and operations specifications before dependent implementation.
+
+## 18. Scoped synthetic LOCAL_HYBRID and embedded references — approved 9 December 2026
+
+- Ingestion remains Admin-only and backend-authorized. LOCAL_HYBRID confirmation requires a recorded synthetic-data acknowledgement; it is not provenance verification. Reject and do not process real customer data under this scope.
+- The application and worker load only the pinned local model directory. They make no model-hub or other network request during startup, preview, confirmation, or inference. Missing files, wrong revision, or checksum mismatch fail closed. Downloads occur only through the explicit setup command, restricted to the pinned public repository/revision and required files; runtime never updates model artifacts.
+- Feedback is untrusted input. The embedder has no instruction-following tools or external capability. Classification output, taxonomy labels, source identity, and evidence are validated on the backend. Evidence must be an exact substring of incoming source text; reference examples cannot supply evidence.
+- Preview may persist immutable preview rows and safe conflict metadata only. It must not persist or mutate master references or feedback. Confirmation rechecks the preview hash and reference outcomes under the writer lock and commits references, feedback, acknowledgement, audit provenance, and durable work atomically. Never overwrite a conflicting mapping or infer a missing relationship.
+- Audit events store the acknowledgement, actor, job and provider identity, not raw feedback, credentials, file paths, or model payloads. Existing LOCAL_DEMO, OpenAI, detection, incident, and notification security gates remain unchanged.

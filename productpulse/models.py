@@ -163,6 +163,7 @@ class UploadPreviewRow(Base):
     row_payload_sha256: Mapped[str | None] = mapped_column(String(64))
     rejection_codes_text: Mapped[str | None] = mapped_column(Text)
     rejection_detail: Mapped[str | None] = mapped_column(String(512))
+    reference_outcomes_text: Mapped[str] = mapped_column(Text, nullable=False, server_default="[]")
     created_at: Mapped[str] = mapped_column(String(24), nullable=False)
 
 
@@ -218,8 +219,13 @@ class IngestionJob(Base):
     __tablename__ = "ingestion_jobs"
     __table_args__ = (
         CheckConstraint(
-            "processing_mode IS NULL OR processing_mode IN ('HISTORICAL_BATCH', 'INCREMENTAL_RESPONSES', 'LOCAL_DEMO')",
+            "processing_mode IS NULL OR processing_mode IN ('HISTORICAL_BATCH', 'INCREMENTAL_RESPONSES', 'LOCAL_DEMO', 'LOCAL_HYBRID')",
             name="ck_ingestion_jobs_mode",
+        ),
+        CheckConstraint(
+            "(processing_mode = 'LOCAL_HYBRID' AND synthetic_data_acknowledged = 1) OR "
+            "((processing_mode IS NULL OR processing_mode <> 'LOCAL_HYBRID') AND synthetic_data_acknowledged = 0)",
+            name="ck_ingestion_jobs_synthetic_ack",
         ),
         CheckConstraint("status IN ('QUEUED', 'RUNNING', 'COMPLETED', 'PARTIAL', 'FAILED')", name="ck_ingestion_jobs_status"),
         CheckConstraint("total_row_count >= 0", name="ck_ingestion_jobs_total_rows"),
@@ -248,6 +254,7 @@ class IngestionJob(Base):
     preview_id: Mapped[str] = mapped_column(ForeignKey("upload_previews.preview_id", ondelete="RESTRICT"), nullable=False)
     idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False)
     processing_mode: Mapped[str | None] = mapped_column(String(32))
+    synthetic_data_acknowledged: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="QUEUED", server_default="QUEUED")
     total_row_count: Mapped[int] = mapped_column(nullable=False)
     accepted_row_count: Mapped[int] = mapped_column(nullable=False)
@@ -619,13 +626,20 @@ class Classification(Base):
     __tablename__ = "classifications"
     __table_args__ = (
         CheckConstraint("attempt_number > 0", name="ck_classifications_attempt_number"),
-        CheckConstraint("api_path IN ('RESPONSES', 'BATCH', 'LOCAL_DEMO')", name="ck_classifications_api_path"),
-        CheckConstraint("classifier_provider IN ('OPENAI', 'LOCAL_DEMO')", name="ck_classifications_provider"),
+        CheckConstraint("api_path IN ('RESPONSES', 'BATCH', 'LOCAL_DEMO', 'LOCAL_HYBRID')", name="ck_classifications_api_path"),
+        CheckConstraint("classifier_provider IN ('OPENAI', 'LOCAL_DEMO', 'LOCAL_HYBRID')", name="ck_classifications_provider"),
         CheckConstraint(
-            "(classifier_provider = 'OPENAI' AND api_path IN ('RESPONSES', 'BATCH') AND local_ruleset_version IS NULL) OR "
+            "(classifier_provider = 'OPENAI' AND api_path IN ('RESPONSES', 'BATCH') AND local_ruleset_version IS NULL "
+            "AND model_revision IS NULL AND local_reference_library_version IS NULL AND local_threshold_version IS NULL) OR "
             "(classifier_provider = 'LOCAL_DEMO' AND api_path = 'LOCAL_DEMO' AND local_ruleset_version IS NOT NULL "
             "AND model_id IS NULL AND prompt_version IS NULL AND provider_request_id IS NULL "
-            "AND input_tokens IS NULL AND output_tokens IS NULL AND estimated_cost_micro_usd IS NULL)",
+            "AND input_tokens IS NULL AND output_tokens IS NULL AND estimated_cost_micro_usd IS NULL "
+            "AND model_revision IS NULL AND local_reference_library_version IS NULL AND local_threshold_version IS NULL) OR "
+            "(classifier_provider = 'LOCAL_HYBRID' AND api_path = 'LOCAL_HYBRID' AND local_ruleset_version IS NOT NULL "
+            "AND model_id = 'sentence-transformers/all-MiniLM-L6-v2' AND model_revision IS NOT NULL "
+            "AND local_reference_library_version IS NOT NULL AND local_threshold_version IS NOT NULL "
+            "AND prompt_version IS NULL AND provider_request_id IS NULL AND input_tokens IS NULL "
+            "AND output_tokens IS NULL AND estimated_cost_micro_usd IS NULL)",
             name="ck_classifications_provider_provenance",
         ),
         CheckConstraint(
@@ -659,6 +673,9 @@ class Classification(Base):
     classifier_provider: Mapped[str] = mapped_column(String(16), nullable=False, default="OPENAI", server_default="OPENAI")
     local_ruleset_version: Mapped[str | None] = mapped_column(String(128))
     model_id: Mapped[str | None] = mapped_column(String(128))
+    model_revision: Mapped[str | None] = mapped_column(String(64))
+    local_reference_library_version: Mapped[str | None] = mapped_column(String(128))
+    local_threshold_version: Mapped[str | None] = mapped_column(String(128))
     prompt_version: Mapped[str | None] = mapped_column(String(128))
     schema_version: Mapped[str] = mapped_column(String(128), nullable=False)
     status: Mapped[str] = mapped_column(String(24), nullable=False)

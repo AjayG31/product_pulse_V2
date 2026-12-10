@@ -30,6 +30,7 @@ from productpulse.auth_api import AuthContext, _check_session_csrf, get_admin_co
 from productpulse.db_session import get_db
 from productpulse.ingestion.artifacts import ArtifactIntegrityError, ArtifactStore, StagedUpload
 from productpulse.ingestion.rejection_reports import RejectionReportRow, rejection_report_chunks
+from productpulse.ingestion.embedded_references import analyze_embedded_references
 from productpulse.ingestion.parser import (
     MAX_FILE_BYTES,
     CsvInputError,
@@ -145,7 +146,7 @@ def _parse_with_stored_conflicts(db: Session, artifact_path, kind: str, mappings
         if row.row_status == "ACCEPTED" and row.source_type and row.source_record_id
     })
     if not candidates or db.scalar(text("SELECT name FROM sqlite_master WHERE type='table' AND name='feedback'")) is None:
-        return parsed
+        return analyze_embedded_references(db, parsed)
 
     stored: dict[tuple[str, str], str] = {}
     for offset in range(0, len(candidates), _SOURCE_LOOKUP_CHUNK):
@@ -158,7 +159,7 @@ def _parse_with_stored_conflicts(db: Session, artifact_path, kind: str, mappings
             ).where(tuple_(_FEEDBACK_ROWS.c.source_type, _FEEDBACK_ROWS.c.source_record_id).in_(batch))
         ).all()
         stored.update({(row[0], row[1]): row[2] for row in rows})
-    return parse_preview(artifact_path, kind, mappings, stored)
+    return analyze_embedded_references(db, parse_preview(artifact_path, kind, mappings, stored))
 
 
 def _preview_response(
@@ -370,14 +371,8 @@ async def create_ingestion_preview(
             response.status_code = 200
             return _preview_response(previous, upload, report)
 
-        # Re-evaluate database-backed reference mappings under the SQLite writer lock.
-        # The saved preview reflects this same snapshot and confirmation checks it again.
-        if kind in {"PRODUCT_REFERENCE", "SUPPLIER_REFERENCE", "BATCH_REFERENCE"}:
-            parsed = reclassify_reference_preview(
-                db,
-                kind,
-                parse_preview(staged.temporary_path, kind, mappings),
-            )
+        # Re-evaluate database-backed source identities and mappings under the SQLite writer lock.
+        parsed = _parse_with_stored_conflicts(db, staged.temporary_path, kind, mappings)
 
         upload_id = f"upl_{uuid.uuid4().hex}"
         preview_id = f"prv_{uuid.uuid4().hex}"
@@ -430,6 +425,7 @@ async def create_ingestion_preview(
                         "row_payload_sha256": row.row_payload_sha256,
                         "rejection_codes_text": _canonical_json(list(row.rejection_codes)) if row.rejection_codes else None,
                         "rejection_detail": row.rejection_detail,
+                        "reference_outcomes_text": row.reference_outcomes_text or "[]",
                         "created_at": created_at,
                     }
                     for row in parsed.rows
@@ -581,6 +577,7 @@ def list_ingestion_preview_rows(
                 source_record_id=row.source_record_id,
                 rejection_codes=json.loads(row.rejection_codes_text) if row.rejection_codes_text else [],
                 rejection_detail=row.rejection_detail,
+                reference_outcomes=json.loads(row.reference_outcomes_text or "[]"),
             )
             for row in rows
         ],

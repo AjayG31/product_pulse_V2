@@ -6,7 +6,9 @@ import {
   Card,
   CardContent,
   Chip,
+  Checkbox,
   FormControl,
+  FormControlLabel,
   InputLabel,
   MenuItem,
   Select,
@@ -26,6 +28,12 @@ import {
 import { useAuth } from "./auth";
 
 type UploadKind = "REVIEWS" | "RETURNS" | "PRODUCT_REFERENCE" | "SUPPLIER_REFERENCE" | "BATCH_REFERENCE";
+type ReferenceOutcome = {
+  reference_type: "PRODUCT" | "SUPPLIER" | "BATCH";
+  source_identifier: string | null;
+  outcome: "CREATE_ON_CONFIRM" | "REUSE" | "LINKAGE_PENDING" | "CONFLICT";
+  reason_code: string;
+};
 type PreviewRow = {
   row_number: number;
   row_status: string;
@@ -33,6 +41,7 @@ type PreviewRow = {
   source_record_id?: string;
   rejection_codes: string[];
   rejection_detail?: string;
+  reference_outcomes: ReferenceOutcome[];
 };
 type Preview = {
   preview_id: string;
@@ -52,7 +61,7 @@ type Preview = {
   };
   rejection_report?: { available: boolean; href?: string | null; content_type?: string | null };
 };
-type ProcessingMode = "HISTORICAL_BATCH" | "INCREMENTAL_RESPONSES" | "LOCAL_DEMO";
+type ProcessingMode = "HISTORICAL_BATCH" | "INCREMENTAL_RESPONSES" | "LOCAL_DEMO" | "LOCAL_HYBRID";
 type IngestionJob = {
   job_id: string;
   status: string;
@@ -81,11 +90,11 @@ type AdminIngestionJob = {
 const TARGETS: Record<UploadKind, { required: string[]; optional: string[] }> = {
   REVIEWS: {
     required: ["review_id", "product_id", "supplier_id", "batch_id", "review_timestamp", "review_text"],
-    optional: ["rating", "source"],
+    optional: ["rating", "source", "product_name", "category", "supplier_name"],
   },
   RETURNS: {
     required: ["return_id", "product_id", "supplier_id", "batch_id", "return_timestamp", "return_reason"],
-    optional: ["return_quantity", "return_category"],
+    optional: ["return_quantity", "return_category", "product_name", "category", "supplier_name"],
   },
   PRODUCT_REFERENCE: { required: ["product_id"], optional: ["name", "category"] },
   SUPPLIER_REFERENCE: { required: ["supplier_id"], optional: ["name"] },
@@ -106,6 +115,7 @@ function needsProcessingMode(uploadKind: UploadKind): boolean {
 
 function processingModeLabel(mode: ProcessingMode | null | ""): string {
   if (mode === "LOCAL_DEMO") return "Local Classification";
+  if (mode === "LOCAL_HYBRID") return "Local Hybrid Classification";
   if (mode === "HISTORICAL_BATCH") return "Historical batch";
   if (mode === "INCREMENTAL_RESPONSES") return "Incremental processing";
   return "Not applicable";
@@ -176,6 +186,7 @@ export function AdminIngestion() {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [rows, setRows] = useState<PreviewRow[]>([]);
   const [processingMode, setProcessingMode] = useState<ProcessingMode | "">("");
+  const [syntheticDataAcknowledged, setSyntheticDataAcknowledged] = useState(false);
   const [confirmationKey, setConfirmationKey] = useState("");
   const [confirmedJob, setConfirmedJob] = useState<IngestionJob | null>(null);
   const [error, setError] = useState("");
@@ -287,6 +298,7 @@ export function AdminIngestion() {
     setPreview(null);
     setRows([]);
     setProcessingMode("");
+    setSyntheticDataAcknowledged(false);
     setConfirmationKey("");
     setConfirmedJob(null);
     setMappings([]);
@@ -312,6 +324,7 @@ export function AdminIngestion() {
     setError("");
     setPreview(null);
     setProcessingMode("");
+    setSyntheticDataAcknowledged(false);
     setConfirmationKey("");
     setConfirmedJob(null);
     try {
@@ -333,6 +346,7 @@ export function AdminIngestion() {
       const result = (await response.json()) as Preview;
       setPreview(result);
       setProcessingMode("");
+      setSyntheticDataAcknowledged(false);
       setConfirmationKey(crypto.randomUUID());
       setConfirmedJob(null);
       setPage(1);
@@ -371,13 +385,15 @@ export function AdminIngestion() {
     if (!preview || !csrfToken || !confirmationKey || preview.state !== "READY" || preview.counts.accepted_rows < 1) return;
     const processingModeRequired = needsProcessingMode(preview.upload_kind);
     if (processingModeRequired && !processingMode) return;
+    if (processingMode === "LOCAL_HYBRID" && !syntheticDataAcknowledged) return;
     setConfirming(true);
     setError("");
     try {
-      const confirmationBody: { verified_sha256: string; processing_mode?: ProcessingMode } = {
+      const confirmationBody: { verified_sha256: string; processing_mode?: ProcessingMode; synthetic_data_acknowledged?: boolean } = {
         verified_sha256: preview.verified_sha256,
       };
       if (processingModeRequired) confirmationBody.processing_mode = processingMode as ProcessingMode;
+      if (processingMode === "LOCAL_HYBRID") confirmationBody.synthetic_data_acknowledged = syntheticDataAcknowledged;
       const response = await fetch(`/admin/ingestion/previews/${encodeURIComponent(preview.preview_id)}/confirm`, {
         method: "POST",
         credentials: "include",
@@ -416,6 +432,15 @@ export function AdminIngestion() {
               </Button>
             ))}
           </Stack>
+          <Box>
+            <Typography component="h3" variant="subtitle1">Synthetic LOCAL_HYBRID samples</Typography>
+            <Typography variant="body2" color="text.secondary">These versioned examples contain synthetic feedback only. Reviews and Returns can be previewed independently.</Typography>
+            <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", mt: 0.5 }}>
+              <Button component="a" href="/samples/local-hybrid-samples-v1/reviews-v2.csv" download variant="text">Download synthetic Reviews-v2 sample</Button>
+              <Button component="a" href="/samples/local-hybrid-samples-v1/returns-v2.csv" download variant="text">Download synthetic Returns-v2 sample</Button>
+              <Button component="a" href="/samples/local-hybrid-samples-v1/manifest.json" download variant="text">Download sample manifest</Button>
+            </Stack>
+          </Box>
           <FormControl fullWidth sx={{ maxWidth: 460 }}>
             <InputLabel id="upload-kind-label">CSV type</InputLabel>
             <Select
@@ -428,6 +453,7 @@ export function AdminIngestion() {
                 setMappings(headers.map(() => ""));
                 setPreview(null);
                 setProcessingMode("");
+                setSyntheticDataAcknowledged(false);
                 setConfirmationKey("");
                 setConfirmedJob(null);
               }}
@@ -463,6 +489,7 @@ export function AdminIngestion() {
                             setMappings(next);
                             setPreview(null);
                             setProcessingMode("");
+                            setSyntheticDataAcknowledged(false);
                             setConfirmationKey("");
                             setConfirmedJob(null);
                           }}
@@ -507,13 +534,24 @@ export function AdminIngestion() {
                 </Button>
               )}
               <TableContainer sx={{ mt: 1.5 }}><Table size="small" aria-label="Preview row outcomes">
-                <TableHead><TableRow><TableCell>Row</TableCell><TableCell>Status</TableCell><TableCell>Source identity</TableCell><TableCell>Reason</TableCell></TableRow></TableHead>
+                <TableHead><TableRow><TableCell>Row</TableCell><TableCell>Status</TableCell><TableCell>Source identity</TableCell><TableCell>Reference outcomes</TableCell><TableCell>Reason</TableCell></TableRow></TableHead>
                 <TableBody>
                   {rows.map((row) => (
                     <TableRow key={row.row_number}>
                       <TableCell>{row.row_number}</TableCell>
                       <TableCell><Chip size="small" label={stateLabel(row.row_status)} color={row.row_status === "ACCEPTED" ? "success" : row.row_status === "REJECTED" || row.row_status === "CONFLICT" ? "warning" : "default"} variant="outlined" /></TableCell>
                       <TableCell>{row.source_record_id ?? "—"}</TableCell>
+                      <TableCell>
+                        {row.reference_outcomes?.length ? (
+                          <Stack spacing={0.25}>
+                            {row.reference_outcomes.map((outcome) => (
+                              <Typography key={`${outcome.reference_type}-${outcome.source_identifier ?? "missing"}`} variant="caption">
+                                {outcome.reference_type}: {stateLabel(outcome.outcome)}{outcome.source_identifier ? ` · ${outcome.source_identifier}` : ""}
+                              </Typography>
+                            ))}
+                          </Stack>
+                        ) : "—"}
+                      </TableCell>
                       <TableCell>{(row.rejection_detail ?? row.rejection_codes.join(", ")) || "—"}</TableCell>
                     </TableRow>
                   ))}
@@ -539,7 +577,10 @@ export function AdminIngestion() {
                           labelId="processing-mode-label"
                           label="Processing mode"
                           value={processingMode}
-                          onChange={(event) => setProcessingMode(event.target.value as ProcessingMode | "")}
+                          onChange={(event) => {
+                            setProcessingMode(event.target.value as ProcessingMode | "");
+                            setSyntheticDataAcknowledged(false);
+                          }}
                           disabled={Boolean(confirmedJob) || confirming}
                         >
                           <MenuItem value=""><em>Choose a processing mode</em></MenuItem>
@@ -548,13 +589,23 @@ export function AdminIngestion() {
                           {preview.upload_kind === "REVIEWS" && preview.local_demo_eligible === true && (
                           <MenuItem value="LOCAL_DEMO">Local Classification · rule-based</MenuItem>
                           )}
+                          <MenuItem value="LOCAL_HYBRID">Local Hybrid Classification · synthetic only</MenuItem>
                         </Select>
                       </FormControl>
+                      {processingMode === "LOCAL_HYBRID" && <>
+                        <Alert severity="warning">
+                          Local Hybrid uses the pinned model on this server. Use synthetic data only. This acknowledgement is recorded but does not prove the data is synthetic; real customer data is not permitted. Processing stays local and does not call OpenAI.
+                        </Alert>
+                        <FormControlLabel
+                          control={<Checkbox checked={syntheticDataAcknowledged} onChange={(event) => setSyntheticDataAcknowledged(event.target.checked)} disabled={Boolean(confirmedJob) || confirming} />}
+                          label="I acknowledge this file contains synthetic data."
+                        />
+                      </>}
                     </>
                   ) : (
                     <Typography color="text.secondary">Reference imports do not use a classification processing mode.</Typography>
                   )}
-                  <Button variant="contained" onClick={() => void confirmImport()} disabled={(needsProcessingMode(preview.upload_kind) && !processingMode) || Boolean(confirmedJob) || confirming}>
+          <Button variant="contained" onClick={() => void confirmImport()} disabled={(needsProcessingMode(preview.upload_kind) && !processingMode) || (processingMode === "LOCAL_HYBRID" && !syntheticDataAcknowledged) || Boolean(confirmedJob) || confirming}>
                     {confirming ? "Confirming import…" : "Confirm import"}
                   </Button>
                 </Stack>

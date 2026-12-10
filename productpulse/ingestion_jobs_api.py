@@ -151,6 +151,7 @@ def _api_job(db: Session, job: IngestionJob) -> IngestionJobResponse:
         preview_id=job.preview_id,
         idempotency_key=job.idempotency_key,
         processing_mode=job.processing_mode,
+        synthetic_data_acknowledged=bool(job.synthetic_data_acknowledged),
         status=_api_status(job, run),  # type: ignore[arg-type]
         counts={
             "total_rows": job.total_row_count,

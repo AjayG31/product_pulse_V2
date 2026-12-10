@@ -1,9 +1,9 @@
 # ProductPulse Technical Stack
 
-**Version:** 1.2.1  
-**Status:** Documents user-approved approaches and explicitly lists unresolved selections  
-**Decision basis:** [Decision Register](DECISION_REGISTER.md) v2.1, with requirements checked against [PRD](PRD.md) v1.7  
-**Confirmation date for approved approaches and PP-001 tooling:** 20–23 November 2026
+**Version:** 1.3  
+**Status:** Approved approaches and pinned LOCAL_HYBRID CPU runtime; remaining selections remain explicitly open  
+**Decision basis:** [Decision Register](DECISION_REGISTER.md) v2.7, with requirements checked against [PRD](PRD.md) v2.0  
+**Confirmation date for approved approaches and PP-001 tooling:** 20-23 November 2026; LOCAL_HYBRID runtime approved 9 December 2026
 
 ## Purpose and approval boundary
 
@@ -157,6 +157,14 @@ See [Decision Register](DECISION_REGISTER.md) for the recorded options, approval
 ## Source status
 
 - `AGENTS.md` supplies project-level implementation and security constraints.
-- `docs/PRD.md` v1.7 remains the requirements source of truth and labels its architecture section as recommended.
-- Decision Register v2.2 records PP-001 tooling, PP-003/PP-004 approvals, the PP-014 classification queue snapshot, PP-007 operational parameters, and the 23 November M3 retry/linkage decisions, plus remaining Open or Pending Calibration choices.
-- Architecture v1.6 is Approved. Current Data Model v1.5.4 and API_SPEC.yaml v1.5.3 are Approved — Design Baselines subject to their documented conditions. The API contract incorporates PP-003/PP-004, PP-007, and the 23 November M3 clarifications; classification label cardinality remains capped at two, with one PRIMARY and at most one SECONDARY label.
+- `docs/PRD.md` v2.0 remains the requirements source of truth and preserves the original OpenAI, detection, and evaluation requirements alongside the scoped local providers.
+- Decision Register v2.7 records PP-001 tooling, the approved LOCAL_HYBRID CPU runtime and other scoped dispositions, while preserving unrelated Open or Pending Calibration choices.
+- Architecture v1.6 is Approved. Data Model v1.7.0, API_SPEC.yaml v1.6.0, UI_SPEC v0.5.0, Security v1.2, and AI_SPEC v1.5 contain the scoped 9 December amendments; OpenAI and production detection gates remain unchanged.
+
+## LOCAL_HYBRID CPU runtime — approved 9 December 2026
+
+Add an optional `local-hybrid` dependency group, pinned in `uv.lock`: `sentence-transformers==6.3.0`, `transformers==5.1.0`, `numpy==2.5.5`, and `torch==2.9.1+cpu` from the official PyTorch CPU wheel index. Keep the normal application install independent of the model runtime; install this group explicitly when enabling local hybrid classification. These versions meet the Sentence Transformers Python 3.10+, PyTorch 2.2+, Transformers 5.0+ guidance and support this project's Python 3.12 runtime. Use inference on CPU only; no GPU, training, vector database, or automatic artifact downloads.
+
+Pin `sentence-transformers/all-MiniLM-L6-v2` at Hub revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`. Its license is Apache-2.0; the 22.7M-parameter model has 384-dimensional embeddings and a 256 wordpiece limit. The pinned `model.safetensors` file is 90.9 MB (SHA-256 `53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db`). Fetch it only using an explicit setup command, verify revision and checksum, and store it below the configured ProductPulse data directory. The rest of the CPU dependency set is larger than the model file; capture actual installation size, warm/cold latency, peak memory, and CPU time in the development evaluation rather than claiming a minimum system requirement.
+
+Sources: [Sentence Transformers installation requirements](https://www.sbert.net/docs/installation.html), [PyTorch CPU installation/version guidance](https://pytorch.org/get-started/previous-versions/), and the [pinned model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41).

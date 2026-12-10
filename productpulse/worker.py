@@ -6,7 +6,7 @@ import signal
 import threading
 
 from productpulse.database import create_database_engine
-from productpulse.demo_worker import classification_registration
+from productpulse.classification_worker import classification_registration
 from productpulse.logging_config import configure_logging
 from productpulse.linkage_reconciliation import reconciliation_registration
 from productpulse.settings import SettingsError, get_settings
@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
     engine = create_database_engine(settings)
     runtime = WorkerRuntime(engine, handlers={
         "RECONCILIATION": reconciliation_registration(engine),
-        "CLASSIFICATION": classification_registration(engine),
+        "CLASSIFICATION": classification_registration(engine, settings),
     })
     stop_event = threading.Event()
     if not args.once:
@@ -45,9 +45,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.once:
             runtime.run_once()
-            LOGGER.info("worker_poll_complete; reconciliation and LOCAL_DEMO classification handlers registered")
+            LOGGER.info("worker_poll_complete; reconciliation, LOCAL_DEMO, and LOCAL_HYBRID handlers registered")
         else:
-            LOGGER.info("worker_started; reconciliation and LOCAL_DEMO classification handlers registered; other classification providers remain queued")
+            LOGGER.info("worker_started; reconciliation, LOCAL_DEMO, and LOCAL_HYBRID handlers registered; OpenAI classification providers remain queued")
             runtime.run_forever(stop_event)
     finally:
         engine.dispose()

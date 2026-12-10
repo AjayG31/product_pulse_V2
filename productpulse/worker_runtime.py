@@ -90,6 +90,7 @@ class HandlerRegistration:
     handle: Callable[[ClaimedJob], JobResult | None]
     safe_retry_after_abandon: bool = False
     eligible_processing_modes: frozenset[str] | None = None
+    safe_retry_after_abandon_processing_modes: frozenset[str] = frozenset()
 
 
 class StaleLeaseError(RuntimeError):
@@ -365,12 +366,18 @@ def reconcile_expired_leases(
     *,
     now: datetime | None = None,
     safe_retry_job_types: set[str] | frozenset[str] = frozenset(),
+    safe_retry_processing_modes_by_type: Mapping[str, frozenset[str]] | None = None,
 ) -> int:
     """Finalize expired claims and replay only explicitly safe job types."""
 
     current_dt = now or utc_now()
     current = format_utc(current_dt)
     safe_types = frozenset(safe_retry_job_types).intersection(APPROVED_MAX_ATTEMPTS)
+    safe_modes_by_type = {
+        job_type: frozenset(modes)
+        for job_type, modes in (safe_retry_processing_modes_by_type or {}).items()
+        if job_type in APPROVED_MAX_ATTEMPTS and modes
+    }
 
     def reconcile(session: Session) -> int:
         expired_jobs = list(
@@ -396,8 +403,13 @@ def reconcile_expired_leases(
             job.last_error_code = "WORKER_LEASE_EXPIRED"
             job.last_error_summary = attempt.safe_error_summary
 
+            processing_mode = None
+            if job.ingestion_job_id is not None and job.job_type in safe_modes_by_type:
+                processing_mode = session.scalar(
+                    select(IngestionJob.processing_mode).where(IngestionJob.job_id == job.ingestion_job_id)
+                )
             should_replay = (
-                job.job_type in safe_types
+                (job.job_type in safe_types or processing_mode in safe_modes_by_type.get(job.job_type, frozenset()))
                 and job.max_attempts is not None
                 and job.max_attempts == APPROVED_MAX_ATTEMPTS.get(job.job_type)
                 and job.attempt_count < job.max_attempts
@@ -455,10 +467,16 @@ class WorkerRuntime:
                 for job_type, registration in self.handlers.items()
                 if registration.safe_retry_after_abandon
             }
+            safe_modes = {
+                job_type: registration.safe_retry_after_abandon_processing_modes
+                for job_type, registration in self.handlers.items()
+                if registration.safe_retry_after_abandon_processing_modes
+            }
             count = reconcile_expired_leases(
                 self.engine,
                 now=current,
                 safe_retry_job_types=safe_types,
+                safe_retry_processing_modes_by_type=safe_modes,
             )
             self._last_reconcile = current
             return count

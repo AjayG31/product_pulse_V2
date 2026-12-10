@@ -34,7 +34,7 @@ import {
 } from "recharts";
 
 export type DemoContext = {
-  classifier_provider: "" | "LOCAL_DEMO";
+  classifier_provider: "" | "OPENAI" | "LOCAL_DEMO" | "LOCAL_HYBRID";
   taxonomy_version_id: string;
 };
 
@@ -125,6 +125,10 @@ type Classification = {
   taxonomy_version_id: string;
   classifier_provider: string;
   local_ruleset_version: string | null;
+  model_id?: string | null;
+  model_revision?: string | null;
+  local_reference_library_version?: string | null;
+  local_threshold_version?: string | null;
   labels: Array<{ category_name: string; display_name: string | null; specific_issue_code: string | null }>;
 };
 type FeedbackRow = {
@@ -165,11 +169,12 @@ async function getJson<T>(url: string): Promise<T> {
 }
 
 function contextReady(context: DemoContext): boolean {
-  return context.classifier_provider === "LOCAL_DEMO" && context.taxonomy_version_id.length > 0;
+  return (context.classifier_provider === "OPENAI" || context.classifier_provider === "LOCAL_DEMO" || context.classifier_provider === "LOCAL_HYBRID") && context.taxonomy_version_id.length > 0;
 }
 
 function providerLabel(provider: string): string {
   if (provider === "LOCAL_DEMO") return "Local Classification Engine";
+  if (provider === "LOCAL_HYBRID") return "Local Hybrid Classification";
   return provider === "OPENAI" ? "OpenAI" : provider;
 }
 
@@ -192,7 +197,7 @@ function statusLabel(status: string | null | undefined): string {
 }
 
 function ContextPrompt() {
-  return <Alert severity="info">Choose the Local Classification engine and an explicit taxonomy version to load stored results.</Alert>;
+  return <Alert severity="info">Choose an analysis engine and the explicit taxonomy version to load its stored results.</Alert>;
 }
 
 export function DemoContextSelector({ value, onChange }: { value: DemoContext; onChange: (next: DemoContext) => void }) {
@@ -207,10 +212,12 @@ export function DemoContextSelector({ value, onChange }: { value: DemoContext; o
           onChange={(event) => onChange({ classifier_provider: event.target.value as DemoContext["classifier_provider"], taxonomy_version_id: "" })}
         >
           <MenuItem value=""><em>Choose engine</em></MenuItem>
+          <MenuItem value="OPENAI">OpenAI</MenuItem>
           <MenuItem value="LOCAL_DEMO">Local Classification</MenuItem>
+          <MenuItem value="LOCAL_HYBRID">Local Hybrid Classification</MenuItem>
         </Select>
       </FormControl>
-      <FormControl size="small" sx={{ minWidth: { xs: "calc(50% - 4px)", md: 220 } }} disabled={value.classifier_provider !== "LOCAL_DEMO"}>
+      <FormControl size="small" sx={{ minWidth: { xs: "calc(50% - 4px)", md: 220 } }} disabled={value.classifier_provider === ""}>
         <InputLabel id="taxonomy-context-label">Taxonomy version</InputLabel>
         <Select
           labelId="taxonomy-context-label"
@@ -384,9 +391,12 @@ export function OverviewDashboard({ context, onExploreFeedback }: { context: Dem
     const rangeParams = () => new URLSearchParams({ ...Object.fromEntries(common), bucket: "day", ...range });
     const summaryResult = getJson<DashboardSummary>(`/dashboard/summary?${common.toString()}`);
     const trendParams = new URLSearchParams({ ...Object.fromEntries(common), as_of_utc: new Date().toISOString() });
+    const provisionalTrend = context.classifier_provider === "LOCAL_DEMO"
+      ? getJson<DemoTrend>(`/dashboard/provisional-demo-trends?${trendParams.toString()}`)
+      : Promise.resolve(null);
     const [nextSummary, nextTrend, nextComplaints, nextCategories, nextProducts] = await Promise.allSettled([
       summaryResult,
-      getJson<DemoTrend>(`/dashboard/provisional-demo-trends?${trendParams.toString()}`),
+      provisionalTrend,
       getJson<TrendResponse>(`/dashboard/trends?${new URLSearchParams({ ...Object.fromEntries(rangeParams()), metric: "defect_complaints" }).toString()}`),
       getJson<TrendResponse>(`/dashboard/trends?${new URLSearchParams({ ...Object.fromEntries(rangeParams()), metric: "defect_category_breakdown" }).toString()}`),
       getJson<ProductPage>(`/products?${new URLSearchParams({ ...Object.fromEntries(common), ...range, page_size: "5", sort_by: "defect_feedback_count", sort_order: "desc" }).toString()}`),
@@ -582,7 +592,7 @@ export function OverviewDashboard({ context, onExploreFeedback }: { context: Dem
             <Typography variant="body2"><strong>Start:</strong> {complaints ? formatUtc(complaints.applied_filters.from_utc) : "Unavailable"}</Typography>
             <Typography variant="body2"><strong>End:</strong> {complaints ? formatUtc(complaints.applied_filters.to_utc) : "Unavailable"} (exclusive)</Typography>
             <Typography variant="body2"><strong>Bucket:</strong> Daily · UTC</Typography>
-            <Typography variant="body2"><strong>Provider:</strong> Local Classification Engine</Typography>
+            <Typography variant="body2"><strong>Provider:</strong> {providerLabel(context.classifier_provider)}</Typography>
             <Typography variant="body2"><strong>Taxonomy:</strong> {context.taxonomy_version_id}</Typography>
             <Typography variant="caption" color="text.secondary">No rate or missing value is derived in the browser. Incomplete or unknown coverage stays visible on each visualization.</Typography>
           </Stack>
@@ -891,6 +901,11 @@ export function FeedbackExplorer({ context, initialProductId, initialFeedbackIds
                     <Typography>Status: <strong>{statusLabel(selected.classification.status)}</strong> · Provider: {providerLabel(selected.classification.classifier_provider)}</Typography>
                     <Typography>Taxonomy version: {selected.classification.taxonomy_version_id}</Typography>
                     <Typography>Local ruleset: {selected.classification.local_ruleset_version ?? "Not available"}</Typography>
+                    {selected.classification.classifier_provider === "LOCAL_HYBRID" && <>
+                      <Typography>Model: {selected.classification.model_id ?? "Not available"} · revision {selected.classification.model_revision ?? "Not available"}</Typography>
+                      <Typography>Reference library: {selected.classification.local_reference_library_version ?? "Not available"}</Typography>
+                      <Typography>Threshold set: {selected.classification.local_threshold_version ?? "Not available"}</Typography>
+                    </>}
                     <Typography>Labels: {selected.classification.labels.map((label) => label.display_name || label.category_name).join(", ") || "No definitive label"}</Typography>
                     <Typography>Evidence excerpt: {selected.classification.evidence_excerpt ?? "No definitive excerpt"}</Typography>
                   </Stack>

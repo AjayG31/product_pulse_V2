@@ -179,6 +179,7 @@ def test_admin_lists_and_reads_status_with_server_derived_retry_eligibility_and_
             listed = client.get("/admin/ingestion/jobs?status=QUEUED&page=1&page_size=10")
             assert listed.status_code == 200
             assert listed.json()["page"]["total_items"] == 1
+            assert listed.json()["items"][0]["synthetic_data_acknowledged"] is False
             assert listed.json()["items"][0]["retry_eligibility"] == {
                 "eligible": False,
                 "reason_code": "NO_RETRYABLE_WORK",
@@ -188,6 +189,7 @@ def test_admin_lists_and_reads_status_with_server_derived_retry_eligibility_and_
             detail = client.get(f"/admin/ingestion/jobs/{job_id}")
             assert detail.status_code == 200
             payload = detail.json()
+            assert payload["synthetic_data_acknowledged"] is False
             assert payload["status"] == "FAILED"
             assert payload["retry_eligibility"] == {"eligible": True, "reason_code": "ELIGIBLE"}
             assert payload["last_error_code"] == "INGESTION_REPLAY_SAFE"
@@ -219,6 +221,7 @@ def test_retry_creates_one_audited_run_and_idempotent_replay_preserves_import_da
             retried = client.post(f"/admin/ingestion/jobs/{job_id}/retry", headers=headers)
             assert retried.status_code == 202, retried.text
             body = retried.json()
+            assert body["ingestion_job"]["synthetic_data_acknowledged"] is False
             run = body["run"]
             assert run["background_job_id"] != prior_run_id
             assert run["ingestion_job_id"] == job_id

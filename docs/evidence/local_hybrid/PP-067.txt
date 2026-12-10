@@ -1,0 +1,44 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261209213810
+Username: ARLML918\CodexSandboxOffline
+RunAs User: ARLML918\CodexSandboxOffline
+Configuration Name: 
+Machine: ARLML918 (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1 -Ticket PP-067
+Process ID: 17344
+PSVersion: 5.1.26100.10068
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10068
+BuildVersion: 10.0.26100.10068
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+uv: uv 0.13.9 (6b2d39dcc 2026-11-17 x86_64-pc-windows-msvc)
+Node.js: 26.13.0
+npm: 11.20.0
+Python: Python 3.12.16
+
+===== PP-067 embedded-reference and ingestion regression pytest =====
+
+
+===== PP-067 OpenAPI contract pytest =====
+
+
+===== PP-067 targeted frontend mapping and outcome rendering test =====
+
+
+===== PP-067 frontend type-check and production build =====
+
+
+===== source snapshot identity =====
+Implementation source snapshot v2 SHA-256 (generated artifacts excluded): 19db02b24f76e95c0067bc0636e41d41a4234236e69c1b0a9b9620f851e911ec
+Files included: 123
+
+Ticket PP-067 local checks passed.
+**********************
+Windows PowerShell transcript end
+End time: 20261209213855
+**********************

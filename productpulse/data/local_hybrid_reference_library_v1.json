@@ -1,0 +1,27 @@
+{
+  "version": "apparel-reference-library-v1",
+  "examples": [
+    {"issue_code": "zipper_failure", "text": "The zipper jammed and would not close."},
+    {"issue_code": "zipper_failure", "text": "The zip teeth separated during normal use."},
+    {"issue_code": "too_small", "text": "This garment is smaller than the size chart led me to expect."},
+    {"issue_code": "too_small", "text": "The fit is too tight across the shoulders."},
+    {"issue_code": "too_large", "text": "The garment runs large and is loose even in my usual size."},
+    {"issue_code": "too_large", "text": "These sleeves are longer and wider than expected."},
+    {"issue_code": "fit_discomfort", "text": "The fit is uncomfortable to wear for more than a few minutes."},
+    {"issue_code": "fit_discomfort", "text": "The garment rubs and feels uncomfortable while moving."},
+    {"issue_code": "fabric_tear", "text": "The fabric tore during ordinary wear."},
+    {"issue_code": "fabric_tear", "text": "A seam ripped after only a few normal uses."},
+    {"issue_code": "premature_wear", "text": "The fabric wore out much earlier than expected."},
+    {"issue_code": "premature_wear", "text": "The material is pilling and looks worn after a few washes."},
+    {"issue_code": "appearance_defect", "text": "A dark stain was visible on the item when it arrived."},
+    {"issue_code": "appearance_defect", "text": "The color is patchy and visibly discolored."},
+    {"issue_code": "finish_defect", "text": "Loose stitching is visible along the hem."},
+    {"issue_code": "finish_defect", "text": "The coating peeled off the surface after normal use."},
+    {"issue_code": "packaging_damage", "text": "The box arrived crushed and split open."},
+    {"issue_code": "packaging_damage", "text": "The packaging was torn when delivered."},
+    {"issue_code": "shipping_damage", "text": "The product was broken during shipping."},
+    {"issue_code": "shipping_damage", "text": "The item was damaged in transit before delivery."},
+    {"issue_code": "performance_failure", "text": "The claimed water resistance failed during light rain."},
+    {"issue_code": "performance_failure", "text": "The jacket did not keep me dry as advertised."}
+  ]
+}

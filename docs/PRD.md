@@ -2,9 +2,9 @@
 
 **Project:** Capstone Project 16 — Review and Return Reason Analyser  
 **Product:** ProductPulse — AI Product Quality Monitoring & Early Warning Platform  
-**Version:** 1.9 (approved LOCAL_DEMO and DAI-09 linkage amendments)
-**Status:** Recommended implementation baseline — local verification and scoped Demo Mode approved; production calibration-sensitive decisions remain pending  
-**Date:** 7 December 2026  
+**Version:** 2.0 (approved LOCAL_HYBRID and self-contained feedback CSV amendments)
+**Status:** Approved product requirements with scoped LOCAL_DEMO and LOCAL_HYBRID amendments; production calibration-sensitive decisions remain pending  
+**Date:** 9 December 2026  
 **Audience:** Product owners, developers, QA, design, and capstone reviewers
 
 > **Scope and decision status:** The capstone catalogue mandates AI classification, historical Batch API processing, near-real-time feedback processing, product/supplier/batch linkage, emerging-defect detection, dashboard drill-down, and measurable evaluation. Authentication, admin-only CSV ingestion, automated/manual emails, and incident management were established in project discussion. Version 1.1 integrates recommended product decisions from the MVP Decision Resolution review. These are **resolved for implementation planning**, not evidence of formal stakeholder approval. The 30-day recurrence rule is approved under PB-03 (20 November 2026); detection thresholds, notification routing, and quality gates remain provisional until product-owner sign-off and evaluation.
@@ -677,4 +677,30 @@ The 30-day recurrence boundary and its reopen-versus-linked-episode behavior are
 **Requirement effect:** Preserve missing and conflicting links for explicit Admin resolution; never guess, fabricate, or overwrite IDs. Preserve original source records, classification results, and taxonomy versions. Record linkage and reference-import provenance under the existing audit contract, reuse the durable reconciliation worker and approved retry policy, ensure idempotency, and recompute affected aggregates. Do not reclassify unnecessarily. LOCAL_DEMO reconciliation creates no detection activation, incidents, or notifications. This amendment requires no schema migration.
 **Unchanged:** Authentication, CSRF, RBAC, reference integrity validation, source identity, classification authority, detection gates, and all unrelated requirements.
 
-**Document end - ProductPulse PRD v1.9**
+## Appendix I. Approved self-contained ingestion and LOCAL_HYBRID amendment — 9 December 2026
+
+**Disposition:** The Product Owner approved the bounded decisions below on 9 December 2026. They add a local synthetic-data workflow and do not change the original project brief's strict-schema classification, historical Batch API processing, near-real-time Responses API processing, product/supplier/batch traceability, deterministic cluster detection, source drill-down, planted-cluster evaluation, detection lead time, cost reporting, or dashboard p95 requirements.
+
+### I.1 Self-contained Reviews and Returns CSVs
+
+This approved appendix supersedes the earlier proposed Reviews/Returns field and ingestion-flow details where they differ; it retains all non-conflicting PRD requirements.
+
+Reviews-v2 and Returns-v2 are the primary feedback templates. Reviews-v2 retains all Reviews-v1 fields and adds optional `product_name`, `category`, and `supplier_name`. Returns-v2 retains all Returns-v1 fields and adds the same optional reference fields while preserving `return_quantity` and `return_category`. Existing v1 uploads remain accepted where practical. Feedback uploads are independent: Reviews do not require a Returns file, and Returns do not require a Reviews file. The separately normalized product, supplier, batch, and feedback tables remain the source of truth; reference CSV uploads remain available under Advanced Reference Management.
+
+Preview validates feedback values and embedded reference values, records immutable reference outcomes, and reports accepted, rejected, duplicate no-op, and conflict rows. It identifies references to create or safely reuse and detects conflicting mappings. Preview does not write master references or feedback. Explicit confirmation rechecks the preview and current mappings, then creates or fills missing reference descriptions only when consistent, reuses matching references, persists accepted feedback, and creates durable work in one transaction. It never overwrites non-null master values, guesses a missing relationship, or weakens the existing explicit Admin conflict-resolution flow. Valid rows with unresolved supplier or batch identifiers remain `LINKAGE_PENDING` under PB-06 and DAI-09.
+
+### I.2 LOCAL_HYBRID Classification
+
+`LOCAL_HYBRID` is an additional Admin-selected local provider for arbitrary validated synthetic Reviews and Returns CSVs. It requires an explicit acknowledgement that the input is synthetic; the acknowledgement is recorded but does not verify provenance. Real customer data is outside this scope. The provider combines the existing deterministic rules with a pinned pretrained `sentence-transformers/all-MiniLM-L6-v2` model, NumPy cosine similarity, and a versioned synthetic reference-example library. It does not train a model, use a vector database, require an OpenAI key, or make provider/network calls. Model setup/download is explicit; processing is offline and fails closed if the pinned local model is missing.
+
+Every result uses the approved taxonomy and classification schema, is validated against the exact taxonomy version, and records source identity, provider, model revision, ruleset, example-library version, and similarity-threshold version. A result may contain one primary and at most one evidence-grounded secondary defect label. Evidence must be an exact substring of the incoming source text; reference-example text is never evidence. Negation, conflicts, weak similarity, unsupported claims, and ambiguity remain `NEEDS_REVIEW`. Results from `LOCAL_HYBRID`, `LOCAL_DEMO`, and `OPENAI` remain provider-scoped and are never combined. Existing `LOCAL_DEMO` results are not overwritten or automatically reclassified.
+
+### I.3 Development evaluation boundary
+
+Create a versioned synthetic reference-example library and a separate approximately 200-record labelled development evaluation set. The development set includes unseen paraphrases, negation, mixed sentiment, multiple defects, ambiguity, non-defect text, and unsupported expressions. It must not contain exact or near-duplicate leakage from the reference library. Compare the current Regex classifier and the hybrid provider with the approved coverage, accuracy, per-class, multi-label, needs-review, evidence/source-link, latency, and local-resource measures. Calibrate similarity thresholds and margins from development data. Keep any final held-out set separate; this amendment approves no production-quality gate and does not claim that one is met. If the development results show poor performance, keep the new provider unavailable for normal use and report the limitation rather than forcing it into the workflow.
+
+### I.4 Preserved production gates
+
+`LOCAL_HYBRID` does not implement or close PP-016 or PP-017 and does not satisfy OpenAI Responses/Batch requirements. It does not activate production detection, create incidents, or enable notifications. PB-01, DAI-06 calibration, EV-01/02/03 gates, alert routing, provider, and deployment decisions remain governed by their owning records.
+
+**Document end - ProductPulse PRD v2.0**

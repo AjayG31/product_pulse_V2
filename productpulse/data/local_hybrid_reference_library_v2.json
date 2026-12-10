@@ -1,0 +1,1006 @@
+{
+  "version": "apparel-reference-library-v2",
+  "taxonomy_version": "Synthetic apparel taxonomy review v1",
+  "examples": [
+    {
+      "issue_code": "zipper_failure",
+      "text": "Customer notes that the fastener teeth parted while being pulled."
+    },
+    {
+      "issue_code": "zipper_failure",
+      "text": "Customer notes that the zipper slider came away from the track."
+    },
+    {
+      "issue_code": "zipper_failure",
+      "text": "Customer notes that the front closure jammed before reaching the top."
+    },
+    {
+      "issue_code": "zipper_failure",
+      "text": "Customer notes that the zip would not hold both sides together."
+    },
+    {
+      "issue_code": "zipper_failure",
+      "text": "Customer notes that the jacket fastening stopped moving midway."
+    },
+    {
+      "issue_code": "zipper_failure",
+      "text": "During ordinary wear, the fastener teeth parted while being pulled."
+    },
+    {
+      "issue_code": "zipper_failure",
+      "text": "During ordinary wear, the zipper slider came away from the track."
+    },
+    {
+      "issue_code": "zipper_failure",
+      "text": "During ordinary wear, the front closure jammed before reaching the top."
+    },
+    {
+      "issue_code": "zipper_failure",
+      "text": "During ordinary wear, the zip would not hold both sides together."
+    },
+    {
+      "issue_code": "zipper_failure",
+      "text": "During ordinary wear, the jacket fastening stopped moving midway."
+    },
+    {
+      "issue_code": "zipper_failure",
+      "text": "A return inspection found that the fastener teeth parted while being pulled."
+    },
+    {
+      "issue_code": "zipper_failure",
+      "text": "A return inspection found that the zipper slider came away from the track."
+    },
+    {
+      "issue_code": "zipper_failure",
+      "text": "A return inspection found that the front closure jammed before reaching the top."
+    },
+    {
+      "issue_code": "zipper_failure",
+      "text": "A return inspection found that the zip would not hold both sides together."
+    },
+    {
+      "issue_code": "zipper_failure",
+      "text": "A return inspection found that the jacket fastening stopped moving midway."
+    },
+    {
+      "issue_code": "zipper_failure",
+      "text": "With no unusual force applied, the fastener teeth parted while being pulled."
+    },
+    {
+      "issue_code": "zipper_failure",
+      "text": "With no unusual force applied, the zipper slider came away from the track."
+    },
+    {
+      "issue_code": "zipper_failure",
+      "text": "With no unusual force applied, the front closure jammed before reaching the top."
+    },
+    {
+      "issue_code": "zipper_failure",
+      "text": "With no unusual force applied, the zip would not hold both sides together."
+    },
+    {
+      "issue_code": "zipper_failure",
+      "text": "With no unusual force applied, the jacket fastening stopped moving midway."
+    },
+    {
+      "issue_code": "too_small",
+      "text": "The measured fit indicates the torso measurement is below the listed garment dimensions."
+    },
+    {
+      "issue_code": "too_small",
+      "text": "The measured fit indicates the chest panel feels undersized for the stated size."
+    },
+    {
+      "issue_code": "too_small",
+      "text": "The measured fit indicates the sleeves restrict movement because they are short."
+    },
+    {
+      "issue_code": "too_small",
+      "text": "The measured fit indicates the waistband is narrower than the published chart."
+    },
+    {
+      "issue_code": "too_small",
+      "text": "The measured fit indicates the selected size leaves too little room through the shoulders."
+    },
+    {
+      "issue_code": "too_small",
+      "text": "For the size shown on the label, the torso measurement is below the listed garment dimensions."
+    },
+    {
+      "issue_code": "too_small",
+      "text": "For the size shown on the label, the chest panel feels undersized for the stated size."
+    },
+    {
+      "issue_code": "too_small",
+      "text": "For the size shown on the label, the sleeves restrict movement because they are short."
+    },
+    {
+      "issue_code": "too_small",
+      "text": "For the size shown on the label, the waistband is narrower than the published chart."
+    },
+    {
+      "issue_code": "too_small",
+      "text": "For the size shown on the label, the selected size leaves too little room through the shoulders."
+    },
+    {
+      "issue_code": "too_small",
+      "text": "The wearer describes how the torso measurement is below the listed garment dimensions."
+    },
+    {
+      "issue_code": "too_small",
+      "text": "The wearer describes how the chest panel feels undersized for the stated size."
+    },
+    {
+      "issue_code": "too_small",
+      "text": "The wearer describes how the sleeves restrict movement because they are short."
+    },
+    {
+      "issue_code": "too_small",
+      "text": "The wearer describes how the waistband is narrower than the published chart."
+    },
+    {
+      "issue_code": "too_small",
+      "text": "The wearer describes how the selected size leaves too little room through the shoulders."
+    },
+    {
+      "issue_code": "too_small",
+      "text": "Against the supplied size guide, the torso measurement is below the listed garment dimensions."
+    },
+    {
+      "issue_code": "too_small",
+      "text": "Against the supplied size guide, the chest panel feels undersized for the stated size."
+    },
+    {
+      "issue_code": "too_small",
+      "text": "Against the supplied size guide, the sleeves restrict movement because they are short."
+    },
+    {
+      "issue_code": "too_small",
+      "text": "Against the supplied size guide, the waistband is narrower than the published chart."
+    },
+    {
+      "issue_code": "too_small",
+      "text": "Against the supplied size guide, the selected size leaves too little room through the shoulders."
+    },
+    {
+      "issue_code": "too_large",
+      "text": "The measured fit indicates the body is wider than the size chart describes."
+    },
+    {
+      "issue_code": "too_large",
+      "text": "The measured fit indicates the sleeves extend well past the wrist."
+    },
+    {
+      "issue_code": "too_large",
+      "text": "The measured fit indicates the shoulders hang beyond their intended position."
+    },
+    {
+      "issue_code": "too_large",
+      "text": "The measured fit indicates the waist has excess room even when fastened."
+    },
+    {
+      "issue_code": "too_large",
+      "text": "The measured fit indicates the garment dimensions exceed the listed measurements."
+    },
+    {
+      "issue_code": "too_large",
+      "text": "For the size shown on the label, the body is wider than the size chart describes."
+    },
+    {
+      "issue_code": "too_large",
+      "text": "For the size shown on the label, the sleeves extend well past the wrist."
+    },
+    {
+      "issue_code": "too_large",
+      "text": "For the size shown on the label, the shoulders hang beyond their intended position."
+    },
+    {
+      "issue_code": "too_large",
+      "text": "For the size shown on the label, the waist has excess room even when fastened."
+    },
+    {
+      "issue_code": "too_large",
+      "text": "For the size shown on the label, the garment dimensions exceed the listed measurements."
+    },
+    {
+      "issue_code": "too_large",
+      "text": "The wearer describes how the body is wider than the size chart describes."
+    },
+    {
+      "issue_code": "too_large",
+      "text": "The wearer describes how the sleeves extend well past the wrist."
+    },
+    {
+      "issue_code": "too_large",
+      "text": "The wearer describes how the shoulders hang beyond their intended position."
+    },
+    {
+      "issue_code": "too_large",
+      "text": "The wearer describes how the waist has excess room even when fastened."
+    },
+    {
+      "issue_code": "too_large",
+      "text": "The wearer describes how the garment dimensions exceed the listed measurements."
+    },
+    {
+      "issue_code": "too_large",
+      "text": "Against the supplied size guide, the body is wider than the size chart describes."
+    },
+    {
+      "issue_code": "too_large",
+      "text": "Against the supplied size guide, the sleeves extend well past the wrist."
+    },
+    {
+      "issue_code": "too_large",
+      "text": "Against the supplied size guide, the shoulders hang beyond their intended position."
+    },
+    {
+      "issue_code": "too_large",
+      "text": "Against the supplied size guide, the waist has excess room even when fastened."
+    },
+    {
+      "issue_code": "too_large",
+      "text": "Against the supplied size guide, the garment dimensions exceed the listed measurements."
+    },
+    {
+      "issue_code": "fit_discomfort",
+      "text": "The wearer reports that the collar rubs the neck throughout the day."
+    },
+    {
+      "issue_code": "fit_discomfort",
+      "text": "The wearer reports that the garment presses painfully while sitting."
+    },
+    {
+      "issue_code": "fit_discomfort",
+      "text": "The wearer reports that the lining irritates the skin during movement."
+    },
+    {
+      "issue_code": "fit_discomfort",
+      "text": "The wearer reports that the cut causes persistent discomfort when worn."
+    },
+    {
+      "issue_code": "fit_discomfort",
+      "text": "The wearer reports that the fabric binding chafes during a normal walk."
+    },
+    {
+      "issue_code": "fit_discomfort",
+      "text": "After a typical day, the collar rubs the neck throughout the day."
+    },
+    {
+      "issue_code": "fit_discomfort",
+      "text": "After a typical day, the garment presses painfully while sitting."
+    },
+    {
+      "issue_code": "fit_discomfort",
+      "text": "After a typical day, the lining irritates the skin during movement."
+    },
+    {
+      "issue_code": "fit_discomfort",
+      "text": "After a typical day, the cut causes persistent discomfort when worn."
+    },
+    {
+      "issue_code": "fit_discomfort",
+      "text": "After a typical day, the fabric binding chafes during a normal walk."
+    },
+    {
+      "issue_code": "fit_discomfort",
+      "text": "In ordinary use, the collar rubs the neck throughout the day."
+    },
+    {
+      "issue_code": "fit_discomfort",
+      "text": "In ordinary use, the garment presses painfully while sitting."
+    },
+    {
+      "issue_code": "fit_discomfort",
+      "text": "In ordinary use, the lining irritates the skin during movement."
+    },
+    {
+      "issue_code": "fit_discomfort",
+      "text": "In ordinary use, the cut causes persistent discomfort when worn."
+    },
+    {
+      "issue_code": "fit_discomfort",
+      "text": "In ordinary use, the fabric binding chafes during a normal walk."
+    },
+    {
+      "issue_code": "fit_discomfort",
+      "text": "The fit review says that the collar rubs the neck throughout the day."
+    },
+    {
+      "issue_code": "fit_discomfort",
+      "text": "The fit review says that the garment presses painfully while sitting."
+    },
+    {
+      "issue_code": "fit_discomfort",
+      "text": "The fit review says that the lining irritates the skin during movement."
+    },
+    {
+      "issue_code": "fit_discomfort",
+      "text": "The fit review says that the cut causes persistent discomfort when worn."
+    },
+    {
+      "issue_code": "fit_discomfort",
+      "text": "The fit review says that the fabric binding chafes during a normal walk."
+    },
+    {
+      "issue_code": "fabric_tear",
+      "text": "The garment was used normally and a hole opened across the side panel."
+    },
+    {
+      "issue_code": "fabric_tear",
+      "text": "The garment was used normally and the material split beside the pocket."
+    },
+    {
+      "issue_code": "fabric_tear",
+      "text": "The garment was used normally and a tear formed in the fabric during routine wear."
+    },
+    {
+      "issue_code": "fabric_tear",
+      "text": "The garment was used normally and the seam allowance pulled apart on the sleeve."
+    },
+    {
+      "issue_code": "fabric_tear",
+      "text": "The garment was used normally and the cloth ripped without snagging on anything."
+    },
+    {
+      "issue_code": "fabric_tear",
+      "text": "A close inspection showed that a hole opened across the side panel."
+    },
+    {
+      "issue_code": "fabric_tear",
+      "text": "A close inspection showed that the material split beside the pocket."
+    },
+    {
+      "issue_code": "fabric_tear",
+      "text": "A close inspection showed that a tear formed in the fabric during routine wear."
+    },
+    {
+      "issue_code": "fabric_tear",
+      "text": "A close inspection showed that the seam allowance pulled apart on the sleeve."
+    },
+    {
+      "issue_code": "fabric_tear",
+      "text": "A close inspection showed that the cloth ripped without snagging on anything."
+    },
+    {
+      "issue_code": "fabric_tear",
+      "text": "The wearer returned it because a hole opened across the side panel."
+    },
+    {
+      "issue_code": "fabric_tear",
+      "text": "The wearer returned it because the material split beside the pocket."
+    },
+    {
+      "issue_code": "fabric_tear",
+      "text": "The wearer returned it because a tear formed in the fabric during routine wear."
+    },
+    {
+      "issue_code": "fabric_tear",
+      "text": "The wearer returned it because the seam allowance pulled apart on the sleeve."
+    },
+    {
+      "issue_code": "fabric_tear",
+      "text": "The wearer returned it because the cloth ripped without snagging on anything."
+    },
+    {
+      "issue_code": "fabric_tear",
+      "text": "There was no accident before a hole opened across the side panel."
+    },
+    {
+      "issue_code": "fabric_tear",
+      "text": "There was no accident before the material split beside the pocket."
+    },
+    {
+      "issue_code": "fabric_tear",
+      "text": "There was no accident before a tear formed in the fabric during routine wear."
+    },
+    {
+      "issue_code": "fabric_tear",
+      "text": "There was no accident before the seam allowance pulled apart on the sleeve."
+    },
+    {
+      "issue_code": "fabric_tear",
+      "text": "There was no accident before the cloth ripped without snagging on anything."
+    },
+    {
+      "issue_code": "premature_wear",
+      "text": "After only brief ownership, surface fibres formed pills after two gentle washes."
+    },
+    {
+      "issue_code": "premature_wear",
+      "text": "After only brief ownership, the fabric lost its shape after a few outings."
+    },
+    {
+      "issue_code": "premature_wear",
+      "text": "After only brief ownership, the elbows became threadbare after brief use."
+    },
+    {
+      "issue_code": "premature_wear",
+      "text": "After only brief ownership, the textile faded unusually quickly in normal care."
+    },
+    {
+      "issue_code": "premature_wear",
+      "text": "After only brief ownership, the material deteriorated well before the season ended."
+    },
+    {
+      "issue_code": "premature_wear",
+      "text": "The care label was followed but surface fibres formed pills after two gentle washes."
+    },
+    {
+      "issue_code": "premature_wear",
+      "text": "The care label was followed but the fabric lost its shape after a few outings."
+    },
+    {
+      "issue_code": "premature_wear",
+      "text": "The care label was followed but the elbows became threadbare after brief use."
+    },
+    {
+      "issue_code": "premature_wear",
+      "text": "The care label was followed but the textile faded unusually quickly in normal care."
+    },
+    {
+      "issue_code": "premature_wear",
+      "text": "The care label was followed but the material deteriorated well before the season ended."
+    },
+    {
+      "issue_code": "premature_wear",
+      "text": "The wear pattern shows that surface fibres formed pills after two gentle washes."
+    },
+    {
+      "issue_code": "premature_wear",
+      "text": "The wear pattern shows that the fabric lost its shape after a few outings."
+    },
+    {
+      "issue_code": "premature_wear",
+      "text": "The wear pattern shows that the elbows became threadbare after brief use."
+    },
+    {
+      "issue_code": "premature_wear",
+      "text": "The wear pattern shows that the textile faded unusually quickly in normal care."
+    },
+    {
+      "issue_code": "premature_wear",
+      "text": "The wear pattern shows that the material deteriorated well before the season ended."
+    },
+    {
+      "issue_code": "premature_wear",
+      "text": "Compared with expected service life, surface fibres formed pills after two gentle washes."
+    },
+    {
+      "issue_code": "premature_wear",
+      "text": "Compared with expected service life, the fabric lost its shape after a few outings."
+    },
+    {
+      "issue_code": "premature_wear",
+      "text": "Compared with expected service life, the elbows became threadbare after brief use."
+    },
+    {
+      "issue_code": "premature_wear",
+      "text": "Compared with expected service life, the textile faded unusually quickly in normal care."
+    },
+    {
+      "issue_code": "premature_wear",
+      "text": "Compared with expected service life, the material deteriorated well before the season ended."
+    },
+    {
+      "issue_code": "appearance_defect",
+      "text": "In daylight, a discoloured patch is visible on the front."
+    },
+    {
+      "issue_code": "appearance_defect",
+      "text": "In daylight, an unexplained mark remains on the sleeve."
+    },
+    {
+      "issue_code": "appearance_defect",
+      "text": "In daylight, the colour is blotchy across one panel."
+    },
+    {
+      "issue_code": "appearance_defect",
+      "text": "In daylight, a visible blemish was present before first wear."
+    },
+    {
+      "issue_code": "appearance_defect",
+      "text": "In daylight, the printed finish has an irregular faded area."
+    },
+    {
+      "issue_code": "appearance_defect",
+      "text": "The item was unworn when a discoloured patch is visible on the front."
+    },
+    {
+      "issue_code": "appearance_defect",
+      "text": "The item was unworn when an unexplained mark remains on the sleeve."
+    },
+    {
+      "issue_code": "appearance_defect",
+      "text": "The item was unworn when the colour is blotchy across one panel."
+    },
+    {
+      "issue_code": "appearance_defect",
+      "text": "The item was unworn when a visible blemish was present before first wear."
+    },
+    {
+      "issue_code": "appearance_defect",
+      "text": "The item was unworn when the printed finish has an irregular faded area."
+    },
+    {
+      "issue_code": "appearance_defect",
+      "text": "The owner points out that a discoloured patch is visible on the front."
+    },
+    {
+      "issue_code": "appearance_defect",
+      "text": "The owner points out that an unexplained mark remains on the sleeve."
+    },
+    {
+      "issue_code": "appearance_defect",
+      "text": "The owner points out that the colour is blotchy across one panel."
+    },
+    {
+      "issue_code": "appearance_defect",
+      "text": "The owner points out that a visible blemish was present before first wear."
+    },
+    {
+      "issue_code": "appearance_defect",
+      "text": "The owner points out that the printed finish has an irregular faded area."
+    },
+    {
+      "issue_code": "appearance_defect",
+      "text": "On visual inspection, a discoloured patch is visible on the front."
+    },
+    {
+      "issue_code": "appearance_defect",
+      "text": "On visual inspection, an unexplained mark remains on the sleeve."
+    },
+    {
+      "issue_code": "appearance_defect",
+      "text": "On visual inspection, the colour is blotchy across one panel."
+    },
+    {
+      "issue_code": "appearance_defect",
+      "text": "On visual inspection, a visible blemish was present before first wear."
+    },
+    {
+      "issue_code": "appearance_defect",
+      "text": "On visual inspection, the printed finish has an irregular faded area."
+    },
+    {
+      "issue_code": "finish_defect",
+      "text": "The construction review shows that loose threads hang from the cuff seam."
+    },
+    {
+      "issue_code": "finish_defect",
+      "text": "The construction review shows that the surface coating flakes away at the edge."
+    },
+    {
+      "issue_code": "finish_defect",
+      "text": "The construction review shows that stitches are missing along the hem."
+    },
+    {
+      "issue_code": "finish_defect",
+      "text": "The construction review shows that the finishing tape has lifted from the inside."
+    },
+    {
+      "issue_code": "finish_defect",
+      "text": "The construction review shows that a rough unfinished edge catches against the lining."
+    },
+    {
+      "issue_code": "finish_defect",
+      "text": "Before any repair, loose threads hang from the cuff seam."
+    },
+    {
+      "issue_code": "finish_defect",
+      "text": "Before any repair, the surface coating flakes away at the edge."
+    },
+    {
+      "issue_code": "finish_defect",
+      "text": "Before any repair, stitches are missing along the hem."
+    },
+    {
+      "issue_code": "finish_defect",
+      "text": "Before any repair, the finishing tape has lifted from the inside."
+    },
+    {
+      "issue_code": "finish_defect",
+      "text": "Before any repair, a rough unfinished edge catches against the lining."
+    },
+    {
+      "issue_code": "finish_defect",
+      "text": "The garment finish has a fault because loose threads hang from the cuff seam."
+    },
+    {
+      "issue_code": "finish_defect",
+      "text": "The garment finish has a fault because the surface coating flakes away at the edge."
+    },
+    {
+      "issue_code": "finish_defect",
+      "text": "The garment finish has a fault because stitches are missing along the hem."
+    },
+    {
+      "issue_code": "finish_defect",
+      "text": "The garment finish has a fault because the finishing tape has lifted from the inside."
+    },
+    {
+      "issue_code": "finish_defect",
+      "text": "The garment finish has a fault because a rough unfinished edge catches against the lining."
+    },
+    {
+      "issue_code": "finish_defect",
+      "text": "A detail check confirmed that loose threads hang from the cuff seam."
+    },
+    {
+      "issue_code": "finish_defect",
+      "text": "A detail check confirmed that the surface coating flakes away at the edge."
+    },
+    {
+      "issue_code": "finish_defect",
+      "text": "A detail check confirmed that stitches are missing along the hem."
+    },
+    {
+      "issue_code": "finish_defect",
+      "text": "A detail check confirmed that the finishing tape has lifted from the inside."
+    },
+    {
+      "issue_code": "finish_defect",
+      "text": "A detail check confirmed that a rough unfinished edge catches against the lining."
+    },
+    {
+      "issue_code": "packaging_damage",
+      "text": "At delivery, the outer carton arrived collapsed on one corner."
+    },
+    {
+      "issue_code": "packaging_damage",
+      "text": "At delivery, the shipping box split open before it was received."
+    },
+    {
+      "issue_code": "packaging_damage",
+      "text": "At delivery, the product carton was crushed in the parcel."
+    },
+    {
+      "issue_code": "packaging_damage",
+      "text": "At delivery, the package seal and side panel were torn."
+    },
+    {
+      "issue_code": "packaging_damage",
+      "text": "At delivery, the protective box was badly dented on arrival."
+    },
+    {
+      "issue_code": "packaging_damage",
+      "text": "The item inside was not worn, but the outer carton arrived collapsed on one corner."
+    },
+    {
+      "issue_code": "packaging_damage",
+      "text": "The item inside was not worn, but the shipping box split open before it was received."
+    },
+    {
+      "issue_code": "packaging_damage",
+      "text": "The item inside was not worn, but the product carton was crushed in the parcel."
+    },
+    {
+      "issue_code": "packaging_damage",
+      "text": "The item inside was not worn, but the package seal and side panel were torn."
+    },
+    {
+      "issue_code": "packaging_damage",
+      "text": "The item inside was not worn, but the protective box was badly dented on arrival."
+    },
+    {
+      "issue_code": "packaging_damage",
+      "text": "The return concerns the parcel because the outer carton arrived collapsed on one corner."
+    },
+    {
+      "issue_code": "packaging_damage",
+      "text": "The return concerns the parcel because the shipping box split open before it was received."
+    },
+    {
+      "issue_code": "packaging_damage",
+      "text": "The return concerns the parcel because the product carton was crushed in the parcel."
+    },
+    {
+      "issue_code": "packaging_damage",
+      "text": "The return concerns the parcel because the package seal and side panel were torn."
+    },
+    {
+      "issue_code": "packaging_damage",
+      "text": "The return concerns the parcel because the protective box was badly dented on arrival."
+    },
+    {
+      "issue_code": "packaging_damage",
+      "text": "The receiving photo shows that the outer carton arrived collapsed on one corner."
+    },
+    {
+      "issue_code": "packaging_damage",
+      "text": "The receiving photo shows that the shipping box split open before it was received."
+    },
+    {
+      "issue_code": "packaging_damage",
+      "text": "The receiving photo shows that the product carton was crushed in the parcel."
+    },
+    {
+      "issue_code": "packaging_damage",
+      "text": "The receiving photo shows that the package seal and side panel were torn."
+    },
+    {
+      "issue_code": "packaging_damage",
+      "text": "The receiving photo shows that the protective box was badly dented on arrival."
+    },
+    {
+      "issue_code": "shipping_damage",
+      "text": "The delivery report says that the garment arrived with a broken fastening after transit."
+    },
+    {
+      "issue_code": "shipping_damage",
+      "text": "The delivery report says that a panel was damaged between dispatch and delivery."
+    },
+    {
+      "issue_code": "shipping_damage",
+      "text": "The delivery report says that the item was bent during its journey to the customer."
+    },
+    {
+      "issue_code": "shipping_damage",
+      "text": "The delivery report says that the product was crushed while being transported."
+    },
+    {
+      "issue_code": "shipping_damage",
+      "text": "The delivery report says that a tear appeared after the parcel was mishandled in transit."
+    },
+    {
+      "issue_code": "shipping_damage",
+      "text": "Inspection on receipt found that the garment arrived with a broken fastening after transit."
+    },
+    {
+      "issue_code": "shipping_damage",
+      "text": "Inspection on receipt found that a panel was damaged between dispatch and delivery."
+    },
+    {
+      "issue_code": "shipping_damage",
+      "text": "Inspection on receipt found that the item was bent during its journey to the customer."
+    },
+    {
+      "issue_code": "shipping_damage",
+      "text": "Inspection on receipt found that the product was crushed while being transported."
+    },
+    {
+      "issue_code": "shipping_damage",
+      "text": "Inspection on receipt found that a tear appeared after the parcel was mishandled in transit."
+    },
+    {
+      "issue_code": "shipping_damage",
+      "text": "The damage happened before use: the garment arrived with a broken fastening after transit."
+    },
+    {
+      "issue_code": "shipping_damage",
+      "text": "The damage happened before use: a panel was damaged between dispatch and delivery."
+    },
+    {
+      "issue_code": "shipping_damage",
+      "text": "The damage happened before use: the item was bent during its journey to the customer."
+    },
+    {
+      "issue_code": "shipping_damage",
+      "text": "The damage happened before use: the product was crushed while being transported."
+    },
+    {
+      "issue_code": "shipping_damage",
+      "text": "The damage happened before use: a tear appeared after the parcel was mishandled in transit."
+    },
+    {
+      "issue_code": "shipping_damage",
+      "text": "The carrier journey left the product in this state: the garment arrived with a broken fastening after transit."
+    },
+    {
+      "issue_code": "shipping_damage",
+      "text": "The carrier journey left the product in this state: a panel was damaged between dispatch and delivery."
+    },
+    {
+      "issue_code": "shipping_damage",
+      "text": "The carrier journey left the product in this state: the item was bent during its journey to the customer."
+    },
+    {
+      "issue_code": "shipping_damage",
+      "text": "The carrier journey left the product in this state: the product was crushed while being transported."
+    },
+    {
+      "issue_code": "shipping_damage",
+      "text": "The carrier journey left the product in this state: a tear appeared after the parcel was mishandled in transit."
+    },
+    {
+      "issue_code": "performance_failure",
+      "text": "In the advertised conditions, rain passes through the fabric advertised as waterproof."
+    },
+    {
+      "issue_code": "performance_failure",
+      "text": "In the advertised conditions, the windproof panel does not block a light breeze."
+    },
+    {
+      "issue_code": "performance_failure",
+      "text": "In the advertised conditions, the insulating layer fails to retain warmth in mild weather."
+    },
+    {
+      "issue_code": "performance_failure",
+      "text": "In the advertised conditions, the claimed water resistance gives way in drizzle."
+    },
+    {
+      "issue_code": "performance_failure",
+      "text": "In the advertised conditions, the garment does not perform its stated weather protection."
+    },
+    {
+      "issue_code": "performance_failure",
+      "text": "A routine outdoor test showed that rain passes through the fabric advertised as waterproof."
+    },
+    {
+      "issue_code": "performance_failure",
+      "text": "A routine outdoor test showed that the windproof panel does not block a light breeze."
+    },
+    {
+      "issue_code": "performance_failure",
+      "text": "A routine outdoor test showed that the insulating layer fails to retain warmth in mild weather."
+    },
+    {
+      "issue_code": "performance_failure",
+      "text": "A routine outdoor test showed that the claimed water resistance gives way in drizzle."
+    },
+    {
+      "issue_code": "performance_failure",
+      "text": "A routine outdoor test showed that the garment does not perform its stated weather protection."
+    },
+    {
+      "issue_code": "performance_failure",
+      "text": "The feature description promises protection, yet rain passes through the fabric advertised as waterproof."
+    },
+    {
+      "issue_code": "performance_failure",
+      "text": "The feature description promises protection, yet the windproof panel does not block a light breeze."
+    },
+    {
+      "issue_code": "performance_failure",
+      "text": "The feature description promises protection, yet the insulating layer fails to retain warmth in mild weather."
+    },
+    {
+      "issue_code": "performance_failure",
+      "text": "The feature description promises protection, yet the claimed water resistance gives way in drizzle."
+    },
+    {
+      "issue_code": "performance_failure",
+      "text": "The feature description promises protection, yet the garment does not perform its stated weather protection."
+    },
+    {
+      "issue_code": "performance_failure",
+      "text": "The owner expected the claim to hold, but rain passes through the fabric advertised as waterproof."
+    },
+    {
+      "issue_code": "performance_failure",
+      "text": "The owner expected the claim to hold, but the windproof panel does not block a light breeze."
+    },
+    {
+      "issue_code": "performance_failure",
+      "text": "The owner expected the claim to hold, but the insulating layer fails to retain warmth in mild weather."
+    },
+    {
+      "issue_code": "performance_failure",
+      "text": "The owner expected the claim to hold, but the claimed water resistance gives way in drizzle."
+    },
+    {
+      "issue_code": "performance_failure",
+      "text": "The owner expected the claim to hold, but the garment does not perform its stated weather protection."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The garment arrived clean and ready to wear."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "Stitching remains secure after repeated washing."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The closure fastens smoothly every time."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The size chart matched the fit I received."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The parcel and item were both in excellent condition."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The material still looks new after regular use."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The fabric keeps me dry in a light shower."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "Nothing was damaged during delivery."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The jacket feels comfortable through a full day."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The colour is even across every panel."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The hem and cuffs are finished neatly."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The box protected the coat without any marks."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The garment measurements match the description."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The zipper travels freely and holds closed."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "No faults appeared during my normal use."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The lining feels smooth against the skin."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The fabric has kept its shape after several wears."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The package reached me intact and dry."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The advertised weather layer worked as described."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The seams look consistent and firmly sewn."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The coat is the right length and width for me."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The surface finish is even with no visible marks."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The returned item has no damage or quality concern."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The sleeves move comfortably without rubbing."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The product and its carton were undamaged on arrival."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The size feels right and does not restrict movement."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The fabric remains smooth rather than showing wear."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The closure stays aligned during normal movement."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The item works as described and has no visible issue."
+    },
+    {
+      "issue_code": "no_defect_non_actionable",
+      "text": "The package was neat and the garment was protected."
+    }
+  ]
+}

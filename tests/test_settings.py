@@ -39,3 +39,22 @@ def test_busy_timeout_must_be_positive(tmp_path):
         return
     raise AssertionError("A zero busy timeout must not be accepted as an implicit policy")
 
+
+def test_local_hybrid_paths_are_optional_local_configuration(tmp_path):
+    model_path = tmp_path / "pinned-model"
+    threshold_path = tmp_path / "calibration.json"
+    settings = Settings.from_environment({
+        "PRODUCTPULSE_DATA_DIR": str(tmp_path / "data"),
+        "PRODUCTPULSE_SQLITE_BUSY_TIMEOUT_MS": "1000",
+        "PRODUCTPULSE_LOCAL_HYBRID_MODEL_DIR": str(model_path),
+        "PRODUCTPULSE_LOCAL_HYBRID_THRESHOLDS": str(threshold_path),
+    })
+
+    assert settings.local_hybrid_model_dir == model_path
+    assert settings.local_hybrid_thresholds == threshold_path
+    assert str(model_path) not in repr(settings)
+    assert Settings.from_environment({
+        "PRODUCTPULSE_DATA_DIR": str(tmp_path / "other-data"),
+        "PRODUCTPULSE_SQLITE_BUSY_TIMEOUT_MS": "1000",
+    }).local_hybrid_model_dir is None
+

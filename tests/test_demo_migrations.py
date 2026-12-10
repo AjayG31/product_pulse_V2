@@ -83,7 +83,7 @@ def test_pp062_downgrade_is_refused_without_removing_demo_schema(tmp_path, monke
     monkeypatch.setenv("PRODUCTPULSE_DATA_DIR", str(data_dir))
     monkeypatch.setenv("PRODUCTPULSE_SQLITE_BUSY_TIMEOUT_MS", "5000")
     config = Config("alembic.ini")
-    command.upgrade(config, "head")
+    command.upgrade(config, "pp062_local_demo_001")
     engine = create_database_engine(Settings(data_dir=data_dir, sqlite_busy_timeout_ms=5000))
     try:
         with pytest.raises(RuntimeError, match="PP-062 migration is forward-only"):

@@ -1,12 +1,12 @@
  ProductPulse SQLite Data Model
 
-**Version:** 1.6.1<br>
-**Status:** Approved Design Baseline with scoped 7 December LOCAL_DEMO and DAI-09 amendments<br>
-**Requirements source:** [PRD](PRD.md) v1.9
+**Version:** 1.7.0<br>
+**Status:** Approved Design Baseline with scoped 9 December LOCAL_HYBRID and self-contained-ingestion amendments<br>
+**Requirements source:** [PRD](PRD.md) v2.0
 **Architecture:** [Architecture](ARCHITECTURE.md) v1.6, Approved  
-**Decision basis:** [Decision Register](DECISION_REGISTER.md) v2.6, [Tech Stack](TECH_STACK.md) v1.2.1, [Detection Spec](DETECTION_SPEC.md) v1.2 draft clarification with scoped LOCAL_DEMO trend, and [Alert Spec](ALERT_SPEC.md) v0.3 draft<br>
-**Date:** 7 December 2026<br>
-**Approval history:** 22 November baseline, 23 November M3 and classification-attempt clarifications, 24 November aggregation-version clarification, 4 December scoped taxonomy amendment, and 7 December LOCAL_DEMO and exact-ID linkage amendments.
+**Decision basis:** [Decision Register](DECISION_REGISTER.md) v2.7, [Tech Stack](TECH_STACK.md) v1.3, [Detection Spec](DETECTION_SPEC.md) v1.2 draft clarification with scoped LOCAL_DEMO trend, and [Alert Spec](ALERT_SPEC.md) v0.3 draft<br>
+**Date:** 9 December 2026<br>
+**Approval history:** 22 November baseline, 23 November M3 and classification-attempt clarifications, 24 November aggregation-version clarification, 4 December scoped taxonomy amendment, 7 December LOCAL_DEMO and exact-ID linkage amendments, and 9 December LOCAL_HYBRID and self-contained-ingestion amendments.
 
 ## 1. Purpose and approval boundary
 
@@ -20,7 +20,7 @@ The model is intentionally relational and append-oriented. It uses one shared fe
 
 ## 2. SQLite and representation conventions
 
-- **CSV contract:** enforce a 20,000,000-byte file-part ceiling and at most 50,000 logical data records after the header (blank records count). Input is strict UTF-8 with one optional initial BOM. Parser contract versions are reviews-v1, returns-v1, product-reference-v1, supplier-reference-v1, and batch-reference-v1. Timestamps require Z/offset and at most three fractional digits, then persist as UTC milliseconds. Feedback is capped at 16,384 code points, other mapped text at 1,024, and each decoded field at 65,536 UTF-8 bytes; accepted text is never truncated.
+- **CSV contract:** enforce a 20,000,000-byte file-part ceiling and at most 50,000 logical data records after the header (blank records count). Input is strict UTF-8 with one optional initial BOM. Parser contract versions are reviews-v1/v2, returns-v1/v2, product-reference-v1, supplier-reference-v1, and batch-reference-v1. Timestamps require Z/offset and at most three fractional digits, then persist as UTC milliseconds. Feedback is capped at 16,384 code points, other mapped text at 1,024, and each decoded field at 65,536 UTF-8 bytes; accepted text is never truncated.
 
 - **IDs:** use application-generated opaque TEXT identifiers for internal rows. Their format and generator are not selected here. Product, supplier, batch, and source-record IDs remain the source-provided TEXT values.
 - **Identifier comparison:** product, supplier, batch, and source-record IDs are preserved exactly as decoded UTF-8 text, case-sensitive, with no trimming, case-folding, or Unicode normalization. Reject empty, whitespace-only, and leading/trailing-whitespace IDs. Accepted identifiers are at most 256 Unicode code points. Canonical payload/hash rules are defined in the approved DAI-01/02 API contract.
@@ -272,7 +272,7 @@ One immutable preview identity is bound to the exact staged bytes/hash and saved
 | preview_request_sha256 | TEXT | No | None | SHA-256 of canonical request identity: upload kind, exact staged-file SHA-256, and canonical mapping snapshot. |
 | upload_id | TEXT | No | None | FK to csv_uploads.upload_id. |
 | verified_sha256 | TEXT | No | None | Must equal csv_uploads.file_sha256 for the referenced immutable artifact. |
-| parser_contract_version | TEXT | No | None | One of reviews-v1, returns-v1, product-reference-v1, supplier-reference-v1, batch-reference-v1; increment when parse/validation/normalization semantics change. |
+| parser_contract_version | TEXT | No | None | One of reviews-v1, reviews-v2, returns-v1, returns-v2, product-reference-v1, supplier-reference-v1, or batch-reference-v1; increment when parse/validation/normalization semantics change. |
 | column_mappings_text | TEXT | No | None | Canonical JSON array snapshot of each source header index/text and its canonical target or explicit IGNORE choice for an optional source column, bound to this immutable preview and verified file hash under approved DAI-08. |
 | state | TEXT | No | None | CHECK: READY, INVALID, CONFIRMED, EXPIRED. Do not set EXPIRED through a timer during the capstone policy; any future expiration behavior requires an approved policy. |
 | total_row_count | INTEGER | No | None | CHECK 0 through 50,000 logical data records after the header; blank records count. |
@@ -301,6 +301,7 @@ Stores one durable validation result per file row. The same table supports downl
 | row_payload_sha256 | TEXT | Yes | None | Canonical row hash when a row can be parsed. |
 | rejection_codes_text | TEXT | Yes | None | Canonical list of validation/conflict reason codes; no secrets or raw feedback in diagnostics. |
 | rejection_detail | TEXT | Yes | None | Safe Admin-facing explanation. |
+| reference_outcomes_text | TEXT | No | `[]` | Canonical per-row list of exact product/supplier/batch reference outcomes, identifiers, and reason codes. Immutable and rechecked at confirmation; contains no feedback text. |
 | created_at | TEXT | No | None | UTC validation time. |
 
 Constraints: ACCEPTED rows require normalized_row_text and a usable source identity where the upload kind is a feedback file. A rejected or unparseable row may have no source identity. Unique source identity within one preview is deliberately not imposed because repeated identities must remain visible as separate row outcomes.
@@ -329,7 +330,7 @@ Business-facing import state and counts. Each executable INGESTION work run is a
 | job_id | TEXT | No | None | Primary key. |
 | preview_id | TEXT | No | None | UNIQUE FK to upload_previews.preview_id; one confirmed job per preview identity. |
 | idempotency_key | TEXT | No | None | UNIQUE stable confirmation identity. |
-| processing_mode | TEXT | Yes | None | CHECK: HISTORICAL_BATCH, INCREMENTAL_RESPONSES, LOCAL_DEMO, or NULL. LOCAL_DEMO is accepted only for the hash-verified synthetic demo fixture. Required for confirmed REVIEWS/RETURNS imports; NULL for reference imports. Immutable after confirmation and preserved on retry. |
+| processing_mode | TEXT | Yes | None | CHECK: HISTORICAL_BATCH, INCREMENTAL_RESPONSES, LOCAL_DEMO, LOCAL_HYBRID, or NULL. LOCAL_DEMO is accepted only for the hash-verified fixture; LOCAL_HYBRID requires recorded synthetic_data_acknowledged=true. Required for confirmed REVIEWS/RETURNS imports; NULL for reference imports. Immutable after confirmation and preserved on retry. |
 | status | TEXT | No | QUEUED | CHECK: QUEUED, RUNNING, COMPLETED, PARTIAL, FAILED. |
 | total_row_count | INTEGER | No | None | Snapshot from preview; non-negative. |
 | accepted_row_count | INTEGER | No | None | Accepted/eligible rows; non-negative. |
@@ -476,9 +477,9 @@ Each row is one processing attempt/outcome for a feedback record. Prior attempts
 | attempt_number | INTEGER | No | None | Positive per-feedback attempt sequence. |
 | background_job_id | TEXT | No | None | FK to background_jobs.background_job_id. Every classification attempt is durably associated with its processing job before any provider request is submitted. |
 | taxonomy_version_id | TEXT | No | None | FK to taxonomy_versions.taxonomy_version_id. |
-| api_path | TEXT | No | None | CHECK: RESPONSES, BATCH, LOCAL_DEMO. |
-| classifier_provider | TEXT | No | None | CHECK: OPENAI, LOCAL_DEMO. Must agree with api_path; aggregate reads select one provider. Migration backfills existing rows as OPENAI; new writes must set it explicitly. |
-| local_ruleset_version | TEXT | Yes | None | Required for LOCAL_DEMO and null for OPENAI attempts. Identifies the deterministic local ruleset; Demo Mode uses `local-apparel-keywords-v1`. |
+| api_path | TEXT | No | None | CHECK: RESPONSES, BATCH, LOCAL_DEMO, LOCAL_HYBRID. |
+| classifier_provider | TEXT | No | None | CHECK: OPENAI, LOCAL_DEMO, LOCAL_HYBRID. Must agree with api_path; aggregate reads select one provider. Migration backfills existing rows as OPENAI; new writes must set it explicitly. |
+| local_ruleset_version | TEXT | Yes | None | Required for local providers and null for OPENAI attempts. Identifies the deterministic local ruleset; LOCAL_DEMO uses `local-apparel-keywords-v1`. |
 | model_id | TEXT | Yes | None | Actual selected provider model identifier; unresolved until DAI-05 selection. |
 | prompt_version | TEXT | Yes | None | OpenAI prompt/template version; null for LOCAL_DEMO, whose ruleset is separately versioned. |
 | schema_version | TEXT | No | None | Strict output contract version. |
@@ -991,7 +992,7 @@ Partial indexes are supported by SQLite, but the minimum SQLite runtime version 
 - **Staged uploads and preview rows:** OPS-03 approves retaining synthetic upload files, generated rejection reports, preview data, row-level reasons, and associated audit evidence through the capstone period without automatic per-artifact expiry. Remove artifacts only through the documented synthetic reset/reseed after a coherent backup and reference/audit checks. Preview rows referenced by audit_events for reference provenance cannot be deleted while those audit records are retained.
 - **Sessions and provider details:** session expiry configuration belongs in SECURITY.md. Provider request IDs and usage data are retained for traceability; no credentials are persisted.
 - **Backups:** include the SQLite database and all referenced artifact files in the same consistent recovery set under OPS-06. Before every migration and reset/reseed, quiesce API/worker writes and artifact mutations, use Python's SQLite `Connection.backup()` API, and capture the referenced artifacts from the same quiesced set. Do not copy only the main database file while WAL writes are active or mix artifacts from another snapshot. Follow the restore/integrity procedure in TECH_STACK.md; verify database integrity, foreign keys, artifact-ID resolution, and stored file hashes before restart. Deployment-specific periodic cadence and backup retention remain open under OPS-03.
-- **Migrations:** versioned schema migrations are approved at the approach level; SQLAlchemy 2.x and Alembic 1.x were approved under PP-001. Migration implementation must preserve IDs, hashes, foreign keys, unique identities, append-only history, and the single-file SQLite constraint. PP-062 adds `pp062_local_demo_001`: rebuild the two SQLite CHECK-constrained tables without dropping history, backfill legacy attempts as OPENAI, create `source_coverage`, and verify foreign keys/integrity. Apply only after checking that the approved demo directory does not exist; never reset or downgrade it. A failed upgrade is preserved and reported.
+- **Migrations:** versioned schema migrations are approved at the approach level; SQLAlchemy 2.x and Alembic 1.x were approved under PP-001. Migration implementation must preserve IDs, hashes, foreign keys, unique identities, append-only history, and the single-file SQLite constraint. PP-062 adds `pp062_local_demo_001`: rebuild the two SQLite CHECK-constrained tables without dropping history, backfill legacy attempts as OPENAI, create `source_coverage`, and verify foreign keys/integrity. PP-067 adds `upload_preview_rows.reference_outcomes_text` at `pp067_embedded_refs_001`. Apply only to explicitly approved database targets; never reset or downgrade the user's configured database. A failed upgrade is preserved and reported.
 - **Compatibility:** pin and verify the SQLite runtime version needed for foreign keys, WAL, CHECK constraints, and partial unique indexes before deployment. Do not select a hosting provider here.
 
 ## 9. Mapping to PRD requirements
@@ -1013,7 +1014,27 @@ Partial indexes are supported by SQLite, but the minimum SQLite runtime version 
 
 The schema does not store sales/transaction denominators, because no approved source for them exists and the PRD prohibits unsupported failure/return rates. Returned units remain distinct from return-record counts.
 
-## 10. Unresolved decisions and dependencies
+## 10. Scoped LOCAL_HYBRID and self-contained-ingestion amendment — approved 9 December 2026
+
+This amendment preserves the normalized SQLite product, supplier, batch, feedback, preview, job, classification, and label tables. It adds no infrastructure or vector database. The amendment is conditional on the approved DAI-10, DAI-11, and EV-06 decisions and does not authorize migration of the user's existing database.
+
+### 10.1 Immutable embedded-reference preview
+
+Add `upload_preview_rows.reference_outcomes_text` as canonical JSON text, defaulting to an empty list for older rows. It snapshots only reference kind, exact source identifier, stable reason code, and outcome (`CREATE_ON_CONFIRM`, `REUSE`, `LINKAGE_PENDING`, or `CONFLICT`); it contains no feedback text or reference-example content. The value is bound to the same immutable preview/file hash and rechecked under the confirmation writer lock. New and reused references are visible before confirmation, but no product, supplier, batch, or feedback row is changed during preview.
+
+For accepted feedback, explicit confirmation creates absent product/supplier references, creates a batch only when its exact product and supplier identifiers are both available and consistent, reuses exact existing references, and fills only missing descriptive values. It persists reference and feedback changes, the ingestion job, acknowledgement, audit provenance, and classification work atomically. Conflicting rows are excluded and visible in the preview and rejection report; the existing standalone reference-import conflict workflow remains unchanged. Unrelated valid rows may confirm under partial-acceptance rules. A stale preview returns 409. Missing or incomplete links remain `LINKAGE_PENDING`; no ID is inferred.
+
+### 10.2 LOCAL_HYBRID provenance
+
+Add `ingestion_jobs.synthetic_data_acknowledged` as a non-null Boolean defaulting to false. It is true only for a confirmed `LOCAL_HYBRID` job after the Admin explicitly acknowledges the data boundary. The value and actor are also recorded in the confirmation audit. It is an acknowledgement only and does not attest to the origin of the data.
+
+Add nullable `classifications.model_revision`, `classifications.local_reference_library_version`, and `classifications.local_threshold_version`. LOCAL_HYBRID rows require these values plus non-null `local_ruleset_version`, `model_id=sentence-transformers/all-MiniLM-L6-v2`, `api_path=LOCAL_HYBRID`, and `classifier_provider=LOCAL_HYBRID`. Their OpenAI request, token, and dollar-cost fields remain null. LOCAL_DEMO retains its existing provenance contract; OPENAI retains its RESPONSES/BATCH contract and null local provenance fields. Add `LOCAL_HYBRID` to the ingestion-mode, API-path, provider, and provider-provenance constraints without changing any other mode semantics.
+
+### 10.3 Migration and recovery boundary
+
+Implement a forward Alembic migration after the current head. SQLite CHECK-constrained tables may be rebuilt using the approved Alembic batch approach; preserve all existing rows, IDs, hashes, foreign keys, labels, unique constraints, preview outcomes, and audit lineage. Backfill the new acknowledgement as false and new local provenance as null. Verify the new constraints, `PRAGMA foreign_key_check`, and `PRAGMA integrity_check` on isolated temporary databases. Do not run the migration, bootstrap, reset, or reseed against the user's existing database without separate approval. A database backup before any user-approved migration remains required under PP-007.
+
+## 11. Unresolved decisions and dependencies
 
 These are carried forward, not approved by this document.
 
@@ -1046,7 +1067,7 @@ These are carried forward, not approved by this document.
 | Synthetic seed manifest format | Not specified | Seeded records need stable source identities and an origin manifest reference; define the manifest when the data generator is specified. |
 | Source-ID normalization | Approved 22 November 2026 | Preserve exact decoded IDs; reject empty, whitespace-only, and leading/trailing whitespace; no trim/case-fold/Unicode normalization. |
 
-## 11. Consistency review and known specification gaps
+## 12. Consistency review and known specification gaps
 
 The prior v1.1 model was checked against earlier PRD/register/spec revisions. Intermediate v1.2-v1.4 revisions recorded detection/alert recovery and approved CSV mapping/ARC-08 updates; v1.5 incorporates the approved PP-003 and PP-004 account, parser, preview, and conflict details. It preserves the single-writer architecture, source identity, immutable feedback, traceability, detection gates, incident lifecycle, notification snapshots, and ARC-07 atomicity. OPS-06 artifact storage is unchanged.
 

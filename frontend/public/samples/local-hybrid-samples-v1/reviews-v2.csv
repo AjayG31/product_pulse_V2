@@ -1,0 +1,13 @@
+review_id,product_id,supplier_id,batch_id,review_timestamp,review_text,rating,source,product_name,category,supplier_name
+PPH-R-001,PULSE-OUTER-01,PULSE-SUP-01,PULSE-BATCH-01,2026-12-02T09:00:00Z,The front fastening separates when I tug the pull tab.,1,synthetic-local-hybrid-v1,Summit shell jacket,Outerwear,North Ridge Apparel
+PPH-R-002,PULSE-OUTER-01,PULSE-SUP-01,PULSE-BATCH-02,2026-12-03T09:00:00Z,The material split beside the pocket during normal wear.,1,synthetic-local-hybrid-v1,Summit shell jacket,Outerwear,North Ridge Apparel
+PPH-R-003,PULSE-INSULATED-02,PULSE-SUP-01,PULSE-BATCH-03,2026-12-04T09:00:00Z,The chest is narrower than the size guide indicates.,2,synthetic-local-hybrid-v1,Thermal trail coat,Outerwear,North Ridge Apparel
+PPH-R-004,PULSE-OUTER-01,PULSE-SUP-01,PULSE-BATCH-02,2026-12-05T09:00:00Z,The coat feels comfortable throughout a full day outdoors.,5,synthetic-local-hybrid-v1,Summit shell jacket,Outerwear,North Ridge Apparel
+PPH-R-005,PULSE-OUTER-01,PULSE-SUP-01,PULSE-BATCH-01,2026-12-06T09:00:00Z,There is no tear in the fabric; the line is only a fold.,4,synthetic-local-hybrid-v1,Summit shell jacket,Outerwear,North Ridge Apparel
+PPH-R-006,PULSE-INSULATED-02,PULSE-SUP-01,PULSE-BATCH-03,2026-12-07T09:00:00Z,"The fabric is soft, but water comes through in a light shower.",2,synthetic-local-hybrid-v1,Thermal trail coat,Outerwear,North Ridge Apparel
+PPH-R-007,PULSE-OUTER-01,PULSE-SUP-01,PULSE-BATCH-01,2026-12-08T09:00:00Z,The fastening jams and a hole opened near the side seam.,1,synthetic-local-hybrid-v1,Summit shell jacket,Outerwear,North Ridge Apparel
+PPH-R-008,PULSE-OUTER-01,PULSE-SUP-01,PULSE-BATCH-02,2026-12-09T09:00:00Z,"Something about the garment feels odd, but I cannot explain what.",3,synthetic-local-hybrid-v1,Summit shell jacket,Outerwear,North Ridge Apparel
+PPH-R-009,PULSE-INSULATED-02,PULSE-SUP-01,PULSE-BATCH-03,2026-12-01T09:00:00Z,"The jacket is not my preferred colour, with no quality concern.",3,synthetic-local-hybrid-v1,Thermal trail coat,Outerwear,North Ridge Apparel
+PPH-R-010,PULSE-OUTER-01,PULSE-SUP-01,PULSE-BATCH-02,2026-12-02T09:00:00Z,A dark mark remains on the sleeve before first wear.,2,synthetic-local-hybrid-v1,Summit shell jacket,Outerwear,North Ridge Apparel
+PPH-R-011,PULSE-OUTER-01,PULSE-SUP-01,PULSE-BATCH-01,2026-12-03T09:00:00Z,The elbows became threadbare after only a few outings.,2,synthetic-local-hybrid-v1,Summit shell jacket,Outerwear,North Ridge Apparel
+PPH-R-012,PULSE-INSULATED-02,PULSE-SUP-01,PULSE-BATCH-03,2026-12-04T09:00:00Z,The lining rubs my neck whenever I turn my head.,1,synthetic-local-hybrid-v1,Thermal trail coat,Outerwear,North Ridge Apparel

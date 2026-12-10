@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from productpulse.api_common import ApiError, page_meta
 from productpulse.api_schemas import (
+    ClassifierProvider,
     ClassificationLabelSummary,
     ClassificationSummary,
     FeedbackDetail,
@@ -100,6 +101,9 @@ def _classification_summaries(db: Session, rows: list[Classification]) -> dict[s
             model_id=row.model_id,
             prompt_version=row.prompt_version,
             api_path=row.api_path,
+            model_revision=row.model_revision,
+            local_reference_library_version=row.local_reference_library_version,
+            local_threshold_version=row.local_threshold_version,
             classifier_provider=row.classifier_provider,
             local_ruleset_version=row.local_ruleset_version,
             labels=labels_by_id[row.classification_id],
@@ -143,7 +147,7 @@ def _classification_filters(statement, latest, category_code: str | None, logica
 
 @router.get("/feedback", response_model=FeedbackPage, tags=["Feedback"])
 def list_feedback(
-    classifier_provider: Literal["OPENAI", "LOCAL_DEMO"] = Query(...),
+    classifier_provider: ClassifierProvider = Query(...),
     q: str | None = Query(default=None, max_length=200),
     source_type: Literal["REVIEW", "RETURN"] | None = Query(default=None),
     product_id: str | None = Query(default=None, max_length=200),
@@ -211,7 +215,7 @@ def list_feedback(
 @router.get("/feedback/{feedback_id}", response_model=FeedbackDetail, tags=["Feedback"])
 def get_feedback(
     feedback_id: str,
-    classifier_provider: Literal["OPENAI", "LOCAL_DEMO"] = Query(...),
+    classifier_provider: ClassifierProvider = Query(...),
     context: AuthContext = Depends(get_normal_context),
 ) -> FeedbackDetail:
     db: Session = context.db

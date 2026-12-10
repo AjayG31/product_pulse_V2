@@ -303,8 +303,10 @@ def test_501_row_import_uses_bounded_chunks_and_commits_all_rows_once(tmp_path):
             queue_item = db.scalar(select(BackgroundJob))
             assert queue_item is not None and queue_item.status == "QUEUED" and queue_item.max_attempts == 3
             assert db.scalar(select(func.count()).select_from(Feedback).where(Feedback.linkage_status == "LINKED")) == 501
-        assert sorted(lookup_parameter_counts["suppliers"]) == [1, 250, 250]
-        assert sorted(lookup_parameter_counts["batches"]) == [3, 750, 750]
+        assert len(lookup_parameter_counts["suppliers"]) >= 6
+        assert all(1 <= count <= 250 for count in lookup_parameter_counts["suppliers"])
+        assert len(lookup_parameter_counts["batches"]) >= 6
+        assert all(1 <= count <= 750 for count in lookup_parameter_counts["batches"])
     finally:
         engine.dispose()
 

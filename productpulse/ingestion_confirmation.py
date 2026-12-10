@@ -28,6 +28,13 @@ from productpulse.ingestion.reference_imports import (
     persist_reference_rows,
     reconcile_reference_arrivals,
 )
+from productpulse.ingestion.embedded_references import assert_embedded_reference_preview_current
+from productpulse.local_hybrid_classifier import (
+    NO_DEFECT_REFERENCE_CODE,
+    HybridConfigurationError,
+    assert_runtime_configuration,
+)
+from productpulse.local_hybrid_taxonomy import HybridTaxonomyError, load_active_approved_taxonomy
 from productpulse.models import (
     BackgroundJob, Batch, CsvUpload, Feedback, IngestionJob, Product, SourceCoverage, Supplier, UploadPreview, UploadPreviewRow,
 )
@@ -49,6 +56,7 @@ def _api_job(job: IngestionJob) -> IngestionJobResponse:
         preview_id=job.preview_id,
         idempotency_key=job.idempotency_key,
         processing_mode=job.processing_mode,
+        synthetic_data_acknowledged=bool(job.synthetic_data_acknowledged),
         status=job.status,
         counts=IngestionJobCounts(
             total_rows=job.total_row_count,
@@ -109,7 +117,10 @@ def _validated_source_row(upload: CsvUpload, row: UploadPreviewRow) -> dict[str,
         "source_type": source_type,
         "source_record_id": row.source_record_id,
         "product_id": values["product_id"],
+        "product_name": values.get("product_name"),
+        "product_category": values.get("category"),
         "reported_supplier_id": values.get("supplier_id"),
+        "supplier_name": values.get("supplier_name"),
         "reported_batch_id": values.get("batch_id"),
         "event_time_utc": values[event_field],
         "feedback_text": values[text_field],
@@ -199,11 +210,100 @@ def _resolve_links(db: Session, rows: list[dict[str, object]]) -> dict[tuple[str
     return result
 
 
+def _persist_embedded_references(db: Session, rows: list[dict[str, object]], now: str) -> None:
+    def load(model, key: str, identifiers: set[str]) -> dict[str, object]:
+        found: dict[str, object] = {}
+        ordered = sorted(identifiers)
+        for offset in range(0, len(ordered), _SQLITE_LOOKUP_CHUNK):
+            chunk = ordered[offset : offset + _SQLITE_LOOKUP_CHUNK]
+            if chunk:
+                found.update({str(getattr(item, key)): item for item in db.scalars(select(model).where(getattr(model, key).in_(chunk))).all()})
+        return found
+
+    product_ids = {str(row["product_id"]) for row in rows}
+    supplier_ids = {str(row["reported_supplier_id"]) for row in rows if row["reported_supplier_id"]}
+    batch_ids = {str(row["reported_batch_id"]) for row in rows if row["reported_batch_id"]}
+    products = load(Product, "product_id", product_ids)
+    suppliers = load(Supplier, "supplier_id", supplier_ids)
+    batches = load(Batch, "batch_id", batch_ids)
+
+    for row in rows:
+        product_id = str(row["product_id"])
+        product = products.get(product_id)
+        if product is None:
+            product = Product(
+                product_id=product_id,
+                name=row["product_name"],
+                category=row["product_category"],
+                created_at=now,
+                updated_at=now,
+            )
+            db.add(product)
+            products[product_id] = product
+        else:
+            changed = False
+            if product.name is None and row["product_name"] is not None:
+                product.name = row["product_name"]
+                changed = True
+            if product.category is None and row["product_category"] is not None:
+                product.category = row["product_category"]
+                changed = True
+            if changed:
+                product.updated_at = now
+
+        reported_supplier = row["reported_supplier_id"]
+        supplier_id = str(reported_supplier) if reported_supplier else None
+        if supplier_id is None:
+            continue
+        supplier = suppliers.get(supplier_id)
+        if supplier is None:
+            if row["supplier_name"] is None:
+                continue
+            supplier = Supplier(
+                supplier_id=supplier_id,
+                name=row["supplier_name"],
+                created_at=now,
+                updated_at=now,
+            )
+            db.add(supplier)
+            suppliers[supplier_id] = supplier
+        elif supplier.name is None and row["supplier_name"] is not None:
+            supplier.name = row["supplier_name"]
+            supplier.updated_at = now
+
+    # Make the product and supplier keys durable before creating dependent batch rows.
+    db.flush()
+    for row in rows:
+        reported_supplier = row["reported_supplier_id"]
+        reported_batch = row["reported_batch_id"]
+        if not reported_supplier or not reported_batch:
+            continue
+        product_id = str(row["product_id"])
+        supplier_id = str(reported_supplier)
+        batch_id = str(reported_batch)
+        if supplier_id not in suppliers:
+            continue
+        batch = batches.get(batch_id)
+        if batch is None:
+            batch = Batch(
+                batch_id=batch_id,
+                product_id=product_id,
+                supplier_id=supplier_id,
+                created_at=now,
+                updated_at=now,
+            )
+            db.add(batch)
+            batches[batch_id] = batch
+
+    db.flush()
+
+
 def _persist_feedback_chunks(db: Session, preview: UploadPreview, upload: CsvUpload, job: IngestionJob, now: str) -> int:
     persisted = 0
     for offset in range(0, preview.accepted_row_count, INGESTION_CHUNK_SIZE):
         preview_rows = _load_preview_rows(db, preview.preview_id, offset=offset, limit=INGESTION_CHUNK_SIZE)
         parsed_rows = [_validated_source_row(upload, row) for row in preview_rows]
+        _persist_embedded_references(db, parsed_rows, now)
         product_values = list({
             str(row["product_id"]): {
                 "product_id": str(row["product_id"]),
@@ -314,12 +414,30 @@ def confirm_ingestion_preview(
         raise ApiError(503, "PREVIEW_UNAVAILABLE", "The saved preview is temporarily unavailable.", "Request failed")
     is_feedback = upload.upload_kind in {"REVIEWS", "RETURNS"}
     mode_supplied = "processing_mode" in body.model_fields_set
+    acknowledgement_supplied = "synthetic_data_acknowledged" in body.model_fields_set
     if is_feedback and (not mode_supplied or body.processing_mode is None):
         db.rollback()
         raise ApiError(422, "PROCESSING_MODE_REQUIRED", "Choose a processing mode for this feedback import.", "Validation failed")
     if not is_feedback and mode_supplied:
         db.rollback()
         raise ApiError(422, "PROCESSING_MODE_NOT_ALLOWED", "Reference imports do not use a feedback processing mode.", "Validation failed")
+    if body.processing_mode == "LOCAL_HYBRID":
+        if not acknowledgement_supplied or body.synthetic_data_acknowledged is not True:
+            db.rollback()
+            raise ApiError(
+                422,
+                "SYNTHETIC_DATA_ACKNOWLEDGEMENT_REQUIRED",
+                "Explicit acknowledgement is required for LOCAL_HYBRID synthetic-data processing.",
+                "Validation failed",
+            )
+    elif acknowledgement_supplied:
+        db.rollback()
+        raise ApiError(
+            422,
+            "SYNTHETIC_DATA_ACKNOWLEDGEMENT_NOT_ALLOWED",
+            "The synthetic-data acknowledgement is only accepted for LOCAL_HYBRID.",
+            "Validation failed",
+        )
     if not is_feedback and upload.upload_kind not in REFERENCE_KINDS:
         db.rollback()
         raise ApiError(422, "REFERENCE_CONFIRMATION_UNSUPPORTED", "This reference import type is not supported.", "Validation failed")
@@ -366,7 +484,11 @@ def confirm_ingestion_preview(
 
         keyed_job = db.scalar(select(IngestionJob).where(IngestionJob.idempotency_key == key))
         if keyed_job is not None:
-            if keyed_job.preview_id != preview_id or keyed_job.processing_mode != body.processing_mode:
+            if (
+                keyed_job.preview_id != preview_id
+                or keyed_job.processing_mode != body.processing_mode
+                or bool(keyed_job.synthetic_data_acknowledged) != (body.processing_mode == "LOCAL_HYBRID")
+            ):
                 raise ApiError(409, "IDEMPOTENCY_CONFLICT", "The Idempotency-Key was already used for a different confirmation.", "Conflict")
             if is_feedback:
                 _assert_classification_queue_exists(db, keyed_job)
@@ -375,7 +497,10 @@ def confirm_ingestion_preview(
 
         existing_job = db.scalar(select(IngestionJob).where(IngestionJob.preview_id == preview_id))
         if existing_job is not None:
-            if existing_job.processing_mode != body.processing_mode:
+            if (
+                existing_job.processing_mode != body.processing_mode
+                or bool(existing_job.synthetic_data_acknowledged) != (body.processing_mode == "LOCAL_HYBRID")
+            ):
                 raise ApiError(409, "PROCESSING_MODE_CONFLICT", "This preview was already confirmed with a different processing mode.", "Conflict")
             if is_feedback:
                 _assert_classification_queue_exists(db, existing_job)
@@ -384,9 +509,30 @@ def confirm_ingestion_preview(
 
         if preview.state != "READY" or preview.accepted_row_count < 1:
             raise ApiError(409, "PREVIEW_NOT_CONFIRMABLE", "Only a READY preview with eligible feedback rows can be confirmed.", "Conflict")
+        if body.processing_mode == "LOCAL_HYBRID":
+            settings = context.request.app.state.settings or get_settings()
+            try:
+                _reference_version, examples, _thresholds = assert_runtime_configuration(settings)
+                taxonomy = load_active_approved_taxonomy(db)
+                if {example.issue_code for example in examples if example.issue_code != NO_DEFECT_REFERENCE_CODE} - set(taxonomy.issue_to_taxonomy):
+                    raise HybridConfigurationError("The local reference library does not match the active taxonomy.")
+            except (HybridConfigurationError, HybridTaxonomyError) as error:
+                raise ApiError(
+                    503,
+                    "LOCAL_HYBRID_NOT_READY",
+                    "LOCAL_HYBRID is unavailable until its pinned local configuration is ready.",
+                    "Service unavailable",
+                ) from error
         _assert_preview_counts(db, preview)
         if is_feedback:
             _assert_no_stale_source_rows(db, preview_id, preview.accepted_row_count)
+            if not assert_embedded_reference_preview_current(db, preview_id):
+                raise ApiError(
+                    409,
+                    "PREVIEW_STALE",
+                    "Embedded reference mappings changed after this preview. Create a fresh preview and review its outcomes.",
+                    "Conflict",
+                )
         elif not assert_reference_preview_current(db, upload.upload_kind, preview_id):
             raise ApiError(
                 409,
@@ -401,6 +547,7 @@ def confirm_ingestion_preview(
             preview_id=preview_id,
             idempotency_key=key,
             processing_mode=body.processing_mode,
+            synthetic_data_acknowledged=body.processing_mode == "LOCAL_HYBRID",
             status="QUEUED" if is_feedback else "RUNNING",
             total_row_count=preview.total_row_count,
             accepted_row_count=preview.accepted_row_count,
@@ -421,6 +568,16 @@ def confirm_ingestion_preview(
                 raise ApiError(503, "IMPORT_COUNT_MISMATCH", "The preview rows could not be imported consistently.", "Request failed")
             job.persisted_feedback_count = persisted
             _create_classification_queue_item(db, job, now)
+            if body.processing_mode == "LOCAL_HYBRID":
+                safe_audit(
+                    db,
+                    action="LOCAL_HYBRID_SYNTHETIC_DATA_ACKNOWLEDGED",
+                    resource_type="INGESTION_JOB",
+                    resource_id=job.job_id,
+                    actor_user_id=context.user.user_id,
+                    after={"processing_mode": "LOCAL_HYBRID", "synthetic_data_acknowledged": True},
+                    request_id_value=getattr(context.request.state, "request_id", None),
+                )
             if body.processing_mode == "LOCAL_DEMO" and demo_manifest is not None and demo_manifest_sha256 is not None:
                 coverage = demo_manifest["complete_event_coverage"][0]
                 scope = coverage["scope"]

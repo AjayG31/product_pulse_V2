@@ -24,3 +24,7 @@ For PP-014 feedback confirmation, choose an explicit processing mode. Confirmati
 
 The Product Owner-approved LOCAL_DEMO workflow, fresh-database migration guard, startup commands, and synthetic fixture are documented in the [Demo Mode implementation brief](docs/DEMO_MILESTONE_BRIEF.md) and [`data/leadership-demo-2026-12-07/`](data/leadership-demo-2026-12-07/). This mode is limited to the packaged hash-verified synthetic fixture and makes no OpenAI calls.
 
+### Offline local hybrid
+
+The opt-in CPU-only LOCAL_HYBRID dependency/model setup and development-only evaluation are documented in [LOCAL_HYBRID setup](docs/LOCAL_HYBRID_SETUP.md) and [EV-06 evaluation](docs/LOCAL_HYBRID_EVALUATION.md) after running the PP-069 check. This path requires explicit model setup and synthetic-data acknowledgement; it does not enable production detection or notification behavior.
+

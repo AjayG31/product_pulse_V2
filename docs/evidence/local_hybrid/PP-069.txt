@@ -1,0 +1,57 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261209225919
+Username: ARLML918\CodexSandboxOffline
+RunAs User: ARLML918\CodexSandboxOffline
+Configuration Name: 
+Machine: ARLML918 (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1 -Ticket PP-069
+Process ID: 15240
+PSVersion: 5.1.26100.10068
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10068
+BuildVersion: 10.0.26100.10068
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+uv: uv 0.13.9 (6b2d39dcc 2026-11-17 x86_64-pc-windows-msvc)
+Node.js: 26.13.0
+npm: 11.20.0
+Python: Python 3.12.16
+
+===== PP-069 fixture, leakage, paired metrics, calibration and provider isolation pytest =====
+
+
+===== PP-069 five-fold LOCAL_DEMO versus LOCAL_HYBRID development evaluation =====
+
+
+===== PP-069 Bandit =====
+
+
+===== source snapshot identity =====
+Implementation source snapshot v2 SHA-256 (generated artifacts excluded): 692fc437091fd283d0251c2dbe8cfbf0f116f28a61c7a5635680f95baace2ffa
+Files included: 141
+
+Ticket PP-069 local checks passed.
+**********************
+Windows PowerShell transcript end
+End time: 20261209225958
+**********************
+
+PP-069 verification summary (2026-12-09)
+Command: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1 -Ticket PP-069
+Exit code: 0
+- Fixture/evaluator/provider-isolation tests: 28 passed; one Starlette/httpx deprecation warning.
+- Five-fold paired evaluation: passed on 200 records (100 REVIEW, 100 RETURN); five folds cover every record once.
+- Reference set: 250 examples (20 for each of 11 approved defect codes; 30 NO_DEFECT); v2 SHA-256 de12725d14e5fd210ce9aee46c8917bfce6617db0c041c9b65662f7a60d96dd1.
+- Development set: v1 SHA-256 00bdbb3009f7f0b3a9b228e9630ff9ac2b0c23fb33c4f1b9e1e1ef04a5228ca0. Exact duplicates: none. Token-Jaccard near-duplicate pairs at 0.72 across sets: 0.
+- OOF Regex vs hybrid definitive coverage: 9.500% vs 73.000%. Single-label exact accuracy: 8.571% vs 65.714%. Macro F1: 12.898% vs 66.617%. Multi-label exact set: 0% for both.
+- Evidence substring correctness: 100% for completed outputs; invalid completed schemas: 0 for both; source identity pass-through: 200/200 for both.
+- Uncertain-gold NEEDS_REVIEW capture: Regex 86.667%; hybrid 63.333%; hybrid made 11 definitive assertions among 30 uncertain gold records.
+- Final development-only thresholds: version local-hybrid-thresholds-dev-v1, minimum similarity 0.353628, minimum margin 0.000282. No production gate or probability claim.
+- Resource measurements: regex 9.9 ms per 200 records; hybrid cold model load 15.4 s, first inference 825.4 ms/200, warm inference 807.0 ms/200 (4.035 ms/record), CPU 35.781 s per 1,000, peak process working set 473.6 MB, model plus pinned runtime distributions 667.4 MB.
+- Bandit: no issues. Source snapshot: 141 files; SHA-256 692fc437091fd283d0251c2dbe8cfbf0f116f28a61c7a5635680f95baace2ffa.
+- Recommendation: LIMITED_SYNTHETIC_UI_EXPOSURE. This is development-only; multi-label exact match is 0%, and source identity verification is fixture pass-through rather than persisted database drill-down.
+- No OpenAI/network, user database migration, real customer data, detection, incidents, or notifications were used.

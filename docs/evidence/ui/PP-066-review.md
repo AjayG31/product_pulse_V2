@@ -38,6 +38,8 @@ Command: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1 
 - Git is not available in this environment, so a Git diff/status review could not be performed. The files were inspected directly and the automated source snapshot was retained. No commit or external action was made.
 - The browser access host returned unavailable when opening the local app. No authenticated browser observation was possible. The ticket remains in progress until criterion 7 is observed and recorded; automated tests do not satisfy that criterion.
 
+**9 December recheck:** PP-070's required PP-066 visual recheck was attempted through the computer-use browser inventory. It again returned `Browsers: Error: The browser access host is unavailable`; no page was visible to inspect. Visual acceptance remains pending.
+
 ## Manual browser checklist
 
 Use the authorized local demo account and do not include credentials or raw customer feedback in the evidence. Keep this verification read-only: do not reset or reimport data, confirm an import, change users, resolve conflicts, or change system settings.

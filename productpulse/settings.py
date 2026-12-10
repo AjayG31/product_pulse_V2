@@ -17,6 +17,8 @@ class Settings:
     data_dir: Path
     sqlite_busy_timeout_ms: int
     openai_api_key: str | None = field(default=None, repr=False)
+    local_hybrid_model_dir: Path | None = field(default=None, repr=False)
+    local_hybrid_thresholds: Path | None = field(default=None, repr=False)
 
     @classmethod
     def from_environment(cls, environment: Mapping[str, str] | None = None) -> "Settings":
@@ -42,6 +44,8 @@ class Settings:
             data_dir=Path(data_dir_value).expanduser(),
             sqlite_busy_timeout_ms=timeout_ms,
             openai_api_key=source.get("PRODUCTPULSE_OPENAI_API_KEY") or None,
+            local_hybrid_model_dir=_optional_path(source.get("PRODUCTPULSE_LOCAL_HYBRID_MODEL_DIR")),
+            local_hybrid_thresholds=_optional_path(source.get("PRODUCTPULSE_LOCAL_HYBRID_THRESHOLDS")),
         )
 
     @property
@@ -55,4 +59,9 @@ class Settings:
 
 def get_settings() -> Settings:
     return Settings.from_environment()
+
+
+def _optional_path(value: str | None) -> Path | None:
+    normalized = (value or "").strip()
+    return Path(normalized).expanduser() if normalized else None
 

@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { OverviewDashboard, type DemoContext } from "./demo";
+import { DemoContextSelector, OverviewDashboard, type DemoContext } from "./demo";
 
 const context: DemoContext = { classifier_provider: "LOCAL_DEMO", taxonomy_version_id: "tax_local_demo_apparel_v1" };
 const start = "2026-11-07T00:00:00.000Z";
@@ -120,6 +120,60 @@ afterEach(() => {
 });
 
 describe("quality overview dashboard", () => {
+  it("offers Local Hybrid and scopes stored analytics without requesting provisional Demo trends", async () => {
+    const user = userEvent.setup();
+    const calls: string[] = [];
+    const onChange = vi.fn();
+    render(<DemoContextSelector value={{ classifier_provider: "", taxonomy_version_id: "" }} onChange={onChange} />);
+    await user.click(screen.getByRole("combobox", { name: "Analysis engine" }));
+    expect(screen.getByRole("option", { name: "OpenAI" })).toBeVisible();
+    expect(screen.getByRole("option", { name: "Local Hybrid Classification" })).toBeVisible();
+    await user.click(screen.getByRole("option", { name: "Local Hybrid Classification" }));
+    expect(onChange).toHaveBeenCalledWith({ classifier_provider: "LOCAL_HYBRID", taxonomy_version_id: "" });
+    await user.click(screen.getByRole("combobox", { name: "Analysis engine" }));
+    await user.click(screen.getByRole("option", { name: "OpenAI" }));
+    expect(onChange).toHaveBeenLastCalledWith({ classifier_provider: "OPENAI", taxonomy_version_id: "" });
+
+    cleanup();
+    vi.restoreAllMocks();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.startsWith("/dashboard/summary?")) return jsonResponse(summary);
+      if (url.includes("metric=defect_complaints")) return jsonResponse(complaints);
+      if (url.includes("metric=defect_category_breakdown")) return jsonResponse(categories);
+      if (url.startsWith("/products?")) return jsonResponse({ items: [] });
+      throw new Error(`Unexpected request ${url}`);
+    });
+    const hybridContext: DemoContext = { classifier_provider: "LOCAL_HYBRID", taxonomy_version_id: context.taxonomy_version_id };
+    render(<OverviewDashboard context={hybridContext} onExploreFeedback={vi.fn()} />);
+    expect(await screen.findByText("Local Hybrid Classification")).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Emerging Defect Insights" })).not.toBeInTheDocument();
+    expect(calls.some((url) => url.startsWith("/dashboard/provisional-demo-trends?"))).toBe(false);
+    expect(calls.every((url) => url.includes("classifier_provider=LOCAL_HYBRID"))).toBe(true);
+  });
+
+  it("keeps OpenAI selectable as a distinct provider-scoped read context", async () => {
+    const calls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.startsWith("/dashboard/summary?")) {
+        return jsonResponse({ ...summary, applied_filters: { classifier_provider: "OPENAI", taxonomy_version_id: context.taxonomy_version_id } });
+      }
+      if (url.includes("metric=defect_complaints")) return jsonResponse(complaints);
+      if (url.includes("metric=defect_category_breakdown")) return jsonResponse(categories);
+      if (url.startsWith("/products?")) return jsonResponse({ items: [] });
+      throw new Error(`Unexpected request ${url}`);
+    });
+
+    render(<OverviewDashboard context={{ classifier_provider: "OPENAI", taxonomy_version_id: context.taxonomy_version_id }} onExploreFeedback={vi.fn()} />);
+    expect(await screen.findByText("OpenAI")).toBeVisible();
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.every((url) => url.includes("classifier_provider=OPENAI"))).toBe(true);
+    expect(calls.some((url) => url.startsWith("/dashboard/provisional-demo-trends?"))).toBe(false);
+  });
+
   it("renders API-backed metrics and charts, keeps pending values honest, and preserves exact insight drill-down and refresh", async () => {
     const user = userEvent.setup();
     const calls = mockDashboard();

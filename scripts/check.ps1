@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet("PP-010", "PP-011", "PP-012", "PP-013", "PP-014", "PP-023", "PP-029", "PP-037", "PP-038", "PP-039", "PP-048", "PP-062", "PP-063", "PP-064", "PP-065", "PP-066")]
+    [ValidateSet("PP-010", "PP-011", "PP-012", "PP-013", "PP-014", "PP-023", "PP-029", "PP-037", "PP-038", "PP-039", "PP-048", "PP-062", "PP-063", "PP-064", "PP-065", "PP-066", "PP-067", "PP-068", "PP-069", "PP-070")]
     [string]$Ticket,
 
     [string]$EvidencePath
@@ -12,9 +12,12 @@ Set-Location $repoRoot
 $isM5 = $Ticket -in @("PP-038", "PP-039")
 $isDemo = $Ticket -in @("PP-062", "PP-063", "PP-064", "PP-065", "PP-066")
 $isUi = $Ticket -eq "PP-066"
+$isLocalHybrid = $Ticket -eq "PP-068"
+$isLocalHybridEvaluation = $Ticket -eq "PP-069"
+$isLocalHybridFinal = $Ticket -eq "PP-070"
 
 if ([string]::IsNullOrWhiteSpace($EvidencePath)) {
-    $evidenceMilestone = if ($isUi) { "ui" } elseif ($isDemo) { "demo" } elseif ($isM5) { "m5" } elseif ($Ticket -in @("PP-029", "PP-037", "PP-048")) { "m4" } elseif ($Ticket -in @("PP-012", "PP-013", "PP-014")) { "m2" } else { "m1" }
+    $evidenceMilestone = if ($Ticket -in @("PP-067", "PP-068", "PP-069", "PP-070")) { "local_hybrid" } elseif ($isUi) { "ui" } elseif ($isDemo) { "demo" } elseif ($isM5) { "m5" } elseif ($Ticket -in @("PP-029", "PP-037", "PP-048")) { "m4" } elseif ($Ticket -in @("PP-012", "PP-013", "PP-014")) { "m2" } else { "m1" }
     $EvidencePath = "docs/evidence/$evidenceMilestone/$Ticket.txt"
 }
 $evidenceFile = Join-Path $repoRoot $EvidencePath
@@ -75,8 +78,11 @@ try {
     $env:TMPDIR = $pytestTempRoot
     $pytestBase = Join-Path $pytestTempRoot ("$Ticket-" + [guid]::NewGuid().ToString("N"))
     $uvRun = @("run", "--locked")
-    if ($isM5 -or $isDemo) {
+    if ($isM5 -or $isDemo -or $isLocalHybrid -or $isLocalHybridEvaluation -or $isLocalHybridFinal) {
         $uvRun += "--offline"
+    }
+    if ($isLocalHybrid -or $isLocalHybridEvaluation -or $isLocalHybridFinal) {
+        $uvRun += @("--group", "local-hybrid")
     }
     $pythonVersion = (& $uvPath @uvRun python --version | Out-String).Trim()
     if ($LASTEXITCODE -ne 0 -or $pythonVersion -notmatch "^Python 3\.12\.") {
@@ -277,6 +283,105 @@ try {
             Invoke-ExternalCheck -Name "PP-066 frontend type-check and production build" -FilePath $npmPath -Arguments @("run", "build")
             Invoke-ExternalCheck -Name "PP-066 local OpenAPI contract test" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-q", "-p", "no:cacheprovider", "--basetemp", $pytestBase, "tests/test_api_spec_contract.py"))
             Invoke-BanditCheck -Name "PP-066 Bandit"
+        }
+        "PP-067" {
+            $ingestionTests = @(
+                "tests/test_embedded_references.py",
+                "tests/test_ingestion_preview.py",
+                "tests/test_ingestion_confirmation.py",
+                "tests/test_conflict_resolution.py",
+                "tests/test_linkage_reconciliation.py",
+                "tests/test_auth.py",
+                "tests/test_migrations.py",
+                "tests/test_demo_migrations.py"
+            )
+            Invoke-ExternalCheck -Name "PP-067 embedded-reference and ingestion regression pytest" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-q", "-p", "no:cacheprovider", "--basetemp", $pytestBase) + $ingestionTests)
+            Invoke-ExternalCheck -Name "PP-067 OpenAPI contract pytest" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-q", "-p", "no:cacheprovider", "--basetemp", $pytestBase, "tests/test_api_spec_contract.py"))
+            Invoke-ExternalCheck -Name "PP-067 targeted frontend mapping and outcome rendering test" -FilePath $npmPath -Arguments @("run", "test", "--", "src/App.test.tsx")
+            Invoke-ExternalCheck -Name "PP-067 frontend type-check and production build" -FilePath $npmPath -Arguments @("run", "build")
+        }
+        "PP-068" {
+            $hybridBackendTests = @(
+                "tests/test_local_hybrid_classifier.py",
+                "tests/test_hybrid_confirmation.py",
+                "tests/test_hybrid_worker.py",
+                "tests/test_worker_runtime.py",
+                "tests/test_worker_entry.py",
+                "tests/test_settings.py",
+                "tests/test_migrations.py",
+                "tests/test_demo_migrations.py",
+                "tests/test_demo_worker.py",
+                "tests/test_ingestion_confirmation.py",
+                "tests/test_auth.py"
+            )
+            Invoke-ExternalCheck -Name "PP-068 pinned local-hybrid import smoke" -FilePath $uvPath -Arguments ($uvRun + @("python", "-c", "import importlib.metadata as m; expected={'numpy':'2.5.5','sentence-transformers':'6.3.0','torch':'2.9.1+cpu','transformers':'5.1.0'}; actual={name:m.version(name) for name in expected}; print(actual); assert actual == expected"))
+            Invoke-ExternalCheck -Name "PP-068 backend, acknowledgement, classifier, worker and migration pytest" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-q", "-p", "no:cacheprovider", "--basetemp", $pytestBase) + $hybridBackendTests)
+            Invoke-ExternalCheck -Name "PP-068 explicit setup and artifact hash tests" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-q", "-p", "no:cacheprovider", "--basetemp", ("${pytestBase}-setup"), "tests/test_local_hybrid_model.py", "-k", "not explicitly_configured"))
+            Invoke-ExternalCheck -Name "PP-068 OpenAPI contract pytest" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-q", "-p", "no:cacheprovider", "--basetemp", $pytestBase, "tests/test_api_spec_contract.py"))
+            $hybridModelDirectory = Join-Path $repoRoot ".tools/models/pp068-all-minilm-l6-v2"
+            if (Test-Path -LiteralPath $hybridModelDirectory -PathType Container) {
+                $previousHybridModelDirectory = $env:PRODUCTPULSE_LOCAL_HYBRID_MODEL_DIR
+                $env:PRODUCTPULSE_LOCAL_HYBRID_MODEL_DIR = $hybridModelDirectory
+                try {
+                    Write-Output "Explicit model setup command: python -m productpulse.setup_local_hybrid_model --model-dir .tools/models/pp068-all-minilm-l6-v2"
+                    Invoke-ExternalCheck -Name "PP-068 installed model revision and hash verification" -FilePath $uvPath -Arguments ($uvRun + @("python", "-c", "import os; from pathlib import Path; from productpulse.local_hybrid_model import MODEL_FILE_SHA256, verify_model_directory; state=verify_model_directory(Path(os.environ['PRODUCTPULSE_LOCAL_HYBRID_MODEL_DIR'])); print({'state':state.state,'revision':state.revision,'model_sha256':MODEL_FILE_SHA256}); assert state.state == 'READY'"))
+                    Invoke-ExternalCheck -Name "PP-068 real pinned-model offline embedding smoke" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-q", "-p", "no:cacheprovider", "--basetemp", ("${pytestBase}-model"), "tests/test_local_hybrid_model.py::test_explicitly_configured_pinned_model_loads_and_embeds_offline"))
+                } finally {
+                    $env:PRODUCTPULSE_LOCAL_HYBRID_MODEL_DIR = $previousHybridModelDirectory
+                }
+            } else {
+                Write-Output "Real pinned-model smoke not run: no model was explicitly set up at .tools/models/pp068-all-minilm-l6-v2."
+            }
+            Invoke-BanditCheck -Name "PP-068 Bandit"
+        }
+        "PP-069" {
+            $evaluationTests = @(
+                "tests/test_local_hybrid_evaluation.py",
+                "tests/test_local_hybrid_classifier.py",
+                "tests/test_hybrid_confirmation.py",
+                "tests/test_hybrid_worker.py"
+            )
+            Invoke-ExternalCheck -Name "PP-069 fixture, leakage, paired metrics, calibration and provider isolation pytest" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-q", "-p", "no:cacheprovider", "--basetemp", $pytestBase) + $evaluationTests)
+            $hybridModelDirectory = Join-Path $repoRoot ".tools/models/pp068-all-minilm-l6-v2"
+            if (-not (Test-Path -LiteralPath $hybridModelDirectory -PathType Container)) {
+                throw "PP-069 requires the explicitly prepared PP-068 pinned local model."
+            }
+            $previousHybridModelDirectory = $env:PRODUCTPULSE_LOCAL_HYBRID_MODEL_DIR
+            $env:PRODUCTPULSE_LOCAL_HYBRID_MODEL_DIR = $hybridModelDirectory
+            $env:HF_HUB_OFFLINE = "1"
+            $env:TRANSFORMERS_OFFLINE = "1"
+            try {
+                Invoke-ExternalCheck -Name "PP-069 five-fold LOCAL_DEMO versus LOCAL_HYBRID development evaluation" -FilePath $uvPath -Arguments ($uvRun + @("python", "scripts/evaluate_local_hybrid.py"))
+            } finally {
+                $env:PRODUCTPULSE_LOCAL_HYBRID_MODEL_DIR = $previousHybridModelDirectory
+                Remove-Item Env:HF_HUB_OFFLINE -ErrorAction SilentlyContinue
+                Remove-Item Env:TRANSFORMERS_OFFLINE -ErrorAction SilentlyContinue
+            }
+            Invoke-BanditCheck -Name "PP-069 Bandit"
+        }
+        "PP-070" {
+            Invoke-ExternalCheck -Name "PP-070 reproducible synthetic Reviews-v2 and Returns-v2 sample generation" -FilePath $uvPath -Arguments ($uvRun + @("python", "scripts/generate_local_hybrid_samples.py"))
+            Invoke-ExternalCheck -Name "PP-070 full backend regression including prior tickets and end-to-end workflows" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-v", "-p", "no:cacheprovider", "--basetemp", $pytestBase))
+            Invoke-ExternalCheck -Name "PP-070 full Vitest / React Testing Library" -FilePath $npmPath -Arguments @("run", "test")
+            Invoke-ExternalCheck -Name "PP-070 TypeScript check and production frontend build" -FilePath $npmPath -Arguments @("run", "build")
+            Invoke-ExternalCheck -Name "PP-070 PP-067 through PP-070 OpenAPI contract" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-q", "-p", "no:cacheprovider", "--basetemp", ("${pytestBase}-api"), "tests/test_api_spec_contract.py"))
+            $hybridModelDirectory = Join-Path $repoRoot ".tools/models/pp068-all-minilm-l6-v2"
+            if (-not (Test-Path -LiteralPath $hybridModelDirectory -PathType Container)) {
+                throw "PP-070 requires the explicitly prepared PP-068 pinned local model."
+            }
+            $previousHybridModelDirectory = $env:PRODUCTPULSE_LOCAL_HYBRID_MODEL_DIR
+            $env:PRODUCTPULSE_LOCAL_HYBRID_MODEL_DIR = $hybridModelDirectory
+            $env:HF_HUB_OFFLINE = "1"
+            $env:TRANSFORMERS_OFFLINE = "1"
+            try {
+                Invoke-ExternalCheck -Name "PP-070 local model revision/hash and offline embedding acceptance" -FilePath $uvPath -Arguments ($uvRun + @("pytest", "-q", "-p", "no:cacheprovider", "--basetemp", ("${pytestBase}-model"), "tests/test_local_hybrid_model.py"))
+                Invoke-ExternalCheck -Name "PP-070 offline EV-06 comparative evaluation and calibration replay" -FilePath $uvPath -Arguments ($uvRun + @("python", "scripts/evaluate_local_hybrid.py"))
+            } finally {
+                $env:PRODUCTPULSE_LOCAL_HYBRID_MODEL_DIR = $previousHybridModelDirectory
+                Remove-Item Env:HF_HUB_OFFLINE -ErrorAction SilentlyContinue
+                Remove-Item Env:TRANSFORMERS_OFFLINE -ErrorAction SilentlyContinue
+            }
+            Invoke-BanditCheck -Name "PP-070 Bandit"
         }
     }
 

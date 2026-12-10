@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 
 from productpulse.api_common import ApiError
-from productpulse.api_schemas import ProductDetail, ProductPage
+from productpulse.api_schemas import ClassifierProvider, ProductDetail, ProductPage
 from productpulse.auth_api import AuthContext, get_normal_context
 from productpulse.models import Product
 from productpulse.product_aggregates import list_products, product_detail
@@ -17,7 +17,7 @@ router = APIRouter()
 @router.get("/products", response_model=ProductPage, tags=["Products"])
 def get_products(
     taxonomy_version_id: str = Query(..., min_length=1, max_length=128),
-    classifier_provider: Literal["OPENAI", "LOCAL_DEMO"] = Query(...),
+    classifier_provider: ClassifierProvider = Query(...),
     q: str | None = Query(default=None, max_length=200),
     from_utc: datetime | None = Query(default=None),
     to_utc: datetime | None = Query(default=None),
@@ -45,7 +45,7 @@ def get_products(
 def get_product(
     product_id: str,
     taxonomy_version_id: str = Query(..., min_length=1, max_length=128),
-    classifier_provider: Literal["OPENAI", "LOCAL_DEMO"] = Query(...),
+    classifier_provider: ClassifierProvider = Query(...),
     from_utc: datetime | None = Query(default=None),
     to_utc: datetime | None = Query(default=None),
     context: AuthContext = Depends(get_normal_context),

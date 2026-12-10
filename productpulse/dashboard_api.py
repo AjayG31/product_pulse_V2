@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import and_, func, or_, select
 
 from productpulse.api_schemas import (
+    ClassifierProvider,
     DashboardFilters,
     DashboardFreshness,
     DashboardKpis,
@@ -210,6 +211,9 @@ def dashboard_summary(
     if filters.classifier_provider == "LOCAL_DEMO":
         latest_import = _last_value(db, IngestionJob, IngestionJob.completed_at,
             IngestionJob.processing_mode == "LOCAL_DEMO", IngestionJob.status == "COMPLETED")
+    elif filters.classifier_provider == "LOCAL_HYBRID":
+        latest_import = _last_value(db, IngestionJob, IngestionJob.completed_at,
+            IngestionJob.processing_mode == "LOCAL_HYBRID", IngestionJob.status == "COMPLETED")
     else:
         latest_import = _last_value(db, IngestionJob, IngestionJob.completed_at,
             IngestionJob.processing_mode.in_(("HISTORICAL_BATCH", "INCREMENTAL_RESPONSES")), IngestionJob.status == "COMPLETED")
@@ -255,7 +259,7 @@ def dashboard_summary(
 
 def _summary_route(
     taxonomy_version_id: str,
-    classifier_provider: Literal["OPENAI", "LOCAL_DEMO"],
+    classifier_provider: ClassifierProvider,
     from_utc: datetime | None,
     to_utc: datetime | None,
     product_id: str | None,
@@ -276,7 +280,7 @@ def _summary_route(
 @router.get("/dashboard/summary", response_model=DashboardSummary, tags=["Dashboard"])
 def get_dashboard_summary(
     taxonomy_version_id: str = Query(..., min_length=1, max_length=128),
-    classifier_provider: Literal["OPENAI", "LOCAL_DEMO"] = Query(...),
+    classifier_provider: ClassifierProvider = Query(...),
     from_utc: datetime | None = Query(default=None),
     to_utc: datetime | None = Query(default=None),
     product_id: str | None = Query(default=None, max_length=200),
@@ -303,7 +307,7 @@ def _bucket_bounds(value: datetime, bucket: str) -> tuple[datetime, datetime]:
 @router.get("/dashboard/trends", response_model=TrendResponse, tags=["Dashboard"])
 def get_dashboard_trends(
     taxonomy_version_id: str = Query(..., min_length=1, max_length=128),
-    classifier_provider: Literal["OPENAI", "LOCAL_DEMO"] = Query(...),
+    classifier_provider: ClassifierProvider = Query(...),
     metric: Literal["defect_complaints", "defect_category_breakdown", "top_affected_products", "supplier_batch_comparison", "returns_by_reason", "severity_distribution", "unclassified_feedback_records"] = Query(...),
     bucket: Literal["day", "week"] = Query(default="day"),
     from_utc: datetime | None = Query(default=None),

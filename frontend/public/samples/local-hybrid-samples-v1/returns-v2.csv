@@ -1,0 +1,13 @@
+return_id,product_id,supplier_id,batch_id,return_timestamp,return_reason,return_quantity,return_category,product_name,category,supplier_name
+PPH-T-001,PULSE-INSULATED-02,PULSE-SUP-01,PULSE-BATCH-03,2026-12-02T11:30:00Z,The box was caved in when the parcel reached me.,1,QUALITY,Thermal trail coat,Outerwear,North Ridge Apparel
+PPH-T-002,PULSE-INSULATED-02,PULSE-SUP-01,PULSE-BATCH-03,2026-12-03T11:30:00Z,A panel was damaged between dispatch and delivery.,1,QUALITY,Thermal trail coat,Outerwear,North Ridge Apparel
+PPH-T-003,PULSE-OUTER-01,PULSE-SUP-01,PULSE-BATCH-01,2026-12-04T11:30:00Z,The sleeves extend much farther than the size chart says.,2,QUALITY,Summit shell jacket,Outerwear,North Ridge Apparel
+PPH-T-004,PULSE-INSULATED-02,PULSE-SUP-01,PULSE-BATCH-03,2026-12-05T11:30:00Z,The seams look neat and the item arrived in perfect condition.,5,PREFERENCE,Thermal trail coat,Outerwear,North Ridge Apparel
+PPH-T-005,PULSE-INSULATED-02,PULSE-SUP-01,PULSE-BATCH-03,2026-12-06T11:30:00Z,The zipper does not stick and the coat closes without trouble.,4,QUALITY,Thermal trail coat,Outerwear,North Ridge Apparel
+PPH-T-006,PULSE-OUTER-01,PULSE-SUP-01,PULSE-BATCH-02,2026-12-07T11:30:00Z,"The coat looks good, although its water barrier lets rain pass through.",2,QUALITY,Summit shell jacket,Outerwear,North Ridge Apparel
+PPH-T-007,PULSE-INSULATED-02,PULSE-SUP-01,PULSE-BATCH-03,2026-12-08T11:30:00Z,The carton arrived crushed and the coat inside was bent in transit.,1,QUALITY,Thermal trail coat,Outerwear,North Ridge Apparel
+PPH-T-008,PULSE-INSULATED-02,PULSE-SUP-01,PULSE-BATCH-03,2026-12-09T11:30:00Z,The fit or fabric might be wrong; I cannot decide which.,3,PREFERENCE,Thermal trail coat,Outerwear,North Ridge Apparel
+PPH-T-009,PULSE-OUTER-01,PULSE-SUP-01,PULSE-BATCH-01,2026-12-01T11:30:00Z,I changed my mind about the style and noticed no defect.,3,PREFERENCE,Summit shell jacket,Outerwear,North Ridge Apparel
+PPH-T-010,PULSE-INSULATED-02,PULSE-SUP-01,PULSE-BATCH-03,2026-12-02T11:30:00Z,The surface coating flakes away at the cuff edge.,2,QUALITY,Thermal trail coat,Outerwear,North Ridge Apparel
+PPH-T-011,PULSE-INSULATED-02,PULSE-SUP-01,PULSE-BATCH-03,2026-12-03T11:30:00Z,The protective layer lets a light breeze through.,2,QUALITY,Thermal trail coat,Outerwear,North Ridge Apparel
+PPH-T-012,PULSE-OUTER-01,PULSE-SUP-01,PULSE-BATCH-02,2026-12-04T11:30:00Z,The size fits well and does not restrict my movement.,5,PREFERENCE,Summit shell jacket,Outerwear,North Ridge Apparel

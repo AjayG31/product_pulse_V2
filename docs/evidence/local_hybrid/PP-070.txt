@@ -1,0 +1,76 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261209232428
+Username: ARLML918\CodexSandboxOffline
+RunAs User: ARLML918\CodexSandboxOffline
+Configuration Name: 
+Machine: ARLML918 (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1 -Ticket PP-070
+Process ID: 17800
+PSVersion: 5.1.26100.10068
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10068
+BuildVersion: 10.0.26100.10068
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+uv: uv 0.13.9 (6b2d39dcc 2026-11-17 x86_64-pc-windows-msvc)
+Node.js: 26.13.0
+npm: 11.20.0
+Python: Python 3.12.16
+
+===== PP-070 reproducible synthetic Reviews-v2 and Returns-v2 sample generation =====
+
+
+===== PP-070 full backend regression including prior tickets and end-to-end workflows =====
+
+
+===== PP-070 full Vitest / React Testing Library =====
+
+
+===== PP-070 TypeScript check and production frontend build =====
+
+
+===== PP-070 PP-067 through PP-070 OpenAPI contract =====
+
+
+===== PP-070 local model revision/hash and offline embedding acceptance =====
+
+
+===== PP-070 offline EV-06 comparative evaluation and calibration replay =====
+
+
+===== PP-070 Bandit =====
+
+
+===== source snapshot identity =====
+Implementation source snapshot v2 SHA-256 (generated artifacts excluded): b3ba2545876ee82417a23fcf0128d0e9cca233e0b8fc22636a41cd2f95039854
+Files included: 147
+
+Ticket PP-070 local checks passed.
+**********************
+Windows PowerShell transcript end
+End time: 20261209232645
+**********************
+
+PP-070 verification summary (final run, 9 December 2026)
+Command: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1 -Ticket PP-070`
+Exit code: 0.
+- Sample generator and checked-in download copies passed reproducibility, linkage, scenario, and manifest-hash checks. Each file has 12 rows and synthetic-only provenance. Reviews SHA-256 `48ca5fae47a84cec24c1ecfeb493683bb836b67ae11013c81741cc6d4f2cbcdb`; Returns SHA-256 `3b00f16a7130b465e0520f1750b57d665c2190ce1bea6a033fd37596bd92c9cd`.
+- Full backend regression: 201 passed, 1 skipped because the base-suite real-model test is explicit-setup gated; separate offline model smoke passed. One existing Starlette/httpx deprecation warning.
+- Full frontend Vitest/React Testing Library: 27 passed across 5 files. Coverage includes distinct OpenAI, LOCAL_DEMO, and LOCAL_HYBRID selection and provider-scoped read requests. TypeScript/build passed; Vite reported a large-bundle advisory (1,106.41 kB minified, 325.75 kB gzip).
+- OpenAPI contract: 1 passed. Offline pinned-model checks: 4 passed. EV-06 evaluation/calibration replay passed. Bandit: no issues identified.
+- End-to-end tests covered independent Reviews-only and Returns-only workflows on temporary SQLite databases, preview without writes, Admin acknowledgement and confirmation, durable worker results, provider-scoped feedback/product/dashboard/source drill-down, and Business User upload denial. No OpenAI calls from the LOCAL_HYBRID path, detections, incidents, notifications, or emails; no configured-user-database migration.
+- Development-only evaluation replay: Local Hybrid coverage 73.0% vs Regex 9.5%; single-label exact accuracy 65.7% vs 8.6%; macro F1 66.6% vs 12.9%. Completed-output evidence and source identity exact rates were 100%; invalid completed schemas were 0. Multi-label exact set accuracy remained 0%. Hybrid uncertain-gold capture was 63.3%, with 11 definitive assertions among 30 uncertain records. Thresholds: minimum similarity `0.353628`, minimum margin `0.000282`; development-only, not a production gate.
+- Resource replay: cold model load 12.19 s; warm 200-record inference 600 ms; peak working set 473.68 MB; model plus pinned runtime distributions 667.39 MB.
+- First regression run found response-validation failures because ingestion list/detail/retry responses omitted `synthetic_data_acknowledged`; the serializer now returns the persisted database value. Focused tests and this full rerun passed.
+- Contract review found the UI selector omitted the separate OpenAI provider required by approved UI_SPEC v0.5.0. It is now selectable and scopes only dashboard/product/feedback reads; no browser-side provider call was added. UI test and full rerun passed.
+- Source snapshot (generated artifacts excluded): 147 files; SHA-256 `b3ba2545876ee82417a23fcf0128d0e9cca233e0b8fc22636a41cd2f95039854`.
+- Browser visual acceptance was attempted on 9 December; browser inventory returned `Browsers: Error: The browser access host is unavailable`. No pages were observed. PP-070 and PP-066 visual acceptance remain blocked and unpassed. See `docs/LOCAL_HYBRID_MANUAL_ACCEPTANCE.md` and `docs/evidence/ui/PP-066-review.md`.
+
+PP-070 taxonomy bootstrap allowlist acceptance correction (10 December 2026)
+Command: `& .\.venv\Scripts\python.exe -m pytest tests/test_demo_taxonomy_bootstrap.py -k approved_database_path -q`.
+Result: 3 passed, 3 deselected, exit code 0; one existing Starlette/httpx deprecation warning.
+Coverage: original approved directory and resolved alias; newly approved local-hybrid directory; rejection of unapproved directories. Tests use temporary paths and do not open or modify either approved database. No migration, Admin provisioning, or model setup was run.

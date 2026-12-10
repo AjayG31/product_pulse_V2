@@ -396,6 +396,10 @@ def persist_conflict_rows(db: Session, preview_id: str, upload_kind: str, rows: 
     for row in rows:
         if row.row_status != "CONFLICT":
             continue
+        # Embedded-reference conflicts stay attached to the immutable feedback preview row.
+        # The established reference-mapping conflict resolver expects a standalone reference CSV.
+        if upload_kind not in REFERENCE_KINDS and "REFERENCE_MAPPING_CONFLICT" in row.rejection_codes:
+            continue
         existing_feedback_id = None
         source_type = None
         source_record_id = None

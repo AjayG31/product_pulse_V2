@@ -4,14 +4,14 @@ import threading
 from typing import Literal
 import uuid
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from pydantic import BaseModel, ConfigDict
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from productpulse.api_common import ApiError, problem_response, request_id
-from productpulse.auth_api import router as auth_router
+from productpulse.auth_api import AuthContext, get_normal_context, router as auth_router
 from productpulse.auth_state import LoginThrottle, PreLoginTokens
 from productpulse.conflicts_api import router as conflicts_router
 from productpulse.dashboard_api import router as dashboard_router
@@ -20,13 +20,15 @@ from productpulse.logging_config import configure_logging
 from productpulse.ingestion_api import router as ingestion_router
 from productpulse.ingestion_confirmation import router as ingestion_confirmation_router
 from productpulse.ingestion_jobs_api import router as ingestion_jobs_router
+from productpulse.local_hybrid_model import verify_model_directory
 from productpulse.linkage_api import router as linkage_router
 from productpulse.product_api import router as product_router
-from productpulse.settings import Settings
+from productpulse.settings import Settings, SettingsError, get_settings
 from productpulse.taxonomy_api import router as taxonomy_router
+from productpulse.api_schemas import ReadinessDetection, ReadinessNotifications, ReadinessResponse
 
 
-_PRIVATE_ROUTE_PREFIXES = ("/auth/", "/admin/users", "/admin/ingestion", "/admin/reconciliation", "/admin/taxonomies", "/dashboard/", "/products", "/feedback")
+_PRIVATE_ROUTE_PREFIXES = ("/auth/", "/admin/users", "/admin/ingestion", "/admin/reconciliation", "/admin/taxonomies", "/dashboard/", "/products", "/feedback", "/readiness")
 
 
 class HealthResponse(BaseModel):
@@ -124,6 +126,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """Return the public coarse process health probe without dependencies."""
 
         return HealthResponse(status="healthy", checked_at=datetime.now(UTC))
+
+    @app.get("/readiness", tags=["Readiness"], response_model=ReadinessResponse)
+    def get_readiness(request: Request, _context: AuthContext = Depends(get_normal_context)) -> ReadinessResponse:
+        """Expose coarse readiness without revealing configuration or authorizing actions."""
+
+        try:
+            settings_value = request.app.state.settings or get_settings()
+        except SettingsError:
+            model_state, revision = "UNKNOWN", None
+        else:
+            state = verify_model_directory(settings_value.local_hybrid_model_dir)
+            model_state, revision = state.state, state.revision
+        return ReadinessResponse(
+            generated_at=datetime.now(UTC),
+            detection=ReadinessDetection(activation_state="INACTIVE", coverage_state="UNKNOWN"),
+            processing_state="UNKNOWN",
+            local_hybrid_model_state=model_state,
+            local_hybrid_model_revision=revision,
+            notifications=ReadinessNotifications(
+                automatic_activation_state="INACTIVE",
+                manual_confirmation_state="UNKNOWN",
+                email_provider_state="UNKNOWN",
+            ),
+        )
 
     app.include_router(auth_router)
     app.include_router(ingestion_router)
