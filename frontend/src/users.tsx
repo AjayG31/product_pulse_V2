@@ -23,6 +23,7 @@ import {
 } from "@mui/material";
 
 import { useAuth, type PublicUser } from "./auth";
+import { apiFetch } from "./api";
 
 type UserRole = PublicUser["role"];
 type UserStatus = PublicUser["status"];
@@ -101,7 +102,7 @@ export function AdminUserManagement() {
     if (roleFilter) query.set("role", roleFilter);
     setLoading(true);
     setLoadError("");
-    fetch(`/admin/users?${query.toString()}`, { credentials: "include" })
+    apiFetch(`/admin/users?${query.toString()}`, { credentials: "include" })
       .then(async (response) => {
         if (!response.ok) throw new Error(await safeError(response));
         return (await response.json()) as UserPage;
@@ -149,7 +150,7 @@ export function AdminUserManagement() {
     setNotice("");
     setSavingCreate(true);
     try {
-      const response = await fetch("/admin/users", {
+      const response = await apiFetch("/admin/users", {
         method: "POST",
         credentials: "include",
         headers: {
@@ -180,7 +181,7 @@ export function AdminUserManagement() {
     setNotice("");
     setSavingDeactivate(true);
     try {
-      const response = await fetch(`/admin/users/${encodeURIComponent(deactivateTarget.user_id)}`, {
+      const response = await apiFetch(`/admin/users/${encodeURIComponent(deactivateTarget.user_id)}`, {
         method: "PATCH",
         credentials: "include",
         headers: {
@@ -224,7 +225,7 @@ export function AdminUserManagement() {
     setNotice("");
     setSavingReset(true);
     try {
-      const response = await fetch(`/admin/users/${encodeURIComponent(resetTarget.user_id)}/password-reset`, {
+      const response = await apiFetch(`/admin/users/${encodeURIComponent(resetTarget.user_id)}/password-reset`, {
         method: "POST",
         credentials: "include",
         headers: {

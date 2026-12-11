@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { apiFetch } from "./api";
 import {
   Alert,
   Box,
@@ -163,7 +164,7 @@ type FeedbackDetail = FeedbackRow & {
 };
 
 async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, { credentials: "include", headers: { Accept: "application/json" } });
+  const response = await apiFetch(url, { credentials: "include", headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error(`The request could not be completed (HTTP ${response.status}).`);
   return (await response.json()) as T;
 }

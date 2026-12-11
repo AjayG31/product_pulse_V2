@@ -1,0 +1,53 @@
+# PP-074 acceptance evidence
+
+**Date:** 11 December 2026  
+**Ticket:** [PP-074](../../tickets/PP-074.md)  
+**Base source revision:** `31f62545047900396ce4f2969b598b343122a43a`  
+**PP-074 frontend source/test manifest SHA-256:** `98c0ffdb97b60094abb58d2ea68b714e97bed92bc623b068f4eafee3eb310a22`  
+**Working tree:** Uncommitted. No commit, push, merge, or deployment was performed.  
+**Scope:** Frontend P1-01 remediation only. Backend authentication implementation and middleware were not inspected or changed.
+
+## Readiness
+
+PP-074 readiness passed on 11 December 2026. PP-012 is Done, SEC-01/02 are approved, and UI_SPEC v0.5.0 §§4.1 and 8 cover generic sign-in errors, forced temporary-password rotation, and clearing client session state on a protected-request 401. The user explicitly authorized this bounded ticket and implementation.
+
+## Changed files
+
+- `frontend/src/api.ts` — shared authenticated fetch and session cancellation scope.
+- `frontend/src/auth.tsx` — coalesced expiry transition, synchronous user/CSRF clearing, session lifecycle, password change and logout routing, and public expiry notice state.
+- `frontend/src/App.tsx` — accessible expiry notice and focus return to Sign-In.
+- `frontend/src/demo.tsx`, `frontend/src/ingestion.tsx`, `frontend/src/conflicts.tsx`, `frontend/src/users.tsx` — protected requests use the shared wrapper.
+- `frontend/src/api.test.ts`, `frontend/src/App.test.tsx` — request coalescing, abort, sign-in distinction, polling teardown, focus, forced-password expiry, and no mutation replay coverage.
+- `tickets/PP-074.md` — ticket and readiness assessment.
+
+## Automated checks
+
+| Command | Result |
+|---|---|
+| `npm.cmd test -- --run frontend/src/api.test.ts frontend/src/App.test.tsx` | **Passed:** 18 tests across 2 files. |
+| `npm.cmd test -- --run` | **Passed:** 35 tests across 6 files. |
+| `npm.cmd run build` | **Passed:** TypeScript and Vite production build completed. Vite emitted its existing advisory that the main minified chunk exceeds 500 kB (1,107.69 kB). |
+| `git diff --check` | **Passed:** no whitespace errors. |
+| `.tools/bin/uv.exe run --locked --offline pytest -q -p no:cacheprovider tests/test_auth.py` | **Unavailable; not passed.** The locked SQLAlchemy 2.1.9 wheel is missing from the local cache and network access is disabled. The workspace `.venv` also has no pytest installation. No backend source was changed. |
+
+## Code review
+
+Independent read-only review found one issue: the expiry notice was cleared only after the CSRF bootstrap check. The implementation now clears it at the start of form submission, and a regression test covers failed CSRF bootstrap. Re-review found no remaining P1 correctness or security issue in the frontend diff.
+
+An intermediate focused-test run also found an incorrect Testing Library query for the sign-in form. The test was corrected to submit the form associated with the Sign-In button; the focused rerun passed 18 tests, followed by the full frontend suite passing 35 tests.
+
+## Manual verification checklist
+
+Use a synthetic local account only; do not retain credentials, cookies, CSRF values, or customer feedback in notes or screenshots.
+
+1. On a signed-out initial load, confirm Sign-In appears without a session-expired notice. Submit invalid synthetic credentials and confirm the generic credential error remains distinct.
+2. Sign in with a synthetic account, open a protected read view, and use a controlled local expired-session response. Confirm the protected workspace disappears, one session-expired alert appears, and keyboard focus moves to the Sign-In heading.
+3. Trigger expiry while Overview polling is active. Confirm the 30-second timer stops, in-flight requests are aborted, and old results do not appear after a fresh sign-in.
+4. Exercise the forced temporary-password screen with a synthetic account whose password-change request receives 401. Confirm the page returns to Sign-In and clears its inputs.
+5. After signing in again, confirm no failed mutation was automatically replayed. Do not confirm an import or execute any other mutating action for this manual check.
+
+**Manual result:** Not performed in this run. This checklist is retained for a credential-free local observation.
+
+## Completion status
+
+Frontend checks passed, but PP-074 is **Blocked** because the conditional read-only backend auth regression could not run in the offline environment. Per AGENTS.md, the ticket is not marked Done until that required check passes or the project owner resolves the check gate.

@@ -1,4 +1,7 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+
+import { apiFetch, beginAuthenticatedApiSession, endAuthenticatedApiSession, registerUnauthorizedHandler } from "./api";
 
 export type PublicUser = {
   user_id: string;
@@ -15,6 +18,8 @@ type AuthValue = {
   user: PublicUser | null;
   csrfToken: string | null;
   loading: boolean;
+  sessionExpired: boolean;
+  clearSessionExpiredNotice: () => void;
   signIn: (email: string, password: string, csrf: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -38,6 +43,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<PublicUser | null>(null);
   const [csrfToken, setCsrfToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const userRef = useRef<PublicUser | null>(null);
+  const expiryHandledRef = useRef(false);
+
+  useEffect(() => registerUnauthorizedHandler(() => {
+    if (!userRef.current || expiryHandledRef.current) return;
+    expiryHandledRef.current = true;
+    userRef.current = null;
+    flushSync(() => {
+      setUser(null);
+      setCsrfToken(null);
+      setSessionExpired(true);
+    });
+  }), []);
 
   useEffect(() => {
     let current = true;
@@ -48,6 +67,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       })
       .then((session) => {
         if (current && session) {
+          userRef.current = session.user;
+          beginAuthenticatedApiSession();
           setUser(session.user);
           setCsrfToken(session.csrf_token);
         }
@@ -61,12 +82,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  useEffect(() => () => endAuthenticatedApiSession(), []);
+
   const value = useMemo<AuthValue>(
     () => ({
       user,
       csrfToken,
       loading,
+      sessionExpired,
+      clearSessionExpiredNotice() {
+        setSessionExpired(false);
+      },
       async signIn(email, password, csrf) {
+        setSessionExpired(false);
+        expiryHandledRef.current = false;
         const response = await fetch("/auth/login", {
           method: "POST",
           credentials: "include",
@@ -75,12 +104,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
         if (!response.ok) throw new Error(await readProblem(response));
         const session = (await response.json()) as SessionResponse;
+        userRef.current = session.user;
+        beginAuthenticatedApiSession();
         setUser(session.user);
         setCsrfToken(session.csrf_token);
       },
       async changePassword(currentPassword, newPassword) {
         if (!csrfToken) throw new Error("Your session could not be verified. Sign in again.");
-        const response = await fetch("/auth/password-change", {
+        const response = await apiFetch("/auth/password-change", {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
@@ -88,28 +119,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
         if (!response.ok) throw new Error(await readProblem(response));
         const session = (await response.json()) as SessionResponse;
+        userRef.current = session.user;
+        beginAuthenticatedApiSession();
         setUser(session.user);
         setCsrfToken(session.csrf_token);
       },
       async signOut() {
         if (!csrfToken) {
-          setUser(null);
-          return;
-        }
-        const response = await fetch("/auth/logout", {
-          method: "POST",
-          credentials: "include",
-          headers: { "X-CSRF-Token": csrfToken },
-        });
-        if (response.ok || response.status === 401) {
+          userRef.current = null;
+          endAuthenticatedApiSession();
           setUser(null);
           setCsrfToken(null);
           return;
         }
+        const response = await apiFetch("/auth/logout", {
+          method: "POST",
+          credentials: "include",
+          headers: { "X-CSRF-Token": csrfToken },
+        });
+        if (response.ok) {
+          userRef.current = null;
+          endAuthenticatedApiSession();
+          setUser(null);
+          setCsrfToken(null);
+          return;
+        }
+        if (response.status === 401) return;
         throw new Error("Sign out could not be completed. Try again.");
       },
     }),
-    [user, csrfToken, loading],
+    [user, csrfToken, loading, sessionExpired],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

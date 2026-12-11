@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -46,6 +46,7 @@ describe("authentication flows", () => {
 
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
+    expect(screen.queryByText(/Your session expired/)).not.toBeInTheDocument();
     await user.type(screen.getByRole("textbox", { name: "Email" }), "business@example.test");
     await user.type(screen.getByLabelText(/^Password/), "Temporary phrase 2026!");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
@@ -69,6 +70,157 @@ describe("authentication flows", () => {
     expect(JSON.parse(String(calls[2].init?.body))).toEqual({ email: "business@example.test", password: "Temporary phrase 2026!" });
     expect(new Headers(calls[2].init?.headers).get("X-CSRF-Token")).toBe("prelogin-csrf");
     expect(storageWrite).not.toHaveBeenCalled();
+  });
+
+  it("shows invalid credentials instead of a session-expired notice on signed-out login", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "/auth/session") return response(401, {});
+      if (url === "/auth/csrf") return response(200, { csrf_token: "synthetic-prelogin-token" });
+      if (url === "/auth/login") return response(401, {});
+      throw new Error(`Unexpected request ${url}`);
+    });
+
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
+    expect(screen.queryByText(/Your session expired/)).not.toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: "Email" }), "business@example.test");
+    await user.type(screen.getByLabelText(/^Password/), "synthetic sign-in test value");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Email or password is incorrect.");
+    expect(screen.queryByText(/Your session expired/)).not.toBeInTheDocument();
+  });
+
+  it("clears the protected workspace on an active read 401 and focuses the expiry notice", async () => {
+    const user = userEvent.setup();
+    const requestSignals: AbortSignal[] = [];
+    const jobsCalls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url === "/auth/session") return response(200, { user: adminUser, csrf_token: "synthetic-session-token" });
+      if (url === "/admin/ingestion/jobs?page=1&page_size=50") {
+        jobsCalls.push(url);
+        requestSignals.push(init?.signal as AbortSignal);
+        return response(401, {});
+      }
+      if (url === "/auth/csrf") return response(200, { csrf_token: "synthetic-prelogin-token" });
+      throw new Error(`Unexpected request ${url}`);
+    });
+
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Overview Dashboard" })).toBeVisible();
+    expect(screen.getByText("admin@example.test")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Data Ingestion" }));
+
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your session expired. Sign in again to continue.");
+    expect(screen.queryByText("admin@example.test")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Conflict Review" })).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Sign in" }));
+    expect(jobsCalls).toHaveLength(1);
+    expect(requestSignals[0].aborted).toBe(true);
+  });
+
+  it("clears the expiry notice when a sign-in attempt starts even if CSRF bootstrap failed", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "/auth/session") return response(200, { user: adminUser, csrf_token: "synthetic-session-token" });
+      if (url === "/admin/ingestion/jobs?page=1&page_size=50") return response(401, {});
+      if (url === "/auth/csrf") return response(503, {});
+      throw new Error(`Unexpected request ${url}`);
+    });
+
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Overview Dashboard" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Data Ingestion" }));
+    expect(await screen.findByText("Your session expired. Sign in again to continue.")).toBeVisible();
+    await user.type(screen.getByRole("textbox", { name: "Email" }), "business@example.test");
+    await user.type(screen.getByLabelText(/^Password/), "synthetic sign-in test value");
+    fireEvent.submit(screen.getByRole("button", { name: "Sign in" }).closest("form")!);
+
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Sign-in is temporarily unavailable. Try again later."));
+    expect(screen.queryByText("Your session expired. Sign in again to continue.")).not.toBeInTheDocument();
+  });
+
+  it("tears down Overview polling and aborts its requests when a dashboard 401 expires the session", async () => {
+    const user = userEvent.setup();
+    const intervals: number[] = [];
+    const clearedIntervals: number[] = [];
+    const dashboardSignals: AbortSignal[] = [];
+    const setInterval = vi.spyOn(window, "setInterval").mockImplementation((_handler, timeout) => {
+      const id = intervals.length + 1;
+      intervals.push(timeout === 30_000 ? id : -id);
+      return id as unknown as number;
+    });
+    vi.spyOn(window, "clearInterval").mockImplementation((id) => {
+      clearedIntervals.push(id as unknown as number);
+    });
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url === "/auth/session") return response(200, { user: regularUser, csrf_token: "synthetic-session-token" });
+      if (url.startsWith("/dashboard/") || url.startsWith("/products?")) {
+        if (url.startsWith("/dashboard/summary?")) dashboardSignals.push(init?.signal as AbortSignal);
+        return response(401, {});
+      }
+      if (url === "/auth/csrf") return response(200, { csrf_token: "synthetic-prelogin-token" });
+      throw new Error(`Unexpected request ${url}`);
+    });
+
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Overview Dashboard" })).toBeVisible();
+    await user.click(screen.getByRole("combobox", { name: "Analysis engine" }));
+    await user.click(screen.getByRole("option", { name: "Local Classification" }));
+    await user.click(screen.getByRole("combobox", { name: "Taxonomy version" }));
+    await user.click(screen.getByRole("option", { name: /v1/ }));
+
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your session expired");
+    expect(setInterval).toHaveBeenCalledWith(expect.any(Function), 30_000);
+    expect(intervals.filter((id) => id > 0)).toHaveLength(1);
+    expect(clearedIntervals).toContain(intervals.find((id) => id > 0));
+    expect(dashboardSignals.length).toBeGreaterThan(0);
+    expect(dashboardSignals.every((signal) => signal.aborted)).toBe(true);
+  });
+
+  it("returns from forced password change expiry without replaying the mutation after sign-in", async () => {
+    const user = userEvent.setup();
+    const passwordChangeCalls: Array<{ url: string; method: string | undefined }> = [];
+    let authenticatedAgain = false;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url === "/auth/session") return response(200, { user: temporaryUser, csrf_token: "synthetic-session-token" });
+      if (url === "/auth/password-change") {
+        passwordChangeCalls.push({ url, method: init?.method });
+        return response(401, {});
+      }
+      if (url === "/auth/csrf") return response(200, { csrf_token: "synthetic-prelogin-token" });
+      if (url === "/auth/login") {
+        authenticatedAgain = true;
+        return response(200, { user: regularUser, csrf_token: "synthetic-new-session-token" });
+      }
+      throw new Error(`Unexpected request ${url}`);
+    });
+
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Change your temporary password" })).toBeVisible();
+    await user.type(screen.getByLabelText(/^Temporary password/), "synthetic current test value");
+    await user.type(screen.getByLabelText(/^New password/), "synthetic new test value");
+    await user.click(screen.getByRole("button", { name: "Update password" }));
+
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your session expired");
+    expect(screen.queryByLabelText(/^Temporary password/)).not.toBeInTheDocument();
+    expect(passwordChangeCalls).toHaveLength(1);
+
+    await user.type(screen.getByRole("textbox", { name: "Email" }), "business@example.test");
+    await user.type(screen.getByLabelText(/^Password/), "synthetic sign-in test value");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByRole("heading", { name: "Overview Dashboard" })).toBeVisible();
+    expect(authenticatedAgain).toBe(true);
+    expect(passwordChangeCalls).toHaveLength(1);
   });
 
   it("shows Admin templates and maps columns before creating a safe preview", async () => {

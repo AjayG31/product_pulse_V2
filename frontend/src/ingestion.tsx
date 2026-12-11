@@ -26,6 +26,7 @@ import {
 } from "@mui/material";
 
 import { useAuth } from "./auth";
+import { apiFetch } from "./api";
 
 type UploadKind = "REVIEWS" | "RETURNS" | "PRODUCT_REFERENCE" | "SUPPLIER_REFERENCE" | "BATCH_REFERENCE";
 type ReferenceOutcome = {
@@ -215,7 +216,7 @@ export function AdminIngestion() {
     setJobsLoading(true);
     setJobsError("");
     try {
-      const response = await fetch(`/admin/ingestion/jobs?page=${requestedPage}&page_size=50`, { credentials: "include" });
+      const response = await apiFetch(`/admin/ingestion/jobs?page=${requestedPage}&page_size=50`, { credentials: "include" });
       if (!response.ok) throw new Error(await safeProblem(response));
       const result = (await response.json()) as {
         items: AdminIngestionJob[];
@@ -223,7 +224,7 @@ export function AdminIngestion() {
       };
       const enriched = await Promise.all(result.items.map(async (job) => {
         try {
-          const previewResponse = await fetch(`/admin/ingestion/previews/${encodeURIComponent(job.preview_id)}`, {
+          const previewResponse = await apiFetch(`/admin/ingestion/previews/${encodeURIComponent(job.preview_id)}`, {
             credentials: "include",
           });
           if (!previewResponse.ok) return job;
@@ -254,7 +255,7 @@ export function AdminIngestion() {
     setRetryingJobId(jobId);
     setJobMessage("");
     try {
-      const response = await fetch(`/admin/ingestion/jobs/${encodeURIComponent(jobId)}/retry`, {
+      const response = await apiFetch(`/admin/ingestion/jobs/${encodeURIComponent(jobId)}/retry`, {
         method: "POST",
         credentials: "include",
         headers: { "X-CSRF-Token": csrfToken, "Idempotency-Key": key },
@@ -336,7 +337,7 @@ export function AdminIngestion() {
         target_field: mappings[source_column_index],
       }))));
       form.append("file", file, file.name);
-      const response = await fetch("/admin/ingestion/previews", {
+      const response = await apiFetch("/admin/ingestion/previews", {
         method: "POST",
         credentials: "include",
         headers: { "X-CSRF-Token": csrfToken, "Idempotency-Key": crypto.randomUUID() },
@@ -359,7 +360,7 @@ export function AdminIngestion() {
   }
 
   async function loadRows(previewId: string, requestedPage: number) {
-    const response = await fetch(`/admin/ingestion/previews/${encodeURIComponent(previewId)}/rows?page=${requestedPage}&page_size=50`, {
+    const response = await apiFetch(`/admin/ingestion/previews/${encodeURIComponent(previewId)}/rows?page=${requestedPage}&page_size=50`, {
       credentials: "include",
     });
     if (!response.ok) throw new Error(await safeProblem(response));
@@ -394,7 +395,7 @@ export function AdminIngestion() {
       };
       if (processingModeRequired) confirmationBody.processing_mode = processingMode as ProcessingMode;
       if (processingMode === "LOCAL_HYBRID") confirmationBody.synthetic_data_acknowledged = syntheticDataAcknowledged;
-      const response = await fetch(`/admin/ingestion/previews/${encodeURIComponent(preview.preview_id)}/confirm`, {
+      const response = await apiFetch(`/admin/ingestion/previews/${encodeURIComponent(preview.preview_id)}/confirm`, {
         method: "POST",
         credentials: "include",
         headers: {

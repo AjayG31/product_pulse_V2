@@ -23,6 +23,7 @@ import {
 } from "@mui/material";
 
 import { useAuth } from "./auth";
+import { apiFetch } from "./api";
 
 type ConflictKind = "SOURCE_PAYLOAD" | "REFERENCE_MAPPING";
 type ConflictState = "PENDING" | "RESOLVED" | "DISMISSED";
@@ -116,7 +117,7 @@ export function AdminConflictReview() {
     if (kindFilter) query.set("conflict_kind", kindFilter);
     setQueueLoading(true);
     setQueueError("");
-    fetch(`${CONFLICTS_URL}?${query.toString()}`, { credentials: "include" })
+    apiFetch(`${CONFLICTS_URL}?${query.toString()}`, { credentials: "include" })
       .then(async (response) => {
         if (!response.ok) throw new Error(await apiError(response));
         return (await response.json()) as ConflictPage;
@@ -152,7 +153,7 @@ export function AdminConflictReview() {
     let active = true;
     setDetailLoading(true);
     setDetailError("");
-    fetch(`${CONFLICTS_URL}/${encodeURIComponent(selectedId)}`, { credentials: "include" })
+    apiFetch(`${CONFLICTS_URL}/${encodeURIComponent(selectedId)}`, { credentials: "include" })
       .then(async (response) => {
         if (!response.ok) throw new Error(await apiError(response));
         return (await response.json()) as Conflict;
@@ -197,7 +198,7 @@ export function AdminConflictReview() {
       body.expected_existing_value_hash = detail.existing_value_hash;
     }
     try {
-      const response = await fetch(`${CONFLICTS_URL}/${encodeURIComponent(detail.conflict_id)}/resolve`, {
+      const response = await apiFetch(`${CONFLICTS_URL}/${encodeURIComponent(detail.conflict_id)}/resolve`, {
         method: "POST",
         credentials: "include",
         headers: {

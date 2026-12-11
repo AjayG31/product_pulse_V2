@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   Alert,
   Avatar,
@@ -135,12 +135,17 @@ function SmallIcon({ name, size = 20 }: { name: string; size?: number }) {
 }
 
 function LoginPage() {
-  const { signIn } = useAuth();
+  const { signIn, sessionExpired, clearSessionExpiredNotice } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [csrfToken, setCsrfToken] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (sessionExpired) headingRef.current?.focus();
+  }, [sessionExpired]);
 
   useEffect(() => {
     let current = true;
@@ -162,6 +167,7 @@ function LoginPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    clearSessionExpiredNotice();
     setError("");
     setLoading(true);
     try {
@@ -183,10 +189,11 @@ function LoginPage() {
         <AuthBrand />
         <Card variant="outlined">
           <CardContent>
-            <Typography component="h1" variant="h4" gutterBottom>Sign in</Typography>
+            <Typography ref={headingRef} component="h1" variant="h4" tabIndex={-1} gutterBottom>Sign in</Typography>
             <Typography color="text.secondary" sx={{ mb: 3 }}>Use your ProductPulse account to continue.</Typography>
             <Box component="form" onSubmit={submit} noValidate>
               <Stack spacing={2}>
+                {sessionExpired && <Alert role="alert" aria-live="assertive" severity="warning">Your session expired. Sign in again to continue.</Alert>}
                 <TextField autoComplete="username" label="Email" name="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required fullWidth />
                 <TextField autoComplete="current-password" label="Password" name="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required fullWidth />
                 {error && <Alert role="alert" severity="error">{error}</Alert>}

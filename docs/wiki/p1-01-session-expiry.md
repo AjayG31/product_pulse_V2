@@ -1,0 +1,7 @@
+# P1-01 expired-session remediation
+
+On 11 December 2026, the Product Owner lifted the P1-01 security hold for a bounded frontend remediation and authorized ticket PP-074. The ticket is scoped to clearing protected client state on 401 after an active session, returning to Sign-In, accessible notice/focus, aborting session-scoped requests, and preserving the forced temporary-password flow. Backend authentication, cookie, and CSRF behavior were not changed. [Ticket PP-074](../../tickets/PP-074.md) · [Acceptance evidence](../evidence/security/PP-074.txt)
+
+On 11 December 2026, the shared frontend API layer was routed through an active-session 401 handler. Signed-out session bootstrap, pre-login CSRF bootstrap, and login remain separate paths so startup 401 and invalid-credential responses do not become session-expiry notices. Authenticated calls use a session AbortController; the protected workspace is removed when AuthProvider clears its user. No mutating request is retried by the wrapper. This statement records that dated worktree result; no commit was created.
+
+On 11 December 2026, frontend tests reported 35 passed across six files, focused auth/app tests reported 18 passed, the TypeScript/Vite production build passed, and `git diff --check` passed. The read-only backend `tests/test_auth.py` check could not run offline because its locked SQLAlchemy wheel was absent from cache. PP-074 therefore remains blocked under AGENTS.md pending that check. No manual browser check was recorded. [Evidence](../evidence/security/PP-074.txt)
