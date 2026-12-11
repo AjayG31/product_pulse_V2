@@ -89,9 +89,9 @@ describe("Admin user management", () => {
 
     render(<App />);
     await user.click(await screen.findByRole("button", { name: "User Management" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Loading user accounts");
+    expect(await screen.findByText(/Loading user accounts/)).toBeVisible();
     finishList?.(response(200, page([])));
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("No user accounts match these filters."));
+    await waitFor(() => expect(screen.getByText("No user accounts match these filters.")).toBeVisible());
     await user.click(screen.getByRole("button", { name: "Refresh users" }));
     expect(await screen.findByText("target@example.test")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Refresh users" }));

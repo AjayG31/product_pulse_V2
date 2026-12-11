@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Alert,
-  Button,
   Card,
   CardContent,
   Dialog,
@@ -24,6 +23,10 @@ import {
 
 import { useAuth, type PublicUser } from "./auth";
 import { apiFetch } from "./api";
+import { ActionButton } from "./components/ui/ActionButton";
+import { RefreshIcon } from "./components/ui/AccessibilityFoundation";
+import { StatusBadge } from "./components/ui/StatusBadge";
+import { DisabledControlReason } from "./components/ui/DisabledControlReason";
 
 type UserRole = PublicUser["role"];
 type UserStatus = PublicUser["status"];
@@ -252,6 +255,11 @@ export function AdminUserManagement() {
   }
 
   const actionsDisabled = loading || Boolean(loadError) || !csrfToken;
+  const actionsDisabledReason = loadError
+    ? "Refresh the user list before managing accounts."
+    : loading
+      ? "Wait for the user list to finish loading."
+      : "The session security token is not ready yet.";
 
   return (
     <Stack spacing={2}>
@@ -264,8 +272,8 @@ export function AdminUserManagement() {
                 <Typography color="text.secondary">Provision and manage Admin and Business User accounts.</Typography>
               </div>
               <Stack direction="row" spacing={1}>
-                <Button onClick={() => setReloadKey((value) => value + 1)} disabled={loading}>Refresh users</Button>
-                <Button variant="contained" onClick={openCreate} disabled={!csrfToken}>Provision user</Button>
+                <ActionButton intent="tertiary" startIcon={<RefreshIcon />} onClick={() => setReloadKey((value) => value + 1)} disabled={loading} disabledReason="The user list is refreshing.">Refresh users</ActionButton>
+                <ActionButton intent="primary" onClick={openCreate} disabled={!csrfToken} disabledReason="The session security token is not ready yet.">Provision user</ActionButton>
               </Stack>
             </Stack>
 
@@ -322,18 +330,18 @@ export function AdminUserManagement() {
                       <TableRow key={managedUser.user_id}>
                         <TableCell>{managedUser.email}</TableCell>
                         <TableCell>{roleLabel(managedUser.role)}</TableCell>
-                        <TableCell>{statusLabel(managedUser.status)}</TableCell>
+                        <TableCell><StatusBadge tone={managedUser.status === "ACTIVE" ? "success" : "neutral"}>{statusLabel(managedUser.status)}</StatusBadge></TableCell>
                         <TableCell>{managedUser.must_change_password ? "Yes" : "No"}</TableCell>
                         <TableCell>{managedUser.created_at} (UTC)</TableCell>
                         <TableCell>
                           <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-                            <Button onClick={() => openReset(managedUser)} disabled={actionsDisabled} aria-label={`Reset password for ${managedUser.email}`}>
+                            <ActionButton intent="secondary" onClick={() => openReset(managedUser)} disabled={actionsDisabled} disabledReason={actionsDisabledReason} aria-label={`Reset password for ${managedUser.email}`}>
                               Reset password
-                            </Button>
+                            </ActionButton>
                             {managedUser.status === "ACTIVE" && (
-                              <Button color="error" onClick={() => { setDeactivateTarget(managedUser); setDeactivateError(""); }} disabled={actionsDisabled} aria-label={`Deactivate ${managedUser.email}`}>
+                              <ActionButton intent="destructive" onClick={() => { setDeactivateTarget(managedUser); setDeactivateError(""); }} disabled={actionsDisabled} disabledReason={actionsDisabledReason} aria-label={`Deactivate ${managedUser.email}`}>
                                 Deactivate
-                              </Button>
+                              </ActionButton>
                             )}
                           </Stack>
                         </TableCell>
@@ -342,9 +350,9 @@ export function AdminUserManagement() {
                   </TableBody>
                 </Table>
                 <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                  <Button onClick={() => setPageNumber((value) => Math.max(1, value - 1))} disabled={loading || pageInfo.page <= 1}>Previous page</Button>
+                  <ActionButton intent="secondary" onClick={() => setPageNumber((value) => Math.max(1, value - 1))} disabled={loading || pageInfo.page <= 1} disabledReason={loading ? "User accounts are loading." : "You are already on the first page."}>Previous page</ActionButton>
                   <Typography aria-live="polite">Page {pageInfo.page} of {Math.max(1, pageInfo.total_pages)} ({pageInfo.total_items} users)</Typography>
-                  <Button onClick={() => setPageNumber((value) => value + 1)} disabled={loading || pageInfo.page >= pageInfo.total_pages}>Next page</Button>
+                  <ActionButton intent="secondary" onClick={() => setPageNumber((value) => value + 1)} disabled={loading || pageInfo.page >= pageInfo.total_pages} disabledReason={loading ? "User accounts are loading." : "You are already on the last page."}>Next page</ActionButton>
                 </Stack>
               </>
             )}
@@ -359,7 +367,10 @@ export function AdminUserManagement() {
             <Stack spacing={2} sx={{ pt: 1, minWidth: { sm: 420 } }}>
               <Typography color="text.secondary">The user must change this temporary password before normal use. Hand it directly to the verified user in person; ProductPulse does not email credentials.</Typography>
               {createError && <Alert severity="error">{createError}</Alert>}
-              <TextField label="Email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required disabled={savingCreate} slotProps={{ htmlInput: { maxLength: 320 } }} />
+              <DisabledControlReason disabled={savingCreate} label="Email" reason="User provisioning is in progress.">
+                <TextField label="Email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required disabled={savingCreate} slotProps={{ htmlInput: { maxLength: 320 } }} />
+              </DisabledControlReason>
+              <DisabledControlReason disabled={savingCreate} label="Role" reason="User provisioning is in progress.">
               <FormControl required disabled={savingCreate}>
                 <InputLabel id="new-user-role-label">Role</InputLabel>
                 <Select labelId="new-user-role-label" label="Role" value={role} onChange={(event) => setRole(event.target.value as "" | UserRole)}>
@@ -368,6 +379,8 @@ export function AdminUserManagement() {
                   <MenuItem value="BUSINESS_USER">Business User</MenuItem>
                 </Select>
               </FormControl>
+              </DisabledControlReason>
+              <DisabledControlReason disabled={savingCreate} label="Temporary password" reason="User provisioning is in progress.">
               <TextField
                 label="Temporary password"
                 type="password"
@@ -379,13 +392,14 @@ export function AdminUserManagement() {
                 helperText="Use 15–128 characters. The server checks the full password policy."
                 slotProps={{ htmlInput: { minLength: 15, maxLength: 128 } }}
               />
+              </DisabledControlReason>
             </Stack>
           </DialogContent>
           <DialogActions>
-            <Button onClick={dismissCreate} disabled={savingCreate}>Cancel</Button>
-            <Button type="submit" variant="contained" disabled={savingCreate || !csrfToken || !role || initialPassword.length < 15 || initialPassword.length > 128}>
+            <ActionButton intent="secondary" onClick={dismissCreate} disabled={savingCreate} disabledReason="Wait for user provisioning to finish before closing this form.">Cancel</ActionButton>
+            <ActionButton type="submit" intent="primary" disabled={savingCreate || !csrfToken || !role || initialPassword.length < 15 || initialPassword.length > 128} disabledReason={savingCreate ? "User provisioning is in progress." : !csrfToken ? "The session security token is not ready yet." : !role ? "Choose an account role before provisioning." : initialPassword.length < 15 ? "Enter a temporary password with at least 15 characters." : "The temporary password must be no more than 128 characters."}>
               {savingCreate ? "Provisioning…" : "Provision user"}
-            </Button>
+            </ActionButton>
           </DialogActions>
         </form>
       </Dialog>
@@ -399,10 +413,10 @@ export function AdminUserManagement() {
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDeactivateTarget(null)} disabled={savingDeactivate}>Cancel</Button>
-          <Button color="error" variant="contained" onClick={submitDeactivation} disabled={savingDeactivate || !csrfToken}>
+          <ActionButton intent="secondary" onClick={() => setDeactivateTarget(null)} disabled={savingDeactivate} disabledReason="Wait for deactivation to finish before closing this confirmation.">Cancel</ActionButton>
+          <ActionButton intent="destructive" onClick={submitDeactivation} disabled={savingDeactivate || !csrfToken} disabledReason={savingDeactivate ? "Account deactivation is in progress." : "The session security token is not ready yet."}>
             {savingDeactivate ? "Deactivating…" : "Confirm deactivation"}
-          </Button>
+          </ActionButton>
         </DialogActions>
       </Dialog>
 
@@ -413,6 +427,7 @@ export function AdminUserManagement() {
             <Stack spacing={2} sx={{ pt: 1, minWidth: { sm: 420 } }}>
               <Typography color="text.secondary">For {resetTarget?.email}. All active sessions will be revoked, and the user must change the temporary password before normal use. Hand it directly to the verified user in person.</Typography>
               {resetError && <Alert severity="error">{resetError}</Alert>}
+              <DisabledControlReason disabled={savingReset} label="Temporary password" reason="Password reset is in progress.">
               <TextField
                 label="Temporary password"
                 type="password"
@@ -424,13 +439,14 @@ export function AdminUserManagement() {
                 helperText="Use 15–128 characters. The server checks the full password policy."
                 slotProps={{ htmlInput: { minLength: 15, maxLength: 128 } }}
               />
+              </DisabledControlReason>
             </Stack>
           </DialogContent>
           <DialogActions>
-            <Button onClick={dismissReset} disabled={savingReset}>Cancel</Button>
-            <Button type="submit" variant="contained" disabled={savingReset || !csrfToken || temporaryPassword.length < 15 || temporaryPassword.length > 128}>
+            <ActionButton intent="secondary" onClick={dismissReset} disabled={savingReset} disabledReason="Wait for password reset to finish before closing this form.">Cancel</ActionButton>
+            <ActionButton type="submit" intent="primary" disabled={savingReset || !csrfToken || temporaryPassword.length < 15 || temporaryPassword.length > 128} disabledReason={savingReset ? "Password reset is in progress." : !csrfToken ? "The session security token is not ready yet." : temporaryPassword.length < 15 ? "Enter a temporary password with at least 15 characters." : "The temporary password must be no more than 128 characters."}>
               {savingReset ? "Resetting…" : "Set temporary password"}
-            </Button>
+            </ActionButton>
           </DialogActions>
         </form>
       </Dialog>

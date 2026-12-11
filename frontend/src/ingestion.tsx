@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import {
   Alert,
   Box,
-  Button,
   Card,
   CardContent,
   Chip,
@@ -27,6 +26,11 @@ import {
 
 import { useAuth } from "./auth";
 import { apiFetch } from "./api";
+import { ActionButton } from "./components/ui/ActionButton";
+import { JobIdentifierLink } from "./components/ui/JobIdentifierLink";
+import { RefreshIcon } from "./components/ui/AccessibilityFoundation";
+import { StatusBadge } from "./components/ui/StatusBadge";
+import { DisabledControlReason } from "./components/ui/DisabledControlReason";
 
 type UploadKind = "REVIEWS" | "RETURNS" | "PRODUCT_REFERENCE" | "SUPPLIER_REFERENCE" | "BATCH_REFERENCE";
 type ReferenceOutcome = {
@@ -200,6 +204,7 @@ export function AdminIngestion() {
   const [jobsTotalPages, setJobsTotalPages] = useState(1);
   const [retryingJobId, setRetryingJobId] = useState("");
   const [jobMessage, setJobMessage] = useState("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const retryKeys = useRef<Record<string, string>>({});
   const [page, setPage] = useState(1);
   const activeStep = confirmedJob ? 4 : preview ? 3 : loading && file ? 2 : file ? 1 : 0;
@@ -428,21 +433,22 @@ export function AdminIngestion() {
           </Stepper>
           <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
             {KINDS.map((item) => (
-              <Button key={item.value} component="a" href={`/admin/ingestion/templates/${item.value}`} variant="text" disabled={confirming}>
+              <ActionButton key={item.value} component="a" href={`/admin/ingestion/templates/${item.value}`} intent="tertiary" disabled={confirming} disabledReason="Finish import confirmation before opening a template download.">
                 Download {item.label} template
-              </Button>
+              </ActionButton>
             ))}
           </Stack>
           <Box>
             <Typography component="h3" variant="subtitle1">Synthetic LOCAL_HYBRID samples</Typography>
             <Typography variant="body2" color="text.secondary">These versioned examples contain synthetic feedback only. Reviews and Returns can be previewed independently.</Typography>
             <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", mt: 0.5 }}>
-              <Button component="a" href="/samples/local-hybrid-samples-v1/reviews-v2.csv" download variant="text">Download synthetic Reviews-v2 sample</Button>
-              <Button component="a" href="/samples/local-hybrid-samples-v1/returns-v2.csv" download variant="text">Download synthetic Returns-v2 sample</Button>
-              <Button component="a" href="/samples/local-hybrid-samples-v1/manifest.json" download variant="text">Download sample manifest</Button>
+              <ActionButton component="a" href="/samples/local-hybrid-samples-v1/reviews-v2.csv" download intent="tertiary">Download synthetic Reviews-v2 sample</ActionButton>
+              <ActionButton component="a" href="/samples/local-hybrid-samples-v1/returns-v2.csv" download intent="tertiary">Download synthetic Returns-v2 sample</ActionButton>
+              <ActionButton component="a" href="/samples/local-hybrid-samples-v1/manifest.json" download intent="tertiary">Download sample manifest</ActionButton>
             </Stack>
           </Box>
-          <FormControl fullWidth sx={{ maxWidth: 460 }}>
+          <DisabledControlReason disabled={confirming} label="CSV type" reason="Wait for import confirmation to finish before changing the CSV type." fullWidth>
+          <FormControl fullWidth sx={{ maxWidth: 460 }} disabled={confirming}>
             <InputLabel id="upload-kind-label">CSV type</InputLabel>
             <Select
               labelId="upload-kind-label"
@@ -462,10 +468,9 @@ export function AdminIngestion() {
               {KINDS.map((item) => <MenuItem key={item.value} value={item.value}>{item.label}</MenuItem>)}
             </Select>
           </FormControl>
-          <Button component="label" variant="outlined" sx={{ alignSelf: "flex-start" }} disabled={confirming}>
-            Choose CSV file
-            <input hidden type="file" accept=".csv,text/csv" aria-label="CSV file" disabled={confirming} onChange={chooseFile} />
-          </Button>
+          </DisabledControlReason>
+          <ActionButton intent="secondary" sx={{ alignSelf: "flex-start" }} onClick={() => fileInputRef.current?.click()} disabled={confirming} disabledReason="Wait for import confirmation to finish before choosing another CSV file.">Choose CSV file</ActionButton>
+          <input ref={fileInputRef} hidden type="file" accept=".csv,text/csv" aria-label="CSV file" disabled={confirming} onChange={chooseFile} />
           {file && <Chip icon={<span aria-hidden="true">✓</span>} label={`Selected file · ${file.name}`} color="success" variant="outlined" sx={{ alignSelf: "flex-start", maxWidth: "100%" }} />}
           {headers.length > 0 && (
             <Box>
@@ -477,7 +482,8 @@ export function AdminIngestion() {
                   return (
                     <Stack key={`${index}-${header}`} direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ alignItems: { sm: "center" } }}>
                       <Typography sx={{ minWidth: 220, overflowWrap: "anywhere" }}>{label}</Typography>
-                      <FormControl fullWidth size="small">
+                      <DisabledControlReason disabled={confirming} label={`Canonical field for source column ${index + 1}`} reason="Wait for import confirmation to finish before changing source mappings." fullWidth>
+                      <FormControl fullWidth size="small" disabled={confirming}>
                         <InputLabel id={`mapping-label-${index}`}>Canonical field for source column {index + 1}</InputLabel>
                         <Select
                           labelId={`mapping-label-${index}`}
@@ -497,12 +503,13 @@ export function AdminIngestion() {
                         >
                           <MenuItem value=""><em>Choose a field</em></MenuItem>
                           {choices.map((target) => (
-                            <MenuItem key={target} value={target} disabled={target !== "IGNORE" && usedByOther.has(target)}>
-                              {target === "IGNORE" ? "IGNORE" : `${target}${required.includes(target) ? " (required)" : " (optional)"}`}
+                          <MenuItem key={target} value={target} disabled={target !== "IGNORE" && usedByOther.has(target)}>
+                              {target === "IGNORE" ? "IGNORE" : `${target}${required.includes(target) ? " (required)" : " (optional)"}${target !== "IGNORE" && usedByOther.has(target) ? " (already assigned)" : ""}`}
                             </MenuItem>
                           ))}
                         </Select>
                       </FormControl>
+                      </DisabledControlReason>
                     </Stack>
                   );
                 })}
@@ -510,9 +517,9 @@ export function AdminIngestion() {
             </Box>
           )}
           {error && <Alert role="alert" severity="error">{error}</Alert>}
-          <Button variant="contained" onClick={createPreview} disabled={!file || !mappingValid || loading || confirming} sx={{ alignSelf: "flex-start" }}>
+          <ActionButton intent="primary" onClick={createPreview} disabled={!file || !mappingValid || loading || confirming} disabledReason={loading ? "Preview validation is in progress." : confirming ? "Import confirmation is in progress." : !file ? "Choose a CSV file before creating a preview." : "Map all required source columns before creating a preview."} sx={{ alignSelf: "flex-start" }}>
             {loading ? "Validating preview…" : "Validate and create preview"}
-          </Button>
+          </ActionButton>
           {preview && (
             <Box>
               <Stack spacing={1.25}>
@@ -530,9 +537,9 @@ export function AdminIngestion() {
                 <Typography variant="caption" color="text.secondary">File size: {preview.file_size_bytes} bytes · Parser: {preview.parser_contract_version} · Verified SHA-256: {preview.verified_sha256}</Typography>
               </Stack>
               {preview.rejection_report?.available && preview.rejection_report.href && (
-                <Button component="a" href={preview.rejection_report.href} download variant="outlined">
+                <ActionButton component="a" href={preview.rejection_report.href} download intent="secondary">
                   Download rejection report
-                </Button>
+                </ActionButton>
               )}
               <TableContainer sx={{ mt: 1.5 }}><Table size="small" aria-label="Preview row outcomes">
                 <TableHead><TableRow><TableCell>Row</TableCell><TableCell>Status</TableCell><TableCell>Source identity</TableCell><TableCell>Reference outcomes</TableCell><TableCell>Reason</TableCell></TableRow></TableHead>
@@ -559,9 +566,9 @@ export function AdminIngestion() {
                 </TableBody>
               </Table></TableContainer>
               <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
-                <Button onClick={() => void changePage(page - 1)} disabled={page <= 1 || loading || confirming}>Previous</Button>
+                <ActionButton intent="secondary" onClick={() => void changePage(page - 1)} disabled={page <= 1 || loading || confirming} disabledReason={loading || confirming ? "Wait for the current import step to finish." : "You are already on the first preview page."}>Previous</ActionButton>
                 <Typography sx={{ alignSelf: "center" }}>Page {page}</Typography>
-                <Button onClick={() => void changePage(page + 1)} disabled={rows.length < 50 || loading || confirming}>Next</Button>
+                <ActionButton intent="secondary" onClick={() => void changePage(page + 1)} disabled={rows.length < 50 || loading || confirming} disabledReason={loading || confirming ? "Wait for the current import step to finish." : "There are no more preview rows."}>Next</ActionButton>
               </Stack>
               {preview.state === "READY" && preview.counts.accepted_rows > 0 && (
                 <Stack spacing={1.5} sx={{ mt: 2, maxWidth: 460 }}>
@@ -572,7 +579,8 @@ export function AdminIngestion() {
                           The server verified the approved synthetic reviews fixture. Local Classification uses deterministic local rules; live OpenAI analysis is not active in this workspace.
                         </Alert>
                       )}
-                      <FormControl fullWidth>
+                      <DisabledControlReason disabled={Boolean(confirmedJob) || confirming} label="Processing mode" reason={confirmedJob ? "This import has already been confirmed." : "Import confirmation is in progress."} fullWidth>
+                      <FormControl fullWidth disabled={Boolean(confirmedJob) || confirming}>
                         <InputLabel id="processing-mode-label">Processing mode</InputLabel>
                         <Select
                           labelId="processing-mode-label"
@@ -593,22 +601,25 @@ export function AdminIngestion() {
                           <MenuItem value="LOCAL_HYBRID">Local Hybrid Classification · synthetic only</MenuItem>
                         </Select>
                       </FormControl>
+                      </DisabledControlReason>
                       {processingMode === "LOCAL_HYBRID" && <>
                         <Alert severity="warning">
                           Local Hybrid uses the pinned model on this server. Use synthetic data only. This acknowledgement is recorded but does not prove the data is synthetic; real customer data is not permitted. Processing stays local and does not call OpenAI.
                         </Alert>
-                        <FormControlLabel
-                          control={<Checkbox checked={syntheticDataAcknowledged} onChange={(event) => setSyntheticDataAcknowledged(event.target.checked)} disabled={Boolean(confirmedJob) || confirming} />}
-                          label="I acknowledge this file contains synthetic data."
-                        />
+                        <DisabledControlReason disabled={Boolean(confirmedJob) || confirming} label="Synthetic-data acknowledgement" reason={confirmedJob ? "This import has already been confirmed." : "Import confirmation is in progress."} fullWidth>
+                          <FormControlLabel
+                            control={<Checkbox checked={syntheticDataAcknowledged} onChange={(event) => setSyntheticDataAcknowledged(event.target.checked)} disabled={Boolean(confirmedJob) || confirming} />}
+                            label="I acknowledge this file contains synthetic data."
+                          />
+                        </DisabledControlReason>
                       </>}
                     </>
                   ) : (
                     <Typography color="text.secondary">Reference imports do not use a classification processing mode.</Typography>
                   )}
-          <Button variant="contained" onClick={() => void confirmImport()} disabled={(needsProcessingMode(preview.upload_kind) && !processingMode) || (processingMode === "LOCAL_HYBRID" && !syntheticDataAcknowledged) || Boolean(confirmedJob) || confirming}>
+          <ActionButton intent="primary" onClick={() => void confirmImport()} disabled={(needsProcessingMode(preview.upload_kind) && !processingMode) || (processingMode === "LOCAL_HYBRID" && !syntheticDataAcknowledged) || Boolean(confirmedJob) || confirming} disabledReason={confirming ? "Import confirmation is in progress." : confirmedJob ? "This preview has already been confirmed." : needsProcessingMode(preview.upload_kind) && !processingMode ? "Choose a processing mode before confirming this import." : "Acknowledge the synthetic-only requirement before confirming Local Hybrid processing."}>
                     {confirming ? "Confirming import…" : "Confirm import"}
-                  </Button>
+                  </ActionButton>
                 </Stack>
               )}
               {confirmedJob && (
@@ -626,11 +637,12 @@ export function AdminIngestion() {
     <Card variant="outlined" sx={{ mt: 3 }}>
       <CardContent>
         <Stack spacing={2}>
-          <Typography component="h2" variant="h5">Processing History</Typography>
-          <Typography color="text.secondary">Review import status and retry eligibility. Recovery is available only when the server confirms safe replay.</Typography>
-          <Button variant="outlined" onClick={() => void loadJobs()} disabled={jobsLoading} sx={{ alignSelf: "flex-start" }}>
-            {jobsLoading ? "Refreshing jobs…" : "Refresh jobs"}
-          </Button>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "space-between", alignItems: { sm: "center" } }}>
+            <Box><Typography component="h2" variant="h5">Processing History</Typography><Typography color="text.secondary">Review import status and retry eligibility. Recovery is available only when the server confirms safe replay.</Typography></Box>
+            <ActionButton intent="tertiary" startIcon={<RefreshIcon />} onClick={() => void loadJobs()} disabled={jobsLoading} disabledReason="Processing history is refreshing.">
+              {jobsLoading ? "Refreshing jobs…" : "Refresh jobs"}
+            </ActionButton>
+          </Stack>
           {jobsError && <Alert role="alert" severity="error">{jobsError}</Alert>}
           {jobMessage && <Alert role="status" severity={jobMessage.startsWith("Recovery queued") ? "success" : "info"}>{jobMessage}</Alert>}
           <TableContainer><Table size="small" aria-label="Processing History">
@@ -645,14 +657,14 @@ export function AdminIngestion() {
               {jobs.map((job) => (
                 <TableRow key={job.job_id}>
                   <TableCell>
-                    <a href={`/admin/ingestion/previews/${encodeURIComponent(job.preview_id)}`}>{job.job_id}</a>
+                    <JobIdentifierLink href={`/admin/ingestion/previews/${encodeURIComponent(job.preview_id)}`}>{job.job_id}</JobIdentifierLink>
                     {job.rejection_report?.available && job.rejection_report.href && (
-                      <Button component="a" size="small" href={job.rejection_report.href} download>Report</Button>
+                      <ActionButton component="a" size="small" href={job.rejection_report.href} download intent="secondary">Report</ActionButton>
                     )}
                   </TableCell>
                   <TableCell>{job.upload_kind ?? "—"}</TableCell>
                   <TableCell>{processingModeLabel(job.processing_mode)}</TableCell>
-                  <TableCell><Chip size="small" label={stateLabel(job.status)} color={job.status === "COMPLETED" ? "success" : job.status === "FAILED" ? "error" : job.status === "PARTIAL" ? "warning" : "default"} variant="outlined" /></TableCell>
+                  <TableCell><StatusBadge tone={job.status === "COMPLETED" ? "success" : job.status === "FAILED" ? "error" : job.status === "PARTIAL" ? "warning" : "neutral"}>{stateLabel(job.status)}</StatusBadge></TableCell>
                   <TableCell>
                     {(job.upload_kind?.endsWith("_REFERENCE") ? job.counts.accepted_rows : job.counts.persisted_feedback)}/{job.counts.total_rows}
                   </TableCell>
@@ -661,13 +673,15 @@ export function AdminIngestion() {
                   <TableCell>{job.retry_eligibility.reason_code}</TableCell>
                   <TableCell>
                     {job.retry_eligibility.eligible && (
-                      <Button
+                      <ActionButton
                         size="small"
+                        intent="secondary"
                         onClick={() => void retryJob(job.job_id)}
                         disabled={retryingJobId === job.job_id}
+                        disabledReason="A recovery request for this job is already in progress."
                       >
                         {retryingJobId === job.job_id ? "Retrying…" : "Retry"}
-                      </Button>
+                      </ActionButton>
                     )}
                     {!job.retry_eligibility.eligible && "—"}
                   </TableCell>
@@ -679,9 +693,9 @@ export function AdminIngestion() {
             </TableBody>
           </Table></TableContainer>
           <Stack direction="row" spacing={1}>
-            <Button onClick={() => void loadJobs(jobsPage - 1)} disabled={jobsPage <= 1 || jobsLoading}>Previous jobs</Button>
+            <ActionButton intent="secondary" onClick={() => void loadJobs(jobsPage - 1)} disabled={jobsPage <= 1 || jobsLoading} disabledReason={jobsLoading ? "Processing history is loading." : "You are already on the first jobs page."}>Previous jobs</ActionButton>
             <Typography sx={{ alignSelf: "center" }}>Page {jobsPage} of {jobsTotalPages}</Typography>
-            <Button onClick={() => void loadJobs(jobsPage + 1)} disabled={jobsPage >= jobsTotalPages || jobsLoading}>Next jobs</Button>
+            <ActionButton intent="secondary" onClick={() => void loadJobs(jobsPage + 1)} disabled={jobsPage >= jobsTotalPages || jobsLoading} disabledReason={jobsLoading ? "Processing history is loading." : "You are already on the last jobs page."}>Next jobs</ActionButton>
           </Stack>
         </Stack>
       </CardContent>

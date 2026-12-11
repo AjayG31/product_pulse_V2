@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { apiFetch } from "./api";
+import { tokens } from "./theme/tokens";
+import { ActionButton } from "./components/ui/ActionButton";
+import { StatusBadge, type StatusTone } from "./components/ui/StatusBadge";
+import { RefreshIcon, useAnnounce } from "./components/ui/AccessibilityFoundation";
+import { DisabledControlReason } from "./components/ui/DisabledControlReason";
 import {
   Alert,
   Box,
-  Button,
   Card,
   CardContent,
   Chip,
@@ -197,6 +201,13 @@ function statusLabel(status: string | null | undefined): string {
   return status ? labels[status] ?? status.replaceAll("_", " ").toLowerCase().replace(/^./, (letter) => letter.toUpperCase()) : "Unclassified";
 }
 
+function statusTone(status: string | null | undefined): StatusTone {
+  if (status === "COMPLETED" || status === "LINKED") return "success";
+  if (status === "FAILED") return "error";
+  if (status === "NEEDS_REVIEW" || status === "LINKAGE_PENDING") return "warning";
+  return "neutral";
+}
+
 function ContextPrompt() {
   return <Alert severity="info">Choose an analysis engine and the explicit taxonomy version to load its stored results.</Alert>;
 }
@@ -218,6 +229,7 @@ export function DemoContextSelector({ value, onChange }: { value: DemoContext; o
           <MenuItem value="LOCAL_HYBRID">Local Hybrid Classification</MenuItem>
         </Select>
       </FormControl>
+      <DisabledControlReason disabled={value.classifier_provider === ""} label="Taxonomy version" reason="Choose an analysis engine before selecting a taxonomy version.">
       <FormControl size="small" sx={{ minWidth: { xs: "calc(50% - 4px)", md: 220 } }} disabled={value.classifier_provider === ""}>
         <InputLabel id="taxonomy-context-label">Taxonomy version</InputLabel>
         <Select
@@ -230,18 +242,19 @@ export function DemoContextSelector({ value, onChange }: { value: DemoContext; o
           <MenuItem value={DEMO_TAXONOMY_VERSION_ID}>{DEMO_TAXONOMY_LABEL} · v1</MenuItem>
         </Select>
       </FormControl>
+      </DisabledControlReason>
     </Stack>
   );
 }
 
-type MetricField = { key: string; label: string; icon: string; accent: string; helper: string };
+type MetricField = { key: string; label: string; icon: string; helper: string };
 const PRIMARY_METRICS: MetricField[] = [
-  { key: "feedback_records_analyzed", label: "Feedback records analyzed", icon: "records", accent: "#3978a8", helper: "Eligible source records" },
-  { key: "classification_coverage", label: "Classification coverage", icon: "coverage", accent: "#16827e", helper: "Classified eligible records" },
-  { key: "unique_defect_feedback_records", label: "Defect-bearing feedback", icon: "defects", accent: "#b27b21", helper: "Unique feedback records" },
-  { key: "unclassified_feedback_records", label: "Unclassified feedback", icon: "unclassified", accent: "#78899a", helper: "Selected taxonomy version" },
-  { key: "return_records", label: "Return records", icon: "returns", accent: "#6c68a1", helper: "Distinct return records" },
-  { key: "returned_units", label: "Returned units", icon: "units", accent: "#2e8c78", helper: "Units, not records" },
+  { key: "feedback_records_analyzed", label: "Feedback records analyzed", icon: "records", helper: "Eligible source records" },
+  { key: "classification_coverage", label: "Classification coverage", icon: "coverage", helper: "Classified eligible records" },
+  { key: "unique_defect_feedback_records", label: "Defect-bearing feedback", icon: "defects", helper: "Unique feedback records" },
+  { key: "unclassified_feedback_records", label: "Unclassified feedback", icon: "unclassified", helper: "Selected taxonomy version" },
+  { key: "return_records", label: "Return records", icon: "returns", helper: "Distinct return records" },
+  { key: "returned_units", label: "Returned units", icon: "units", helper: "Units, not records" },
 ];
 const SECONDARY_METRICS: Array<[string, string]> = [
   ["active_warnings", "Active warnings"],
@@ -311,11 +324,11 @@ function MetricCard({ field, metric }: { field: MetricField; metric: Kpi | undef
     ? `${new Intl.NumberFormat().format(metric.numerator ?? 0)} of ${new Intl.NumberFormat().format(metric.denominator ?? 0)} eligible records`
     : field.helper;
   return (
-    <Card variant="outlined" sx={{ minHeight: 150, borderTop: `3px solid ${field.accent}` }}>
+    <Card variant="outlined" sx={{ minHeight: 150 }}>
       <CardContent sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
           <Typography color="text.secondary" variant="body2" sx={{ fontWeight: 600 }}>{field.label}</Typography>
-          <Box sx={{ width: 38, height: 38, borderRadius: 2, display: "grid", placeItems: "center", color: field.accent, bgcolor: `${field.accent}14`, flexShrink: 0 }}><KpiGlyph name={field.icon} /></Box>
+          <Box sx={{ width: 38, height: 38, borderRadius: 2, display: "grid", placeItems: "center", color: "text.secondary", bgcolor: "background.default", flexShrink: 0 }}><KpiGlyph name={field.icon} /></Box>
         </Stack>
         <Typography component="p" variant="h4" sx={{ mt: 1.25, fontSize: { xs: 25, md: 29 } }}>{displayKpi(metric)}</Typography>
         <Typography variant="caption" color="text.secondary" sx={{ mt: "auto", pt: 0.5 }}>{metric?.unit === "fraction" ? helper : metric?.unit?.replaceAll("_", " ") ?? field.helper}</Typography>
@@ -327,7 +340,7 @@ function MetricCard({ field, metric }: { field: MetricField; metric: Kpi | undef
 function ChartTable({ title, headers, rows }: { title: string; headers: string[]; rows: string[][] }) {
   return (
     <details>
-      <summary style={{ cursor: "pointer", color: "#536579", fontSize: 12, marginTop: 10 }}>View accessible data table</summary>
+      <summary style={{ cursor: "pointer", color: tokens.text.secondary, fontSize: 12, marginTop: 10 }}>View accessible data table</summary>
       <TableContainer sx={{ mt: 1, maxHeight: 190 }}>
         <Table size="small" aria-label={`${title} data table`}>
           <TableHead><TableRow>{headers.map((header) => <TableCell key={header}>{header}</TableCell>)}</TableRow></TableHead>
@@ -364,6 +377,7 @@ function categoryRows(points: TrendPoint[]) {
 type InsightContext = { feedback: FeedbackDetail[]; product: ProductDetail | null };
 
 export function OverviewDashboard({ context, onExploreFeedback }: { context: DemoContext; onExploreFeedback: (productId?: string, feedbackIds?: string[]) => void }) {
+  const announce = useAnnounce();
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [trend, setTrend] = useState<DemoTrend | null>(null);
   const [complaints, setComplaints] = useState<TrendResponse | null>(null);
@@ -380,7 +394,7 @@ export function OverviewDashboard({ context, onExploreFeedback }: { context: Dem
   const hasSummaryRef = useRef(false);
   const enabled = contextReady(context);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (announceResult = false) => {
     if (!enabled || refreshingRef.current) return;
     refreshingRef.current = true;
     setRefreshing(true);
@@ -419,14 +433,16 @@ export function OverviewDashboard({ context, onExploreFeedback }: { context: Dem
       else setTopProducts(null);
       const chartsUnavailable = [nextComplaints, nextCategories, nextProducts].some((result) => result.status === "rejected");
       setTrendError(nextTrend.status === "rejected" ? "Emerging insights are unavailable right now." : chartsUnavailable ? "Some visualizations are unavailable right now." : "");
+      if (announceResult) announce(chartsUnavailable ? "Dashboard refreshed. Some visualizations are unavailable." : "Dashboard refreshed.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Dashboard data could not be loaded.");
+      if (announceResult) announce("Dashboard could not be refreshed. See the error message.");
     } finally {
       setLoading(false);
       setRefreshing(false);
       refreshingRef.current = false;
     }
-  }, [context.classifier_provider, context.taxonomy_version_id, enabled]);
+  }, [announce, context.classifier_provider, context.taxonomy_version_id, enabled]);
 
   useEffect(() => {
     setSummary(null);
@@ -509,9 +525,9 @@ export function OverviewDashboard({ context, onExploreFeedback }: { context: Dem
           <Typography variant="body1" sx={{ fontWeight: 600 }}>Quality Overview</Typography>
           <Typography variant="body2" color="text.secondary">Stored feedback and classification results for the selected taxonomy.</Typography>
         </Box>
-        <Button variant="outlined" onClick={() => void refresh()} disabled={refreshing} aria-label="Refresh dashboard">
+        <ActionButton intent="tertiary" startIcon={<RefreshIcon />} onClick={() => void refresh(true)} disabled={refreshing} disabledReason="The dashboard is refreshing." aria-label="Refresh dashboard">
           {refreshing ? "Refreshing…" : "Refresh"}
-        </Button>
+        </ActionButton>
       </Stack>
       {error && <Alert role="alert" severity="error">{error}</Alert>}
       {loading && !summary && <Typography role="status">Loading dashboard data…</Typography>}
@@ -524,7 +540,7 @@ export function OverviewDashboard({ context, onExploreFeedback }: { context: Dem
             <Stack spacing={1.25}>
               <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}><Typography component="h2" variant="h6">Operational status</Typography><Chip size="small" label="Production warning metrics pending" color="warning" variant="outlined" /></Stack>
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" }, gap: 1.25 }}>
-                {SECONDARY_METRICS.map(([key, label]) => <Box key={key} sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 2, bgcolor: "#fafbfd" }}>
+                {SECONDARY_METRICS.map(([key, label]) => <Box key={key} sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 2, bgcolor: tokens.surface.subtle }}>
                   <Typography variant="body2" color="text.secondary">{label}</Typography>
                   <Typography sx={{ fontWeight: 650, mt: 0.5 }}>{summary.kpis[key]?.definition_status === "PENDING_DEFINITION" ? "Definition pending" : displayKpi(summary.kpis[key])}</Typography>
                   <Typography variant="caption" color="text.secondary">No numeric value is defined.</Typography>
@@ -549,11 +565,11 @@ export function OverviewDashboard({ context, onExploreFeedback }: { context: Dem
             {complaintData.some((point) => !point.coverage.startsWith("SUFFICIENT")) && <Alert severity="warning">Coverage is {coverageLabel(complaintData.find((point) => !point.coverage.startsWith("SUFFICIENT"))?.coverage ?? "UNKNOWN").toLowerCase()}; chart values reflect stored records and may be incomplete. They do not indicate risk.</Alert>}
             <Box sx={{ width: "100%", height: 270, minWidth: 0 }} role="img" aria-label="Daily defect-bearing feedback counts over the last 30 days in UTC">
               <ResponsiveContainer width="100%" height="100%"><LineChart data={complaintData} margin={{ top: 8, right: 16, left: 6, bottom: 22 }}>
-                <CartesianGrid stroke="#e8edf2" strokeDasharray="3 3" vertical={false} />
+                <CartesianGrid stroke={tokens.chart.grid} strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="day" tick={{ fontSize: 11 }} label={{ value: "Event date (UTC)", position: "insideBottom", offset: -14, fontSize: 11 }} />
                 <YAxis allowDecimals={false} width={45} label={{ value: "Feedback records", angle: -90, position: "insideLeft", fontSize: 11 }} />
                 <Tooltip formatter={(value) => [value, "Feedback records"]} />
-                <Line type="monotone" dataKey="count" name="Stored defect feedback" stroke="#16827e" strokeWidth={2.5} dot={{ r: 2.5 }} activeDot={{ r: 5 }} />
+                <Line type="monotone" dataKey="count" name="Stored defect feedback" stroke={tokens.chart.primary} strokeWidth={2.5} dot={{ r: 2.5 }} activeDot={{ r: 5 }} />
               </LineChart></ResponsiveContainer>
             </Box>
             <ChartTable title="Complaint trends" headers={["UTC bucket start", "Defect feedback records", "Coverage"]} rows={complaintData.map((row) => [row.start, String(row.count), coverageLabel(row.coverage)])} />
@@ -564,11 +580,11 @@ export function OverviewDashboard({ context, onExploreFeedback }: { context: Dem
           {categories && categoryData.length > 0 ? <>
             <Box sx={{ width: "100%", height: 270, minWidth: 0 }} role="img" aria-label="Defect-bearing feedback by returned category code">
               <ResponsiveContainer width="100%" height="100%"><BarChart data={categoryData} layout="vertical" margin={{ top: 4, right: 16, left: 30, bottom: 6 }}>
-                <CartesianGrid stroke="#e8edf2" strokeDasharray="3 3" horizontal={false} />
+                <CartesianGrid stroke={tokens.chart.grid} strokeDasharray="3 3" horizontal={false} />
                 <XAxis type="number" allowDecimals={false} label={{ value: "Feedback records", position: "insideBottom", offset: -2, fontSize: 11 }} />
                 <YAxis type="category" dataKey="category" width={105} tick={{ fontSize: 11 }} />
                 <Tooltip formatter={(value) => [value, "Feedback records"]} />
-                <Bar dataKey="count" name="Defect feedback" fill="#3978a8" radius={[0, 5, 5, 0]} />
+                <Bar dataKey="count" name="Defect feedback" fill={tokens.chart.primary} radius={[0, 5, 5, 0]} />
               </BarChart></ResponsiveContainer>
             </Box>
             <ChartTable title="Defect category breakdown" headers={["Category code", "Feedback records"]} rows={categoryData.map((row) => [row.category, String(row.count)])} />
@@ -578,11 +594,11 @@ export function OverviewDashboard({ context, onExploreFeedback }: { context: Dem
           {productData.length > 0 ? <>
             <Box sx={{ width: "100%", height: 270, minWidth: 0 }} role="img" aria-label="Top affected products by defect-bearing feedback records">
               <ResponsiveContainer width="100%" height="100%"><BarChart data={productData} layout="vertical" margin={{ top: 4, right: 16, left: 30, bottom: 6 }}>
-                <CartesianGrid stroke="#e8edf2" strokeDasharray="3 3" horizontal={false} />
+                <CartesianGrid stroke={tokens.chart.grid} strokeDasharray="3 3" horizontal={false} />
                 <XAxis type="number" allowDecimals={false} label={{ value: "Feedback records", position: "insideBottom", offset: -2, fontSize: 11 }} />
                 <YAxis type="category" dataKey="product" width={115} tick={{ fontSize: 11 }} />
                 <Tooltip formatter={(value) => [value, "Feedback records"]} />
-                <Bar dataKey="count" name="Defect feedback" fill="#16827e" radius={[0, 5, 5, 0]} />
+                <Bar dataKey="count" name="Defect feedback" fill={tokens.chart.primary} radius={[0, 5, 5, 0]} />
               </BarChart></ResponsiveContainer>
             </Box>
             <ChartTable title="Top affected products" headers={["Product", "Product ID", "Feedback records"]} rows={productData.map((row) => [row.product, row.product_id, String(row.count)])} />
@@ -600,7 +616,7 @@ export function OverviewDashboard({ context, onExploreFeedback }: { context: Dem
         </ChartCard>
       </Box>
       {(trendError || insightDetailError) && <Alert severity="warning">{trendError || insightDetailError}</Alert>}
-      {trend && <Card variant="outlined" sx={{ borderLeft: "4px solid #c58a2b" }}>
+      {trend && <Card variant="outlined">
         <CardContent>
           <Stack spacing={2}>
             <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between" }}>
@@ -609,13 +625,13 @@ export function OverviewDashboard({ context, onExploreFeedback }: { context: Dem
             </Stack>
             <Alert severity="warning">Provisional comparison only. It does not assign severity or risk, activate production detection, create incidents, or send notifications.</Alert>
             <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" }, gap: 1.5 }}>
-              <Box sx={{ p: 1.75, bgcolor: "#f8fafc", borderRadius: 2 }}>
+              <Box sx={{ p: 1.75, bgcolor: tokens.surface.subtle, borderRadius: 2 }}>
                 <Typography variant="overline" color="text.secondary">Product</Typography>
                 <Typography sx={{ fontWeight: 650 }}>{insightContext.product?.product.name || insightContext.feedback[0]?.product_id || "Not available"}</Typography>
                 <Typography variant="body2" color="text.secondary">{insightContext.product?.product.category || "Category not available"}</Typography>
                 {insightLabels.length > 0 ? <Typography variant="body2" sx={{ mt: 1 }}>Defect category and issue: {insightLabels.map((item) => `${item.category} / ${item.name}`).join(" · ")}</Typography> : <Typography variant="body2" sx={{ mt: 1 }} color="text.secondary">Defect category and issue not available from contributing records.</Typography>}
               </Box>
-              <Box sx={{ p: 1.75, bgcolor: "#f8fafc", borderRadius: 2 }}>
+              <Box sx={{ p: 1.75, bgcolor: tokens.surface.subtle, borderRadius: 2 }}>
                 <Typography variant="overline" color="text.secondary">Supplier and batch</Typography>
                 {supplierBatch.length > 0 ? supplierBatch.map((item, index) => {
                   const association = insightContext.product?.associations.find((row) => row.supplier_id === item.supplier && row.batch_id === item.batch);
@@ -639,18 +655,18 @@ export function OverviewDashboard({ context, onExploreFeedback }: { context: Dem
             {showBaselineChart ? <>
               <Box sx={{ width: "100%", height: 230, minWidth: 0 }} role="img" aria-label="Observed seven-day defect feedback compared with normalized seven-day baseline">
                 <ResponsiveContainer width="100%" height="100%"><BarChart data={baselineData} margin={{ top: 8, right: 16, left: 8, bottom: 28 }}>
-                  <CartesianGrid stroke="#e8edf2" strokeDasharray="3 3" vertical={false} />
+                  <CartesianGrid stroke={tokens.chart.grid} strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="period" tick={{ fontSize: 11 }} />
                   <YAxis allowDecimals={false} label={{ value: "Feedback records", angle: -90, position: "insideLeft", fontSize: 11 }} />
                   <Tooltip formatter={(value) => [value, "Feedback records"]} />
-                  <Bar dataKey="count" name="Defect feedback" fill="#c58a2b" radius={[5, 5, 0, 0]} />
+                  <Bar dataKey="count" name="Defect feedback" fill={tokens.chart.primary} radius={[5, 5, 0, 0]} />
                 </BarChart></ResponsiveContainer>
               </Box>
               <ChartTable title="Observation and baseline" headers={["Window", "Defect feedback records"]} rows={baselineData.map((row) => [row.period, String(row.count)])} />
             </> : <Alert severity="warning">Baseline comparison is unavailable because source or classification coverage is incomplete or unknown. Counts remain visible; no ratio is shown.</Alert>}
-            <Button variant="outlined" onClick={() => onExploreFeedback(insightContext.feedback[0]?.product_id, trend.feedback_ids)} disabled={!trend.feedback_ids.length}>
+            <ActionButton intent="secondary" onClick={() => onExploreFeedback(insightContext.feedback[0]?.product_id, trend.feedback_ids)} disabled={!trend.feedback_ids.length} disabledReason="No contributing feedback is available for this insight.">
               View contributing feedback ({trend.feedback_ids.length})
-            </Button>
+            </ActionButton>
           </Stack>
         </CardContent>
       </Card>}
@@ -660,6 +676,7 @@ export function OverviewDashboard({ context, onExploreFeedback }: { context: Dem
 }
 
 export function ProductExplorer({ context, initialProductId, onExploreFeedback }: { context: DemoContext; initialProductId?: string; onExploreFeedback: (productId?: string, batchId?: string) => void }) {
+  const announce = useAnnounce();
   const [products, setProducts] = useState<Product[]>([]);
   const [selected, setSelected] = useState<ProductDetail | null>(null);
   const [query, setQuery] = useState("");
@@ -676,6 +693,7 @@ export function ProductExplorer({ context, initialProductId, onExploreFeedback }
       if (query.trim()) params.set("q", query.trim());
       const result = await getJson<{ items: Product[] }>(`/products?${params.toString()}`);
       setProducts(result.items);
+      announce(`Search complete. ${result.items.length} ${result.items.length === 1 ? "product" : "products"} found.`);
       if (initialProductId) {
         const detailParams = new URLSearchParams({ classifier_provider: context.classifier_provider, taxonomy_version_id: context.taxonomy_version_id });
         const detail = await getJson<ProductDetail>(`/products/${encodeURIComponent(initialProductId)}?${detailParams.toString()}`);
@@ -686,7 +704,7 @@ export function ProductExplorer({ context, initialProductId, onExploreFeedback }
     } finally {
       setLoading(false);
     }
-  }, [context.classifier_provider, context.taxonomy_version_id, enabled, initialProductId, query]);
+  }, [announce, context.classifier_provider, context.taxonomy_version_id, enabled, initialProductId, query]);
 
   useEffect(() => {
     setSelected(null);
@@ -710,9 +728,9 @@ export function ProductExplorer({ context, initialProductId, onExploreFeedback }
     <Stack spacing={2.5}>
       <Typography variant="body2" color="text.secondary">Product quality counts separate fully linked feedback from records with pending supplier or batch linkage.</Typography>
       <Card variant="outlined"><CardContent>
-        <Stack component="form" direction={{ xs: "column", sm: "row" }} spacing={1.25} onSubmit={(event: FormEvent) => { event.preventDefault(); void loadProducts(); }}>
+        <Stack component="form" direction={{ xs: "column", sm: "row" }} spacing={1.25} onSubmit={(event: FormEvent) => { event.preventDefault(); if (!loading) void loadProducts(); }}>
           <TextField label="Search products" value={query} onChange={(event) => setQuery(event.target.value)} size="small" fullWidth />
-          <Button type="submit" variant="contained" disabled={loading}>Search products</Button>
+          <ActionButton type="submit" intent="primary" disabled={loading} disabledReason="Wait for the current product search to finish." sx={{ minWidth: { xs: "100%", sm: "auto" } }}>Search products</ActionButton>
         </Stack>
       </CardContent></Card>
       {error && <Alert role="alert" severity="error">{error}</Alert>}
@@ -724,7 +742,7 @@ export function ProductExplorer({ context, initialProductId, onExploreFeedback }
             <TableHead><TableRow><TableCell>Product</TableCell><TableCell>Category</TableCell><TableCell>Linked defects</TableCell><TableCell>Pending-link defects</TableCell><TableCell>Returns</TableCell></TableRow></TableHead>
             <TableBody>{products.map((product) => (
               <TableRow key={product.product_id} hover>
-                <TableCell><Button onClick={() => void selectProduct(product)} sx={{ px: 0, justifyContent: "flex-start" }}>{product.name || product.product_id}</Button><Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>{product.product_id}</Typography></TableCell>
+                <TableCell><ActionButton intent="secondary" onClick={() => void selectProduct(product)} sx={{ px: 0, justifyContent: "flex-start" }}>{product.name || product.product_id}</ActionButton><Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>{product.product_id}</Typography></TableCell>
                 <TableCell>{product.category ?? "Not available"}</TableCell>
                 <TableCell><Chip size="small" label={product.defect_feedback_count} color="primary" variant="outlined" /></TableCell>
                 <TableCell><Chip size="small" label={product.linkage_pending_defect_feedback_count} color="warning" variant="outlined" /></TableCell>
@@ -740,7 +758,7 @@ export function ProductExplorer({ context, initialProductId, onExploreFeedback }
             <Stack spacing={2}>
               <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ justifyContent: "space-between", alignItems: { sm: "center" } }}>
                 <Box><Typography component="h2" variant="h5">{selected.product.name || selected.product.product_id}</Typography><Typography variant="body2" color="text.secondary">{selected.product.category || "Category not available"} · {selected.product.product_id}</Typography></Box>
-                <Button variant="contained" onClick={() => onExploreFeedback(selected.product.product_id)}>Investigate feedback</Button>
+                <ActionButton intent="primary" onClick={() => onExploreFeedback(selected.product.product_id)}>Investigate feedback</ActionButton>
               </Stack>
               <Typography variant="body2" color="text.secondary">{providerLabel(selected.product.classifier_provider)} · taxonomy {selected.product.taxonomy_version_id}</Typography>
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(4, minmax(0, 1fr))" }, gap: 1.25 }}>
@@ -749,7 +767,7 @@ export function ProductExplorer({ context, initialProductId, onExploreFeedback }
                   ["Unclassified feedback", selected.product.unclassified_feedback_count],
                   ["Pending-link defects", selected.product.linkage_pending_defect_feedback_count],
                   ["Pending-link unclassified", selected.product.linkage_pending_unclassified_feedback_count],
-                ].map(([label, value]) => <Box key={String(label)} sx={{ p: 1.5, bgcolor: "#f8fafc", borderRadius: 2 }}><Typography variant="caption" color="text.secondary">{label}</Typography><Typography variant="h5">{value}</Typography></Box>)}
+                ].map(([label, value]) => <Box key={String(label)} sx={{ p: 1.5, bgcolor: tokens.surface.subtle, borderRadius: 2 }}><Typography variant="caption" color="text.secondary">{label}</Typography><Typography variant="h5">{value}</Typography></Box>)}
               </Box>
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 1.25fr) minmax(260px, .75fr)" }, gap: 2 }}>
                 <Box>
@@ -757,12 +775,12 @@ export function ProductExplorer({ context, initialProductId, onExploreFeedback }
                   {breakdown.length > 0 ? <>
                     <Box sx={{ width: "100%", height: Math.max(170, Math.min(310, breakdown.length * 44)), minWidth: 0 }} role="img" aria-label="Linked and pending-link defect counts by issue">
                       <ResponsiveContainer width="100%" height="100%"><BarChart data={breakdown} layout="vertical" margin={{ top: 4, right: 12, left: 32, bottom: 4 }}>
-                        <CartesianGrid stroke="#e8edf2" strokeDasharray="3 3" horizontal={false} />
+                        <CartesianGrid stroke={tokens.chart.grid} strokeDasharray="3 3" horizontal={false} />
                         <XAxis type="number" allowDecimals={false} />
                         <YAxis type="category" dataKey="display_name" width={120} tick={{ fontSize: 11 }} />
                         <Tooltip formatter={(value) => [value, "Feedback records"]} />
-                        <Bar dataKey="distinct_feedback_count" name="Linked" fill="#3978a8" radius={[0, 4, 4, 0]} />
-                        <Bar dataKey="linkage_pending_distinct_feedback_count" name="Linkage pending" fill="#d3a247" radius={[0, 4, 4, 0]} />
+                        <Bar dataKey="distinct_feedback_count" name="Linked" fill={tokens.chart.primary} radius={[0, 4, 4, 0]} />
+                        <Bar dataKey="linkage_pending_distinct_feedback_count" name="Linkage pending" fill={tokens.chart.secondary} radius={[0, 4, 4, 0]} />
                       </BarChart></ResponsiveContainer>
                     </Box>
                     <ChartTable title="Product defect breakdown" headers={["Category / issue", "Linked", "Linkage pending"]} rows={breakdown.map((row) => [`${row.category_name} / ${row.display_name}`, String(row.distinct_feedback_count), String(row.linkage_pending_distinct_feedback_count)])} />
@@ -770,7 +788,7 @@ export function ProductExplorer({ context, initialProductId, onExploreFeedback }
                 </Box>
                 <Box>
                   <Typography component="h3" variant="h6" sx={{ mb: 1 }}>Supplier and batch associations</Typography>
-                  {selected.associations.length > 0 ? <Stack spacing={1}>{selected.associations.map((row) => <Box key={`${row.supplier_id}-${row.batch_id}`} sx={{ p: 1.5, bgcolor: "#f8fafc", borderRadius: 2 }}><Typography sx={{ fontWeight: 600 }}>{row.supplier_name || row.supplier_id}</Typography><Typography variant="body2" color="text.secondary">Batch {row.batch_id}</Typography><Typography variant="caption">{row.linked_feedback_count} linked feedback records</Typography></Box>)}</Stack> : <Typography variant="body2" color="text.secondary">No linked supplier and batch associations are available.</Typography>}
+                  {selected.associations.length > 0 ? <Stack spacing={1}>{selected.associations.map((row) => <Box key={`${row.supplier_id}-${row.batch_id}`} sx={{ p: 1.5, bgcolor: tokens.surface.subtle, borderRadius: 2 }}><Typography sx={{ fontWeight: 600 }}>{row.supplier_name || row.supplier_id}</Typography><Typography variant="body2" color="text.secondary">Batch {row.batch_id}</Typography><Typography variant="caption">{row.linked_feedback_count} linked feedback records</Typography></Box>)}</Stack> : <Typography variant="body2" color="text.secondary">No linked supplier and batch associations are available.</Typography>}
                   <Typography variant="caption" color="text.secondary" sx={{ mt: 1.5, display: "block" }}>Pending-link records remain separate and are not attributed to a supplier or batch.</Typography>
                 </Box>
               </Box>
@@ -783,6 +801,7 @@ export function ProductExplorer({ context, initialProductId, onExploreFeedback }
 }
 
 export function FeedbackExplorer({ context, initialProductId, initialFeedbackIds, onProductOpen }: { context: DemoContext; initialProductId?: string; initialFeedbackIds?: string[]; onProductOpen: (productId: string) => void }) {
+  const announce = useAnnounce();
   const [query, setQuery] = useState("");
   const [sourceType, setSourceType] = useState("");
   const [items, setItems] = useState<FeedbackRow[]>([]);
@@ -815,12 +834,13 @@ export function FeedbackExplorer({ context, initialProductId, initialFeedbackIds
       if (initialProductId) params.set("product_id", initialProductId);
       const result = await getJson<{ items: FeedbackRow[] }>(`/feedback?${params.toString()}`);
       setItems(result.items);
+      announce(`Search complete. ${result.items.length} feedback ${result.items.length === 1 ? "record" : "records"} found.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Feedback could not be loaded.");
     } finally {
       setLoading(false);
     }
-  }, [context.classifier_provider, context.taxonomy_version_id, enabled, initialFeedbackIds, initialProductId, query, sourceType]);
+  }, [announce, context.classifier_provider, context.taxonomy_version_id, enabled, initialFeedbackIds, initialProductId, query, sourceType]);
 
   useEffect(() => {
     setSelected(null);
@@ -849,7 +869,7 @@ export function FeedbackExplorer({ context, initialProductId, initialFeedbackIds
         </Typography>
       ) : (
         <Card variant="outlined"><CardContent>
-          <Stack component="form" direction={{ xs: "column", sm: "row" }} spacing={1.25} onSubmit={(event: FormEvent) => { event.preventDefault(); void loadItems(); }}>
+          <Stack component="form" direction={{ xs: "column", sm: "row" }} spacing={1.25} onSubmit={(event: FormEvent) => { event.preventDefault(); if (!loading) void loadItems(); }}>
             <TextField label="Search source ID or feedback" value={query} onChange={(event) => setQuery(event.target.value)} size="small" fullWidth />
             <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 180 } }}>
               <InputLabel id="feedback-source-type-label">Source type</InputLabel>
@@ -857,7 +877,7 @@ export function FeedbackExplorer({ context, initialProductId, initialFeedbackIds
                 <MenuItem value="">All source types</MenuItem><MenuItem value="REVIEW">Reviews</MenuItem><MenuItem value="RETURN">Returns</MenuItem>
               </Select>
             </FormControl>
-            <Button type="submit" variant="contained" disabled={loading}>Search feedback</Button>
+            <ActionButton type="submit" intent="primary" disabled={loading} disabledReason="Wait for the current feedback search to finish." sx={{ minWidth: { xs: "100%", sm: "auto" } }}>Search feedback</ActionButton>
           </Stack>
         </CardContent></Card>
       )}
@@ -870,12 +890,12 @@ export function FeedbackExplorer({ context, initialProductId, initialFeedbackIds
             <TableHead><TableRow><TableCell>Source record</TableCell><TableCell>Type</TableCell><TableCell>Event time (UTC)</TableCell><TableCell>Product</TableCell><TableCell>Linkage</TableCell><TableCell>Classification</TableCell></TableRow></TableHead>
             <TableBody>{items.map((item) => (
               <TableRow key={item.feedback_id} hover>
-                <TableCell><Button onClick={() => void selectFeedback(item.feedback_id)} sx={{ px: 0, justifyContent: "flex-start" }}>{item.source_record_id}</Button></TableCell>
+                <TableCell><ActionButton intent="secondary" onClick={() => void selectFeedback(item.feedback_id)} sx={{ px: 0, justifyContent: "flex-start" }}>{item.source_record_id}</ActionButton></TableCell>
                 <TableCell><Chip size="small" label={statusLabel(item.source_type)} variant="outlined" /></TableCell>
                 <TableCell>{formatUtc(item.event_time_utc)}</TableCell>
-                <TableCell><Button size="small" onClick={() => onProductOpen(item.product_id)}>{item.product_id}</Button></TableCell>
-                <TableCell><Chip size="small" label={statusLabel(item.linkage_status)} color={item.linkage_status === "LINKAGE_PENDING" ? "warning" : "success"} variant="outlined" /></TableCell>
-                <TableCell><Chip size="small" label={statusLabel(item.classification?.status)} color={item.classification?.status === "NEEDS_REVIEW" ? "warning" : item.classification?.status === "FAILED" ? "error" : "default"} variant="outlined" /></TableCell>
+                <TableCell><ActionButton intent="secondary" size="small" onClick={() => onProductOpen(item.product_id)}>{item.product_id}</ActionButton></TableCell>
+                <TableCell><StatusBadge tone={statusTone(item.linkage_status)}>{statusLabel(item.linkage_status)}</StatusBadge></TableCell>
+                <TableCell><StatusBadge tone={statusTone(item.classification?.status)}>{statusLabel(item.classification?.status)}</StatusBadge></TableCell>
               </TableRow>
             ))}</TableBody>
           </Table>
@@ -890,11 +910,11 @@ export function FeedbackExplorer({ context, initialProductId, initialFeedbackIds
                 <Chip label={statusLabel(selected.linkage_status)} color={selected.linkage_status === "LINKAGE_PENDING" ? "warning" : "success"} variant="outlined" />
               </Stack>
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" }, gap: 1.25 }}>
-                <Box sx={{ p: 1.5, bgcolor: "#f8fafc", borderRadius: 2 }}><Typography variant="overline" color="text.secondary">Product</Typography><Typography>{selected.product_id}</Typography><Typography variant="body2" color="text.secondary">Supplier {selected.supplier_id ?? selected.reported_supplier_id ?? "Not available"} · batch {selected.batch_id ?? selected.reported_batch_id ?? "Not available"}</Typography></Box>
-                <Box sx={{ p: 1.5, bgcolor: "#f8fafc", borderRadius: 2 }}><Typography variant="overline" color="text.secondary">Source record</Typography><Typography>{selected.source_type} · {selected.source_record_id}</Typography><Typography variant="body2" color="text.secondary">{selected.source_label || "Source label not available"}</Typography></Box>
+                <Box sx={{ p: 1.5, bgcolor: tokens.surface.subtle, borderRadius: 2 }}><Typography variant="overline" color="text.secondary">Product</Typography><Typography>{selected.product_id}</Typography><Typography variant="body2" color="text.secondary">Supplier {selected.supplier_id ?? selected.reported_supplier_id ?? "Not available"} · batch {selected.batch_id ?? selected.reported_batch_id ?? "Not available"}</Typography></Box>
+                <Box sx={{ p: 1.5, bgcolor: tokens.surface.subtle, borderRadius: 2 }}><Typography variant="overline" color="text.secondary">Source record</Typography><Typography>{selected.source_type} · {selected.source_record_id}</Typography><Typography variant="body2" color="text.secondary">{selected.source_label || "Source label not available"}</Typography></Box>
               </Box>
               <Divider />
-              <Box><Typography component="h3" variant="h6" sx={{ mb: 0.75 }}>Original feedback</Typography><Box component="pre" sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontFamily: "inherit", m: 0, p: 1.5, bgcolor: "#f8fafc", borderRadius: 2 }}>{selected.feedback_text}</Box></Box>
+              <Box><Typography component="h3" variant="h6" sx={{ mb: 0.75 }}>Original feedback</Typography><Box component="pre" sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontFamily: "inherit", m: 0, p: 1.5, bgcolor: tokens.surface.subtle, borderRadius: 2 }}>{selected.feedback_text}</Box></Box>
               {selected.classification ? (
                 <Box><Typography component="h3" variant="h6" sx={{ mb: 0.75 }}>Classification</Typography>
                   {selected.classification.status === "NEEDS_REVIEW" && <Alert severity="warning" sx={{ mb: 1 }}>Needs review — this result is not a confirmed no-defect outcome.</Alert>}
@@ -922,7 +942,7 @@ export function FeedbackExplorer({ context, initialProductId, initialFeedbackIds
                   <Typography>Ingested: {formatUtc(selected.lineage.ingested_at)}</Typography>
                 </Stack>
               </Box>
-              <Button variant="outlined" sx={{ alignSelf: "flex-start" }} onClick={() => onProductOpen(selected.product_id)}>Open Product Intelligence</Button>
+              <ActionButton intent="secondary" sx={{ alignSelf: "flex-start" }} onClick={() => onProductOpen(selected.product_id)}>Open Product Intelligence</ActionButton>
             </Stack>
           </CardContent>
         </Card>

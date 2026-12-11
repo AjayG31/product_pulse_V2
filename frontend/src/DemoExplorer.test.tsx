@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FeedbackExplorer, ProductExplorer, type DemoContext } from "./demo";
+import { LiveAnnouncerProvider } from "./components/ui/AccessibilityFoundation";
 
 const context: DemoContext = { classifier_provider: "LOCAL_DEMO", taxonomy_version_id: "tax_local_demo_apparel_v1" };
 
@@ -43,7 +44,10 @@ describe("demo product and feedback explorers", () => {
     });
     const onExploreFeedback = vi.fn();
 
-    render(<ProductExplorer context={context} onExploreFeedback={onExploreFeedback} />);
+    render(<LiveAnnouncerProvider><ProductExplorer context={context} onExploreFeedback={onExploreFeedback} /></LiveAnnouncerProvider>);
+    expect(screen.getByRole("textbox", { name: "Search products" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Search products" })).toHaveStyle({ minHeight: "40px", whiteSpace: "nowrap" });
+    expect(await screen.findByText("Search complete. 1 product found.")).toBeInTheDocument();
     await user.click(await screen.findByRole("button", { name: "Trail jacket" }));
 
     expect(await screen.findByRole("heading", { name: "Trail jacket" })).toBeVisible();
@@ -88,6 +92,9 @@ describe("demo product and feedback explorers", () => {
     });
 
     render(<FeedbackExplorer context={context} onProductOpen={vi.fn()} />);
+    expect(screen.getByRole("textbox", { name: "Search source ID or feedback" })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Source type" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Search feedback" })).toHaveStyle({ minHeight: "40px", whiteSpace: "nowrap" });
     await user.click(await screen.findByRole("button", { name: "r1" }));
 
     expect(await screen.findByRole("heading", { name: "Feedback r1" })).toBeVisible();

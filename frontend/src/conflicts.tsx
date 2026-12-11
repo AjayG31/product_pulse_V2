@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Alert,
-  Button,
   Card,
   CardContent,
   Dialog,
@@ -24,6 +23,9 @@ import {
 
 import { useAuth } from "./auth";
 import { apiFetch } from "./api";
+import { ActionButton } from "./components/ui/ActionButton";
+import { RefreshIcon } from "./components/ui/AccessibilityFoundation";
+import { StatusBadge } from "./components/ui/StatusBadge";
 
 type ConflictKind = "SOURCE_PAYLOAD" | "REFERENCE_MAPPING";
 type ConflictState = "PENDING" | "RESOLVED" | "DISMISSED";
@@ -241,9 +243,9 @@ export function AdminConflictReview() {
                   Review source and reference conflicts explicitly. This workflow does not change feedback linkage.
                 </Typography>
               </div>
-              <Button onClick={() => setReloadKey((value) => value + 1)} disabled={queueLoading}>
+              <ActionButton intent="tertiary" startIcon={<RefreshIcon />} onClick={() => setReloadKey((value) => value + 1)} disabled={queueLoading} disabledReason="The conflict queue is refreshing.">
                 Refresh queue
-              </Button>
+              </ActionButton>
             </Stack>
 
             <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
@@ -300,10 +302,10 @@ export function AdminConflictReview() {
                         <TableCell>{conflict.conflict_id}</TableCell>
                         <TableCell>{conflict.conflict_kind}</TableCell>
                         <TableCell>{safeLabel(conflict.source_record_id ?? conflict.mapping_key)}</TableCell>
-                        <TableCell>{conflict.state}</TableCell>
+                        <TableCell><StatusBadge tone={conflict.state === "PENDING" ? "warning" : conflict.state === "RESOLVED" ? "success" : "neutral"}>{conflict.state}</StatusBadge></TableCell>
                         <TableCell>{conflict.created_at} (UTC)</TableCell>
                         <TableCell>
-                          <Button onClick={() => {
+                          <ActionButton intent="secondary" onClick={() => {
                             setSelectedId(conflict.conflict_id);
                             setDetail(null);
                             setDetailStale(false);
@@ -313,22 +315,22 @@ export function AdminConflictReview() {
                             setActionError("");
                           }} aria-label={`Review conflict ${conflict.conflict_id}`}>
                             Review
-                          </Button>
+                          </ActionButton>
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
                 <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                  <Button onClick={() => setPageNumber((value) => Math.max(1, value - 1))} disabled={queueLoading || pageInfo.page <= 1}>
+                  <ActionButton intent="secondary" onClick={() => setPageNumber((value) => Math.max(1, value - 1))} disabled={queueLoading || pageInfo.page <= 1} disabledReason={queueLoading ? "Wait for the conflict queue to finish loading." : "You are already on the first page."}>
                     Previous page
-                  </Button>
+                  </ActionButton>
                   <Typography aria-live="polite">
                     Page {pageInfo.page} of {Math.max(1, pageInfo.total_pages)} ({pageInfo.total_items} conflicts)
                   </Typography>
-                  <Button onClick={() => setPageNumber((value) => value + 1)} disabled={queueLoading || pageInfo.page >= pageInfo.total_pages}>
+                  <ActionButton intent="secondary" onClick={() => setPageNumber((value) => value + 1)} disabled={queueLoading || pageInfo.page >= pageInfo.total_pages} disabledReason={queueLoading ? "Wait for the conflict queue to finish loading." : "You are already on the last page."}>
                     Next page
-                  </Button>
+                  </ActionButton>
                 </Stack>
               </>
             )}
@@ -369,13 +371,13 @@ export function AdminConflictReview() {
                   </Alert>
                   {detail.state === "PENDING" && !detailLoading && !detailError && !detailStale && (
                     <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-                      <Button variant="outlined" onClick={() => openDecision("KEEP_EXISTING")}>Keep existing</Button>
+                      <ActionButton intent="secondary" onClick={() => openDecision("KEEP_EXISTING")}>Keep existing</ActionButton>
                       {detail.conflict_kind === "REFERENCE_MAPPING" && detail.existing_value_hash && (
-                        <Button variant="contained" onClick={() => openDecision("APPLY_INCOMING_REFERENCE")}>
+                        <ActionButton intent="primary" onClick={() => openDecision("APPLY_INCOMING_REFERENCE")}>
                           Apply incoming reference
-                        </Button>
+                        </ActionButton>
                       )}
-                      <Button color="inherit" onClick={() => openDecision("DISMISS")}>Dismiss conflict</Button>
+                      <ActionButton intent="secondary" onClick={() => openDecision("DISMISS")}>Dismiss conflict</ActionButton>
                     </Stack>
                   )}
                   {detail.state !== "PENDING" && <Typography>This conflict has already been reviewed; no further decision is available.</Typography>}
@@ -411,10 +413,10 @@ export function AdminConflictReview() {
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setSelectedDecision(null)} disabled={saving}>Cancel</Button>
-          <Button onClick={submitDecision} disabled={saving || !resolutionNote.trim() || !csrfToken} variant="contained">
+          <ActionButton intent="secondary" onClick={() => setSelectedDecision(null)} disabled={saving} disabledReason="Wait for the conflict decision to finish saving.">Cancel</ActionButton>
+          <ActionButton intent="primary" onClick={submitDecision} disabled={saving || !resolutionNote.trim() || !csrfToken} disabledReason={saving ? "The conflict decision is saving." : !resolutionNote.trim() ? "Enter a resolution note before confirming." : "The session security token is unavailable."}>
             {saving ? "Saving…" : "Confirm decision"}
-          </Button>
+          </ActionButton>
         </DialogActions>
       </Dialog>
     </Stack>

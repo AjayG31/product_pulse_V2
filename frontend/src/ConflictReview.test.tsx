@@ -130,7 +130,7 @@ describe("Admin conflict review", () => {
     await user.click(screen.getByRole("combobox", { name: "Conflict kind" }));
     await user.click(screen.getByRole("option", { name: "Reference mapping" }));
     await waitFor(() => expect(calls.some((call) => call.url.includes("conflict_kind=REFERENCE_MAPPING"))).toBe(true));
-    expect(await screen.findByRole("status")).toHaveTextContent("No conflicts match these filters.");
+    expect(await screen.findByText("No conflicts match these filters.")).toBeVisible();
 
     await user.click(screen.getByRole("combobox", { name: "Conflict kind" }));
     await user.click(screen.getByRole("option", { name: "All kinds" }));
@@ -246,9 +246,9 @@ describe("Admin conflict review", () => {
 
     render(<App />);
     await user.click(await screen.findByRole("button", { name: "Conflict Review" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Loading conflict queue");
+    expect(await screen.findByText(/Loading conflict queue/)).toBeVisible();
     finishList?.(conflictPage([]));
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("No conflicts match these filters."));
+    await waitFor(() => expect(screen.getByText("No conflicts match these filters.")).toBeVisible());
 
     denied = true;
     await user.click(screen.getByRole("button", { name: "Refresh queue" }));

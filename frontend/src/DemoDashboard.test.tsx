@@ -1,8 +1,11 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { ThemeProvider } from "@mui/material";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DemoContextSelector, OverviewDashboard, type DemoContext } from "./demo";
+import { LiveAnnouncerProvider } from "./components/ui/AccessibilityFoundation";
+import { theme } from "./theme/theme";
 
 const context: DemoContext = { classifier_provider: "LOCAL_DEMO", taxonomy_version_id: "tax_local_demo_apparel_v1" };
 const start = "2026-11-07T00:00:00.000Z";
@@ -180,9 +183,16 @@ describe("quality overview dashboard", () => {
     const interval = vi.spyOn(window, "setInterval");
     const onExploreFeedback = vi.fn();
 
-    render(<OverviewDashboard context={context} onExploreFeedback={onExploreFeedback} />);
+    render(<LiveAnnouncerProvider><ThemeProvider theme={theme}><OverviewDashboard context={context} onExploreFeedback={onExploreFeedback} /></ThemeProvider></LiveAnnouncerProvider>);
 
-    expect(await screen.findByText("18", { selector: "p" })).toBeVisible();
+    const feedbackCount = await screen.findByText("18", { selector: "p" });
+    expect(feedbackCount).toBeVisible();
+    expect(getComputedStyle(feedbackCount).fontVariantNumeric).toBe("tabular-nums");
+    const lastImport = screen.getByText(/Last successful import:/);
+    expect(getComputedStyle(lastImport).fontVariantNumeric).toBe("tabular-nums");
+    const metricCard = screen.getByText("Feedback records analyzed").closest(".MuiCard-root");
+    expect(metricCard).not.toBeNull();
+    expect(getComputedStyle(metricCard as HTMLElement).borderTopWidth).toBe("1px");
     expect(screen.getByText("90.0%")).toBeVisible();
     expect(screen.getByText("18 of 20 eligible records")).toBeVisible();
     expect(screen.getByRole("heading", { name: "Complaint trends" })).toBeVisible();
@@ -190,6 +200,9 @@ describe("quality overview dashboard", () => {
     expect(screen.getByRole("heading", { name: "Top affected products" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "Emerging Defect Insights" })).toBeVisible();
     expect(screen.getByText("Provisional increase")).toBeVisible();
+    const provisionalAlert = screen.getByRole("alert");
+    expect(provisionalAlert).toHaveTextContent("Provisional comparison only");
+    expect(provisionalAlert.querySelector("svg")).not.toBeNull();
     expect(screen.getAllByText("Definition pending")).toHaveLength(3);
     expect(screen.getByText(/Source coverage: Complete/)).toBeVisible();
     expect(screen.getByText(/Classification coverage: Complete/)).toBeVisible();
@@ -202,6 +215,7 @@ describe("quality overview dashboard", () => {
 
     await user.click(screen.getByRole("button", { name: "Refresh dashboard" }));
     await waitFor(() => expect(calls.filter((url) => url.startsWith("/dashboard/summary?")).length).toBe(2));
+    expect(await screen.findByText("Dashboard refreshed.")).toBeInTheDocument();
     const queryUrls = calls.filter((url) => !url.startsWith("/feedback/"));
     expect(queryUrls.every((url) => url.includes("classifier_provider=LOCAL_DEMO") && url.includes(context.taxonomy_version_id))).toBe(true);
     const complaintUrl = new URL(calls.find((url) => url.includes("metric=defect_complaints")) ?? "", "http://localhost");

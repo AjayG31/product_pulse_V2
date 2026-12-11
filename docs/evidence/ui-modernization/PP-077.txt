@@ -1,0 +1,45 @@
+# PP-077 — Responsive shell acceptance evidence
+
+**Status:** Blocked pending a manual reduced-motion visual observation and Product Owner disposition of the provider-context copy finding. Required authenticated observations of the shell and all three analytical views have been recorded; automated acceptance checks pass.
+
+**Base revision:** f603b2ad6386e61d5ff74f298cd5db071917f18b  
+**Governing UI contract:** UI_SPEC v0.5.0 §13.1  
+**Dependency:** PP-076 Done; docs/evidence/ui-modernization/PP-076.txt  
+**Scope:** App shell, responsive navigation, profile menu, and analysis-context placement only. No API, auth/session, route, backend, provider/taxonomy, dependency, or gated-surface changes.
+
+## Acceptance mapping
+
+| Criterion | Automated evidence | Result |
+|---|---|---|
+| Desktop navigation: 240px expanded / 64px collapsed, persisted state, hover and focus tooltips, active navigation and role filtering | App.test.tsx — “bootstraps CSRF…” and “restores the persisted desktop rail…”; checks computed rail widths, localStorage, mouse/focus tooltips, and collapsed accessible navigation names. | Pass |
+| Narrow drawer below 1024px, focus trap, Escape, focus return, reduced motion | App.test.tsx — “traps focus in the narrow drawer…” at 1023px; focus cycles inside the modal drawer, Escape closes and restores focus, and reduced motion reports zero transition duration. Browser observation at 1023px confirmed drawer open/Escape close/focus return. Manual reduced-motion appearance was unavailable. | Automated pass; manual motion observation outstanding |
+| Decluttered identity and one current-view h1 | App.test.tsx — sign-in and authenticated shell assert one “Product Quality Intelligence” descriptor and one level-one page heading. | Pass |
+| Accessible profile menu with full email, role, keyboard behavior, focus restoration, and single sign-out | App.test.tsx — “bootstraps CSRF…” and “opens and closes the profile menu…” check accessible menu name, full identity, Enter/Space open, Escape/focus return, and one /auth/logout call. | Pass |
+| Context prominence on analytical screens and preserved selections on Admin screens | App.test.tsx — “keeps selected analysis and taxonomy context…” checks all three analytical views and Data Ingestion. Browser observation confirmed selectors on Overview, Product Intelligence, and Feedback Explorer, and their absence on Data Ingestion. | Pass; provider-copy finding remains open |
+| Guardrails: 401 session clearing, forced password handoff, role separation, five-step CSV preview/confirmation, gated surfaces absent | Existing authentication and ingestion regressions in App.test.tsx; full frontend suite passes. Source review confirms PP-077 changes only the shell and tests. | Pass |
+| Acceptance verification and manual review | Focused/full tests, build, and whitespace check pass. A parent-agent browser review partially observed the required states; remaining manual checks and the copy finding are listed in PP-077-review.md. | Automated pass; ticket remains blocked |
+
+The dark-rail keyboard outline uses tokens.focus.onDark. The existing contrast test in frontend/src/theme/tokens.test.ts verifies at least 3:1 contrast against the navigation rail.
+
+## Final commands and results
+
+- npm.cmd test -- --run frontend/src/App.test.tsx — exit 0; 1 test file passed, 19/19 tests passed.
+- npm.cmd test -- --run — exit 0; 8 test files passed, 77/77 tests passed.
+- npm.cmd run build — exit 0; TypeScript check and Vite production build passed. The main minified JavaScript bundle was 1,123.83 kB; Vite emitted its existing advisory that the generated chunk exceeds 500 kB.
+- git diff --check — exit 0. Git reported existing LF-to-CRLF normalization warnings for docs/wiki/index.md and docs/wiki/p1-01-session-expiry.md.
+
+During implementation, an initial full-suite run was 74/77 because writing the default collapsed preference on workspace mount conflicted with Admin tests that require no storage writes. Persistence now occurs only when the user toggles the desktop rail; the final 77/77 run passed. Initial menu and media-query test wiring failures were also corrected before the final focused run.
+
+## Code review
+
+- Desktop rail widths are 240px and 64px. The collapsed preference is read defensively and only written after a user toggle.
+- The 1023.95px media query places 1023px in the temporary drawer state and 1024px in the desktop state.
+- MUI’s temporary Drawer supplies modal focus containment, Escape close, and focus restoration; PP-077 tests exercise those behaviors.
+- Profile identity and sign-out are in a named menu. The sign-out handler still calls the existing auth function.
+- The existing workspace-owned DemoContext remains the single source for the three analytical views; Admin pages only hide the selectors.
+- The active-session 401 flow, role checks, forced password flow, CSV ingestion flow, API contracts, and provider/taxonomy values were not modified. No gated surface was introduced.
+- No security or API issue was found. The static “Local · rule-based” chip appears on Overview while the selected analysis engine is Local Hybrid Classification and a taxonomy is selected. AGENTS.md defines LOCAL_HYBRID as deterministic rules plus a pinned pretrained model; the chip may therefore give an incomplete provider description. UI_SPEC §13.1 covers LOCAL_DEMO wording but does not define this chip's wording or conditional behavior. No provider claim was inferred or changed; Product Owner disposition is needed before changing that copy or its behavior.
+
+## Blocking limitation
+
+The parent agent completed the authenticated browser review after user takeover; no credentials, email address, or feedback text were retained. The reduced-motion visual appearance was not manually observed because browser-level preference emulation was unavailable; the automated test verifies zero transition duration. The static provider-context copy finding remains unresolved. Actual observations and remaining gates are recorded in PP-077-review.md. Do not change this ticket to Done until the remaining observation and Product Owner disposition are recorded.

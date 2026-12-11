@@ -1,0 +1,61 @@
+# PP-076 acceptance evidence
+
+**Date:** 11 December 2026  
+**Ticket:** [PP-076](../../../tickets/PP-076.md)  
+**Base source revision:** `f603b2ad6386e61d5ff74f298cd5db071917f18b`  
+**Dependency:** [PP-075 acceptance evidence](./PP-075.txt) — 25 focused tests, production build, and diff check passed.  
+**Status:** Passed after full view migration and mapped checks on 11 December 2026. No commit, push, merge, or deployment was performed.
+
+## Scope delivered
+
+- Added `frontend/src/components/ui/ActionButton.tsx` with explicit `primary`, `secondary`, `tertiary`, `destructive`, and `disabled` intents; default, hover, focus, focus-visible, active, disabled, loading, and error styling/semantics; 40px minimum hit box; a visible loading indicator; and token-based focus/error states.
+- Disabled actions keep a native disabled `<button>`. When a reason is supplied or the control is loading, the button is wrapped in a tabbable, visibly focused reason group. The reason is available through `aria-describedby` and the MUI tooltip on hover/focus. A form test confirms that a disabled submit action does not submit.
+- Added `StatusBadge` with concise text plus decorative 14px status icons and the existing PP-075 success, warning, error, and neutral foreground/background/border tokens.
+- Added `JobIdentifierLink` with the original preview destination and job identifier, using a bordered monospace token with a 40px target.
+- Added the keyboard-visible `SkipLink`, `LiveAnnouncerProvider` with a polite atomic status region, and a shared refresh glyph. Dashboard refresh and product/feedback result loads announce concise, non-feedback-text updates.
+- Applied the patterns across App, conflict review, demo, ingestion, and user management, including product/feedback search, refresh, job/status, pagination, account, import, and session actions. All five views have zero raw MUI `<Button>`/`<IconButton>` usages. Disabled selects, checkbox acknowledgement, text fields, and action controls have keyboard-accessible reason groups and hover/focus explanations; disabled mapping options include “(already assigned)”. The visible file chooser explains the paired hidden native file input's disabled condition. The root `index.html` source declares `lang="en"`.
+- Set MUI button and icon button minimum dimensions to 40px in the existing shared theme.
+
+No dependency or tooling changes were made. No API, backend, data, provider/taxonomy, authorization, session, role, workflow, route, or gated product behavior changed. The five-step CSV preview and explicit-confirmation sequence remains intact.
+
+## Intent and state matrix
+
+| Intent | MUI treatment | Primary use in existing views |
+|---|---|---|
+| `primary` | contained / primary | Search products, search feedback, provision user |
+| `secondary` | outlined / secondary | Row-level and supporting actions |
+| `tertiary` | text / inherit | Top-right icon-plus-label refresh actions |
+| `destructive` | outlined / error | Account deactivation |
+| `disabled` | text / inherit plus native disabled state | Explicit unavailable action |
+
+All intents use a 40px minimum hit box. Hover uses MUI/tertiary surface feedback; pointer focus and keyboard focus-visible use visibly different outlines; active actions use a short pressed offset; native disabled state remains in the accessibility tree; loading sets `aria-busy`, disables the native button, and shows a decorative progress indicator; error state uses semantic error tokens without assigning the inappropriate `aria-invalid` state to a button.
+
+## Automated acceptance checks
+
+The first run records initial implementation/test-fixture failures, and the intermediate run records one test-locator assertion failure. Both were fixed within PP-076; no product/security/API gate failed.
+
+| Command | Result |
+|---|---|
+| `npm.cmd test -- --run frontend/src/components/ui frontend/src/App.test.tsx frontend/src/DemoDashboard.test.tsx frontend/src/DemoExplorer.test.tsx frontend/src/ConflictReview.test.tsx frontend/src/UserManagement.test.tsx` — initial run | **Failed during development:** 11/46 tests failed. Five assertions expected MUI v5-style class names while this repo uses MUI v9; existing status text queries became ambiguous when the required shared `role="status"` announcer was added; and the test checked jsdom's document shell instead of the actual root HTML source for `lang="en"`. The component behavior tests passed. |
+| Same focused command — second run | **Failed during development:** 45/46 passed. One announcer assertion selected the live-region node itself but checked its parent. |
+| `npm.cmd test -- --run frontend/src/components/ui frontend/src/App.test.tsx frontend/src/DemoDashboard.test.tsx frontend/src/DemoExplorer.test.tsx frontend/src/ConflictReview.test.tsx frontend/src/UserManagement.test.tsx` — earlier primitive-only final run, superseded after remaining view controls were migrated | **Passed at that point:** 6 test files, 46 tests. Covers the original intent/public style, accessibility foundation, status, search, and Admin screen checks. |
+| Same focused command — first full view-migration follow-up | **Failed during development:** 42/48 passed. Six App/UserManagement interaction assertions retained element references across disabled-reason wrapper changes, which were corrected by keeping those wrappers stable as controls toggle. |
+| Same focused command — follow-up coverage, first assertion run | **Failed during development:** 47/49 passed. Two new assertions expected native `disabled` attributes on MUI Select/MenuItem, whose accessible disabled state is represented by `aria-disabled="true"`; assertions were corrected to check that public semantics. |
+| Same focused command — final run after stable wrappers, cross-control coverage, and persistent live-region update | **Passed:** 6 test files, 49 tests. Includes all earlier coverage plus disabled Select, Checkbox, TextField, and already-assigned MenuItem assertions; enabled/blocked anchor-mode link destinations; and confirmation that successive announcements update one persistent `role="status"`/`aria-live="polite"` region. |
+| `npm.cmd run build` — final run | **Passed:** TypeScript check and Vite production build completed. Existing Vite chunk-size advisory remains; main minified bundle is 1,122.77 kB. |
+| `git diff --check` — final run | **Passed:** no whitespace errors. Git reported existing LF-to-CRLF worktree warnings for `docs/wiki/index.md` and `docs/wiki/p1-01-session-expiry.md`; those PP-075 documentation files were not changed by PP-076. |
+| `rg -n '<Button|<IconButton|\bButton,' frontend/src/App.tsx frontend/src/conflicts.tsx frontend/src/demo.tsx frontend/src/ingestion.tsx frontend/src/users.tsx` | **Passed:** no raw MUI Button/IconButton usages found. |
+
+The tests use public intent/variant/color attributes rather than MUI version-specific class names. The root HTML language test imports the real `index.html` source. Existing status assertions target their specific visible messages while the shared announcer retains a mounted `role="status"` and `aria-live="polite"` region across updates.
+
+## Code review and limitations
+
+- Reviewed changes against PP-076 scope. All five views use `ActionButton` for button actions. Native disabled buttons remain disabled, their reason groups are keyboard reachable, and a form test verifies disabled submit safety. Disabled MUI Select and MenuItem options use `aria-disabled`; the related tests assert those semantics. No workflow handler, payload, endpoint, or retry behavior was changed.
+- Search announcements contain counts only and never repeat query or customer feedback text. Existing live error alerts remain in place. Feedback detail continues to render text as text, not HTML.
+- Existing status meanings and processing-mode/provider boundaries remain unchanged. Status colors are paired with text and icons; token contrast measurements remain covered by PP-075's mathematical contrast tests.
+- The automated checks do not claim a full authenticated browser sweep at 200% zoom or complete table-overflow review. Those checks remain in the Phase 2 visual review/Phase 4 table-hardening scope described in the ticket and milestone brief. No manual screenshot was retained.
+- No `jest-axe`, package, or tooling change was needed. `npm.cmd` was used for the Windows workspace command; the equivalent repository scripts ran successfully.
+
+## Completion
+
+PP-076 acceptance checks passed and its evidence is retained. PP-077 remains unstarted and held for its own sequential readiness check.

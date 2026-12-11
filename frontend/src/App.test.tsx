@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./App";
+import rootHtml from "../../index.html?raw";
 
 const regularUser = {
   user_id: "usr_business_01",
@@ -16,6 +17,23 @@ const regularUser = {
 
 const temporaryUser = { ...regularUser, must_change_password: true };
 const adminUser = { ...regularUser, user_id: "usr_admin_01", email: "admin@example.test", role: "ADMIN" as const };
+const collapsedNavigationStorageKey = "productpulse.navigation.collapsed";
+const originalMatchMedia = window.matchMedia;
+
+function setViewport(width: number, prefersReducedMotion = false) {
+  Object.defineProperty(window, "matchMedia", { configurable: true, writable: true, value: vi.fn((query: string) => ({
+    matches: query.includes("prefers-reduced-motion")
+      ? prefersReducedMotion
+      : query.includes("max-width: 1023.95px") && width <= 1023.95,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(() => true),
+  } as MediaQueryList)) });
+}
 
 function response(status: number, payload: unknown) {
   return {
@@ -28,10 +46,18 @@ function response(status: number, payload: unknown) {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  if (originalMatchMedia) {
+    Object.defineProperty(window, "matchMedia", { configurable: true, writable: true, value: originalMatchMedia });
+  } else {
+    Reflect.deleteProperty(window, "matchMedia");
+  }
+  window.localStorage.removeItem(collapsedNavigationStorageKey);
 });
 
 describe("authentication flows", () => {
   it("bootstraps CSRF, signs in, and keeps tokens out of browser storage", async () => {
+    setViewport(1280);
     const user = userEvent.setup();
     const calls: Array<{ url: string; init?: RequestInit }> = [];
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
@@ -46,30 +72,173 @@ describe("authentication flows", () => {
 
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
+    expect(rootHtml).toContain('<html lang="en">');
+    expect(screen.getByRole("link", { name: "Skip to main content" })).toHaveAttribute("href", "#main-content");
     expect(screen.queryByText(/Your session expired/)).not.toBeInTheDocument();
     await user.type(screen.getByRole("textbox", { name: "Email" }), "business@example.test");
     await user.type(screen.getByLabelText(/^Password/), "Temporary phrase 2026!");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(await screen.findByRole("heading", { name: "Overview Dashboard" })).toBeVisible();
-    expect(screen.getByText("business@example.test")).toBeVisible();
+    const headingLevels = screen.getAllByRole("heading").map((heading) => Number(heading.tagName.slice(1)));
+    expect(headingLevels.filter((level) => level === 1)).toHaveLength(1);
+    expect(headingLevels[0]).toBe(1);
+    headingLevels.slice(1).forEach((level, index) => expect(level).toBeLessThanOrEqual(headingLevels[index] + 1));
+    expect(document.getElementById("main-content")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open profile menu" })).toBeVisible();
+    expect(screen.queryByText("business@example.test")).not.toBeInTheDocument();
     expect(screen.getByText("ProductPulse")).toBeVisible();
-    expect(screen.getAllByText("Product Quality Intelligence")).toHaveLength(2);
+    expect(screen.getAllByText("Product Quality Intelligence")).toHaveLength(1);
     expect(screen.getByRole("combobox", { name: "Analysis engine" })).toBeVisible();
     expect(screen.getByRole("combobox", { name: "Taxonomy version" })).toBeVisible();
+    screen.getAllByRole("combobox").forEach((control) => expect(control).toHaveAccessibleName());
     expect(screen.getByText("Local · rule-based")).toBeVisible();
     expect(screen.queryByText("LOCAL_DEMO")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Overview Dashboard" })).toBeVisible();
+    const collapseButton = screen.getByRole("button", { name: "Collapse navigation" });
+    expect(collapseButton).toHaveStyle({ minWidth: "40px", minHeight: "40px" });
+    expect(collapseButton).toHaveAttribute("aria-expanded", "true");
+    expect(collapseButton).toHaveAttribute("aria-controls", "productpulse-navigation");
+    expect(document.querySelector(".MuiDrawer-paper")).toHaveStyle({ width: "240px" });
+    screen.getAllByRole("button").forEach((control) => expect(control).toHaveAccessibleName());
     expect(screen.queryByRole("button", { name: "Data Ingestion" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Collapse navigation" }));
+    expect(screen.getByRole("button", { name: "Expand navigation" })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("button", { name: "Product Intelligence" })).toBeVisible();
     expect(screen.queryByText("Product Intelligence")).not.toBeInTheDocument();
+    expect(document.querySelector(".MuiDrawer-paper")).toHaveStyle({ width: "64px" });
+    expect(window.localStorage.getItem(collapsedNavigationStorageKey)).toBe("true");
+    const productButton = screen.getByRole("button", { name: "Product Intelligence" });
+    await user.hover(productButton);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Product Intelligence");
+    await user.unhover(productButton);
+    productButton.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Product Intelligence");
+    await user.click(screen.getByRole("button", { name: "Open profile menu" }));
+    const profileMenu = screen.getByRole("menu", { name: "Profile menu" });
+    expect(within(profileMenu).getByText("business@example.test")).toBeVisible();
+    expect(within(profileMenu).getByText("Business User")).toBeVisible();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Open profile menu" })).toHaveFocus());
     await user.click(screen.getByRole("button", { name: "Expand navigation" }));
+    expect(window.localStorage.getItem(collapsedNavigationStorageKey)).toBe("false");
     expect(calls.map((call) => call.url)).toEqual(["/auth/session", "/auth/csrf", "/auth/login"]);
     expect(calls[2].init?.credentials).toBe("include");
     expect(JSON.parse(String(calls[2].init?.body))).toEqual({ email: "business@example.test", password: "Temporary phrase 2026!" });
     expect(new Headers(calls[2].init?.headers).get("X-CSRF-Token")).toBe("prelogin-csrf");
-    expect(storageWrite).not.toHaveBeenCalled();
+    expect(storageWrite.mock.calls.some(([key]) => String(key).toLowerCase().includes("token"))).toBe(false);
+  });
+
+  it("restores the persisted desktop rail and switches to a modal drawer below 1024px", async () => {
+    setViewport(1024);
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      if (String(input) === "/auth/session") return response(200, { user: regularUser, csrf_token: "synthetic-session-token" });
+      return response(404, {});
+    });
+    const user = userEvent.setup();
+
+    const firstRender = render(<App />);
+    expect(await screen.findByRole("heading", { name: "Overview Dashboard" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Collapse navigation" }));
+    expect(window.localStorage.getItem(collapsedNavigationStorageKey)).toBe("true");
+    firstRender.unmount();
+
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Expand navigation" })).toBeVisible();
+    expect(document.querySelector(".MuiDrawer-paper")).toHaveStyle({ width: "64px" });
+  });
+
+  it("traps focus in the narrow drawer, closes with Escape, restores focus, and disables motion when requested", async () => {
+    setViewport(1023, true);
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      if (String(input) === "/auth/session") return response(200, { user: regularUser, csrf_token: "synthetic-session-token" });
+      return response(404, {});
+    });
+    const user = userEvent.setup();
+
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Overview Dashboard" })).toBeVisible();
+    const openButton = screen.getByRole("button", { name: "Open navigation" });
+    await user.click(openButton);
+    const closeButton = screen.getByRole("button", { name: "Close navigation" });
+    const navigation = screen.getByRole("navigation", { name: "Main navigation" });
+    const drawerPaper = navigation.closest(".MuiDrawer-paper");
+    expect(openButton).toHaveAttribute("aria-expanded", "true");
+    expect(openButton).toHaveAttribute("aria-controls", "productpulse-navigation");
+    expect(drawerPaper).toHaveStyle({ width: "240px" });
+    expect(getComputedStyle(drawerPaper as Element).transitionDuration).toMatch(/^0(ms|s)$/);
+
+    screen.getByRole("button", { name: "Feedback Explorer" }).focus();
+    await user.tab();
+    expect(closeButton).toHaveFocus();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(openButton).toHaveFocus());
+    expect(openButton).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Close navigation" })).not.toBeInTheDocument();
+  });
+
+  it("opens and closes the profile menu with Enter and Space and signs out once", async () => {
+    setViewport(1280);
+    const logoutCalls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "/auth/session") return response(200, { user: adminUser, csrf_token: "synthetic-session-token" });
+      if (url === "/auth/logout") {
+        logoutCalls.push(url);
+        return response(200, {});
+      }
+      return response(404, {});
+    });
+    const user = userEvent.setup();
+
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Overview Dashboard" })).toBeVisible();
+    const profileButton = screen.getByRole("button", { name: "Open profile menu" });
+    profileButton.focus();
+    await user.keyboard("{Enter}");
+    const profileMenu = await screen.findByRole("menu", { name: "Profile menu" });
+    expect(within(profileMenu).getByText("admin@example.test")).toBeVisible();
+    expect(within(profileMenu).getByText("Administrator")).toBeVisible();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(profileButton).toHaveFocus());
+
+    await user.keyboard(" ");
+    expect(await screen.findByRole("menu", { name: "Profile menu" })).toBeVisible();
+    await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
+    expect(logoutCalls).toHaveLength(1);
+  });
+
+  it("keeps selected analysis and taxonomy context across Admin navigation", async () => {
+    setViewport(1280);
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "/auth/session") return response(200, { user: adminUser, csrf_token: "synthetic-session-token" });
+      return response(404, {});
+    });
+    const user = userEvent.setup();
+
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Overview Dashboard" })).toBeVisible();
+    await user.click(screen.getByRole("combobox", { name: "Analysis engine" }));
+    await user.click(screen.getByRole("option", { name: "Local Classification" }));
+    await user.click(screen.getByRole("combobox", { name: "Taxonomy version" }));
+    await user.click(screen.getByRole("option", { name: "Apparel quality taxonomy v1 · v1" }));
+    expect(screen.getByRole("combobox", { name: "Analysis engine" })).toHaveTextContent("Local Classification");
+    expect(screen.getByRole("combobox", { name: "Taxonomy version" })).toHaveTextContent("Apparel quality taxonomy v1 · v1");
+
+    await user.click(screen.getByRole("button", { name: "Product Intelligence" }));
+    expect(screen.getByRole("combobox", { name: "Analysis engine" })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Taxonomy version" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Feedback Explorer" }));
+    expect(screen.getByRole("combobox", { name: "Analysis engine" })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Taxonomy version" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Data Ingestion" }));
+    expect(screen.queryByRole("combobox", { name: "Analysis engine" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Taxonomy version" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Overview Dashboard" }));
+    expect(screen.getByRole("combobox", { name: "Analysis engine" })).toHaveTextContent("Local Classification");
+    expect(screen.getByRole("combobox", { name: "Taxonomy version" })).toHaveTextContent("Apparel quality taxonomy v1 · v1");
   });
 
   it("shows invalid credentials instead of a session-expired notice on signed-out login", async () => {
@@ -111,7 +280,7 @@ describe("authentication flows", () => {
 
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Overview Dashboard" })).toBeVisible();
-    expect(screen.getByText("admin@example.test")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Open profile menu" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Data Ingestion" }));
 
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
@@ -370,7 +539,7 @@ describe("authentication flows", () => {
     });
 
     await user.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Recovery queued as run bgj_recovery_01.");
+    expect(await screen.findByText("Recovery queued as run bgj_recovery_01.")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
     const retryCall = calls.find((call) => call.url === "/admin/ingestion/jobs/ing_retry/retry");
     expect(retryCall?.init?.method).toBe("POST");
@@ -417,7 +586,7 @@ describe("authentication flows", () => {
     await user.click(await screen.findByRole("button", { name: "Data Ingestion" }));
     expect(await screen.findByRole("button", { name: "Retry" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Current eligibility: WORK_IN_PROGRESS.");
+    expect(await screen.findByText(/Current eligibility: WORK_IN_PROGRESS\./)).toBeVisible();
     expect(await screen.findByText("WORK_IN_PROGRESS")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
     expect(listCalls).toBe(2);

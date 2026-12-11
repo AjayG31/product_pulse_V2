@@ -8,6 +8,9 @@
 
 - [M5 readiness and authorization](m5-readiness.md) tracks the taxonomy implementation decision, security remediation, ticket gates, and passing backend verification.
 - [Phase 1A trust and data integrity audit](phase-1a-trust-data-integrity.md) records the 11 December 2026 API-contract audit and readiness holds for P1-02/03/04.
+- [UI modernization roadmap (Phases 2–4)](ui-modernization-roadmap.md) records the 11 December 2026 durable UX guardrails and the Phase 2–4 scope at revision `f603b2ad6386e61d5ff74f298cd5db071917f18b`.
+- [UI design tokens and components](ui-design-tokens-and-components.md) records the Phase 2 semantic token contract, measured contrast matrix, eight UI states, intents, and shared component inventory at revision `f603b2ad6386e61d5ff74f298cd5db071917f18b`.
+- [Phase 2 design system and shell](phase-2-design-system-shell.md) records ticket outcomes, automated evidence, browser observations, open PP-077 gates, and the visual-review hold at revision `f603b2ad6386e61d5ff74f298cd5db071917f18b`.
 
 ## Security
 

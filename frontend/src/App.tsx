@@ -3,7 +3,6 @@ import {
   Alert,
   Avatar,
   Box,
-  Button,
   Card,
   CardContent,
   Chip,
@@ -11,17 +10,17 @@ import {
   CssBaseline,
   Divider,
   Drawer,
-  IconButton,
   List,
   ListItemButton,
   ListItemIcon,
   ListItemText,
+  Menu,
+  MenuItem,
   Stack,
   TextField,
   ThemeProvider,
   Tooltip,
   Typography,
-  createTheme,
   useMediaQuery,
   useTheme,
 } from "@mui/material";
@@ -31,50 +30,27 @@ import { AuthProvider, useAuth } from "./auth";
 import { AdminConflictReview } from "./conflicts";
 import { DemoContextSelector, FeedbackExplorer, OverviewDashboard, ProductExplorer, type DemoContext } from "./demo";
 import { AdminIngestion } from "./ingestion";
+import { theme } from "./theme/theme";
+import { tokens } from "./theme/tokens";
 import { AdminUserManagement } from "./users";
+import { LiveAnnouncerProvider, SkipLink } from "./components/ui/AccessibilityFoundation";
+import { ActionButton } from "./components/ui/ActionButton";
 
-const NAVY = "#142b45";
+const drawerWidth = 240;
+const collapsedDrawerWidth = 64;
+const collapsedNavigationStorageKey = "productpulse.navigation.collapsed";
 
-const theme = createTheme({
-  palette: {
-    primary: { main: "#194a73", dark: "#123552", light: "#e5f0f8" },
-    secondary: { main: "#16827e", dark: "#10615f", light: "#e5f4f2" },
-    warning: { main: "#a86608", light: "#fff4df" },
-    error: { main: "#bd3f47", light: "#fff0f0" },
-    success: { main: "#32806a", light: "#e9f5ef" },
-    background: { default: "#f3f6fa", paper: "#ffffff" },
-    text: { primary: "#192b3d", secondary: "#627386" },
-    divider: "#e3e9ef",
-  },
-  typography: {
-    fontFamily: '"Segoe UI", Inter, Roboto, Arial, sans-serif',
-    h1: { fontSize: "1.65rem", fontWeight: 650, letterSpacing: "-0.025em" },
-    h2: { fontSize: "1.3rem", fontWeight: 650, letterSpacing: "-0.015em" },
-    h3: { fontSize: "1.05rem", fontWeight: 650 },
-    h4: { fontSize: "1.5rem", fontWeight: 650 },
-    h5: { fontSize: "1.2rem", fontWeight: 650 },
-    h6: { fontSize: "1rem", fontWeight: 650 },
-    button: { fontWeight: 600, textTransform: "none" },
-  },
-  shape: { borderRadius: 10 },
-  components: {
-    MuiCard: {
-      styleOverrides: {
-        root: { borderColor: "#e3e9ef", boxShadow: "0 2px 10px rgba(21, 42, 65, 0.035)" },
-      },
-    },
-    MuiCardContent: { styleOverrides: { root: { padding: 22, "&:last-child": { paddingBottom: 22 } } } },
-    MuiButton: { styleOverrides: { root: { borderRadius: 8, minHeight: 38 } } },
-    MuiTableCell: { styleOverrides: { head: { color: "#536579", fontWeight: 650, background: "#f7f9fb" } } },
-    MuiOutlinedInput: { styleOverrides: { root: { borderRadius: 8 } } },
-  },
-});
-
-const drawerWidth = 256;
-const collapsedDrawerWidth = 76;
+function readCollapsedNavigation(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(collapsedNavigationStorageKey) === "true";
+  } catch {
+    return false;
+  }
+}
 
 function PageFrame({ children }: { children: ReactNode }) {
-  return <Box sx={{ minHeight: "100vh", bgcolor: "background.default" }}>{children}</Box>;
+  return <Box sx={{ minHeight: "100vh", bgcolor: "background.default" }}><SkipLink />{children}</Box>;
 }
 
 function Brand({ compact = false }: { compact?: boolean }) {
@@ -89,8 +65,8 @@ function Brand({ compact = false }: { compact?: boolean }) {
           display: "grid",
           placeItems: "center",
           flexShrink: 0,
-          bgcolor: "#147c7a",
-          color: "#fff",
+          bgcolor: tokens.brand.primary,
+          color: tokens.text.inverse,
           fontSize: 13,
           fontWeight: 800,
           letterSpacing: ".04em",
@@ -112,7 +88,6 @@ function AuthBrand() {
   return (
     <Stack spacing={1.25} sx={{ mb: 3, color: "text.primary", alignItems: "center" }}>
       <Brand />
-      <Typography variant="body2" color="text.secondary">Product Quality Intelligence</Typography>
     </Stack>
   );
 }
@@ -120,6 +95,7 @@ function AuthBrand() {
 function SmallIcon({ name, size = 20 }: { name: string; size?: number }) {
   const paths: Record<string, ReactNode> = {
     menu: <><path d="M4 6h16M4 12h16M4 18h16" /></>,
+    close: <><path d="m6 6 12 12M18 6 6 18" /></>,
     overview: <><rect x="3.5" y="3.5" width="7" height="7" rx="1" /><rect x="13.5" y="3.5" width="7" height="7" rx="1" /><rect x="3.5" y="13.5" width="7" height="7" rx="1" /><rect x="13.5" y="13.5" width="7" height="7" rx="1" /></>,
     products: <><path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9L12 3Z" /><path d="m3.8 7.7 8.2 4.4 8.2-4.4M12 12v9" /></>,
     feedback: <><path d="M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5.5 3v-3H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z" /><path d="M7 9h10M7 13h7" /></>,
@@ -185,7 +161,7 @@ function LoginPage() {
 
   return (
     <PageFrame>
-      <Container maxWidth="sm" sx={{ py: { xs: 6, md: 10 } }}>
+      <Container component="main" id="main-content" tabIndex={-1} maxWidth="sm" sx={{ py: { xs: 6, md: 10 } }}>
         <AuthBrand />
         <Card variant="outlined">
           <CardContent>
@@ -197,9 +173,9 @@ function LoginPage() {
                 <TextField autoComplete="username" label="Email" name="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required fullWidth />
                 <TextField autoComplete="current-password" label="Password" name="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required fullWidth />
                 {error && <Alert role="alert" severity="error">{error}</Alert>}
-                <Button type="submit" variant="contained" disabled={loading || !csrfToken}>
+                <ActionButton type="submit" intent="primary" disabled={loading || !csrfToken} disabledReason={loading ? "Sign-in is in progress." : "The sign-in security token is unavailable; try again later."}>
                   {loading ? "Signing in…" : "Sign in"}
-                </Button>
+                </ActionButton>
               </Stack>
             </Box>
           </CardContent>
@@ -235,7 +211,7 @@ function ForcedPasswordChangePage() {
 
   return (
     <PageFrame>
-      <Container maxWidth="sm" sx={{ py: { xs: 6, md: 10 } }}>
+      <Container component="main" id="main-content" tabIndex={-1} maxWidth="sm" sx={{ py: { xs: 6, md: 10 } }}>
         <AuthBrand />
         <Card variant="outlined">
           <CardContent>
@@ -246,9 +222,9 @@ function ForcedPasswordChangePage() {
                 <TextField autoComplete="current-password" label="Temporary password" name="current_password" type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required fullWidth />
                 <TextField autoComplete="new-password" label="New password" name="new_password" type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required fullWidth />
                 {error && <Alert role="alert" severity="error">{error}</Alert>}
-                <Button type="submit" variant="contained" disabled={loading || !currentPassword || !newPassword}>
+                <ActionButton type="submit" intent="primary" disabled={loading || !currentPassword || !newPassword} disabledReason={loading ? "Password update is in progress." : "Enter both passwords to continue."}>
                   {loading ? "Updating password…" : "Update password"}
-                </Button>
+                </ActionButton>
               </Stack>
             </Box>
           </CardContent>
@@ -273,18 +249,22 @@ const navigationItems: NavigationItem[] = [
 function ProductPulseWorkspace() {
   const { user, signOut } = useAuth();
   const muiTheme = useTheme();
-  const mobile = useMediaQuery(muiTheme.breakpoints.down("md"));
+  const mobile = useMediaQuery("(max-width: 1023.95px)");
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [error, setError] = useState("");
   const [page, setPage] = useState<AppPage>("overview");
   const [demoContext, setDemoContext] = useState<DemoContext>({ classifier_provider: "", taxonomy_version_id: "" });
   const [feedbackProductId, setFeedbackProductId] = useState<string | undefined>();
   const [contributingFeedbackIds, setContributingFeedbackIds] = useState<string[] | undefined>();
   const [productToOpen, setProductToOpen] = useState<string | undefined>();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(readCollapsedNavigation);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [profileAnchor, setProfileAnchor] = useState<HTMLElement | null>(null);
   const isAdmin = user?.role === "ADMIN";
   const sidebarWidth = collapsed && !mobile ? collapsedDrawerWidth : drawerWidth;
   const currentLabel = navigationItems.find((item) => item.key === page)?.label ?? "Overview Dashboard";
+  const showAnalysisContext = page === "overview" || page === "products" || page === "feedback";
+  const profileMenuOpen = Boolean(profileAnchor);
 
   function openFeedback(productId?: string, feedbackIds?: string[]) {
     setFeedbackProductId(productId);
@@ -298,6 +278,16 @@ function ProductPulseWorkspace() {
     setMobileOpen(false);
   }
 
+  function toggleDesktopNavigation() {
+    const next = !collapsed;
+    try {
+      window.localStorage.setItem(collapsedNavigationStorageKey, String(next));
+    } catch {
+      // Navigation remains usable when browser storage is unavailable.
+    }
+    setCollapsed(next);
+  }
+
   async function logout() {
     try {
       setError("");
@@ -308,14 +298,19 @@ function ProductPulseWorkspace() {
   }
 
   const drawer = (
-    <Box sx={{ height: "100%", display: "flex", flexDirection: "column", color: "#fff", bgcolor: NAVY }}>
-      <Box sx={{ px: collapsed && !mobile ? 2.25 : 2.5, py: 2.25, minHeight: 82, display: "flex", alignItems: "center" }}>
+    <Box sx={{ height: "100%", display: "flex", flexDirection: "column", color: tokens.navigation.railText, bgcolor: tokens.navigation.rail }}>
+      <Box sx={{ px: collapsed && !mobile ? 1.625 : 2.5, py: 2.25, minHeight: 82, display: "flex", alignItems: "center" }}>
         <Tooltip title="ProductPulse — Product Quality Intelligence" placement="right" disableHoverListener={!collapsed || mobile}>
           <Box><Brand compact={collapsed && !mobile} /></Box>
         </Tooltip>
+        {mobile && (
+          <ActionButton intent="tertiary" aria-label="Close navigation" onClick={() => setMobileOpen(false)} sx={{ ml: "auto", color: tokens.navigation.railText }}>
+            <SmallIcon name="close" />
+          </ActionButton>
+        )}
       </Box>
-      <Divider sx={{ borderColor: "rgba(255,255,255,.12)" }} />
-      <Box component="nav" aria-label="Main navigation" sx={{ px: 1.25, py: 1.75 }}>
+      <Divider sx={{ borderColor: tokens.navigation.railDivider }} />
+      <Box component="nav" id="productpulse-navigation" aria-label="Main navigation" sx={{ px: collapsed && !mobile ? 0.5 : 1.25, py: 1.75 }}>
         <List disablePadding sx={{ display: "grid", gap: 0.5 }}>
           {navigationItems.filter((item) => !item.admin || isAdmin).map((item) => (
             <Tooltip key={item.key} title={collapsed && !mobile ? item.label : ""} placement="right" disableHoverListener={!collapsed || mobile}>
@@ -326,15 +321,16 @@ function ProductPulseWorkspace() {
                 onClick={() => navigate(item.key)}
                 sx={{
                   minHeight: 46,
-                  px: collapsed && !mobile ? 1.6 : 1.5,
+                  px: collapsed && !mobile ? 1.5 : 1.5,
                   borderRadius: 2,
-                  color: "rgba(255,255,255,.76)",
-                  "&:hover": { bgcolor: "rgba(255,255,255,.08)", color: "#fff" },
-                  "&.Mui-selected": { bgcolor: "rgba(46,165,160,.2)", color: "#fff", boxShadow: "inset 3px 0 #43bbb4" },
-                  "&.Mui-selected:hover": { bgcolor: "rgba(46,165,160,.25)" },
+                  color: tokens.navigation.railMuted,
+                  "&:hover": { bgcolor: tokens.navigation.railHover, color: tokens.navigation.railText },
+                  "&.Mui-selected": { bgcolor: tokens.navigation.railSelected, color: tokens.navigation.railText },
+                  "&.Mui-selected:hover": { bgcolor: tokens.navigation.railSelectedHover },
+                  "&.Mui-focusVisible": { outline: "3px solid " + tokens.focus.onDark, outlineOffset: 2 },
                 }}
               >
-                <ListItemIcon sx={{ color: "inherit", minWidth: collapsed && !mobile ? 34 : 40 }}><SmallIcon name={item.icon} /></ListItemIcon>
+                <ListItemIcon sx={{ color: "inherit", minWidth: collapsed && !mobile ? 24 : 40 }}><SmallIcon name={item.icon} /></ListItemIcon>
                 {(!collapsed || mobile) && <ListItemText primary={item.label} sx={{ "& .MuiListItemText-primary": { fontSize: 13.5, fontWeight: page === item.key ? 650 : 500 } }} />}
               </ListItemButton>
             </Tooltip>
@@ -343,9 +339,9 @@ function ProductPulseWorkspace() {
       </Box>
       <Box sx={{ mt: "auto", px: 2, py: 2.25 }}>
         {(!collapsed || mobile) && <>
-          <Divider sx={{ mb: 1.5, borderColor: "rgba(255,255,255,.12)" }} />
-          <Typography sx={{ color: "rgba(255,255,255,.78)", fontSize: 11, fontWeight: 700 }}>LOCAL CLASSIFICATION</Typography>
-          <Typography sx={{ color: "rgba(255,255,255,.6)", fontSize: 11, mt: 0.5 }}>Rule-based · synthetic source data</Typography>
+          <Divider sx={{ mb: 1.5, borderColor: tokens.navigation.railDivider }} />
+          <Typography sx={{ color: tokens.navigation.railText, fontSize: 11, fontWeight: 700 }}>LOCAL CLASSIFICATION</Typography>
+          <Typography sx={{ color: tokens.navigation.railMuted, fontSize: 11, mt: 0.5 }}>Rule-based · synthetic source data</Typography>
         </>}
       </Box>
     </Box>
@@ -358,6 +354,7 @@ function ProductPulseWorkspace() {
           variant={mobile ? "temporary" : "permanent"}
           open={mobile ? mobileOpen : true}
           onClose={() => setMobileOpen(false)}
+          transitionDuration={reducedMotion ? 0 : undefined}
           ModalProps={{ keepMounted: true }}
           sx={{
             width: mobile ? drawerWidth : sidebarWidth,
@@ -366,9 +363,9 @@ function ProductPulseWorkspace() {
               width: mobile ? drawerWidth : sidebarWidth,
               boxSizing: "border-box",
               border: 0,
-              bgcolor: NAVY,
-              color: "#fff",
-              transition: "width 160ms ease",
+              bgcolor: tokens.navigation.rail,
+              color: tokens.navigation.railText,
+              transition: reducedMotion ? "none" : muiTheme.transitions.create("width", { duration: muiTheme.transitions.duration.shortest }),
             },
           }}
         >
@@ -376,32 +373,55 @@ function ProductPulseWorkspace() {
         </Drawer>
         <Box sx={{ minWidth: 0, flexGrow: 1, display: "flex", flexDirection: "column" }}>
           <Box component="header" sx={{ px: { xs: 1.5, sm: 2.5, lg: 3 }, py: 1.5, bgcolor: "background.paper", borderBottom: 1, borderColor: "divider", display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", minHeight: 76 }}>
-            <IconButton
-              onClick={() => mobile ? setMobileOpen(true) : setCollapsed((value) => !value)}
+            <ActionButton
+              intent="tertiary"
+              onClick={() => mobile ? setMobileOpen(true) : toggleDesktopNavigation()}
               aria-label={mobile ? "Open navigation" : collapsed ? "Expand navigation" : "Collapse navigation"}
-              size="small"
+              aria-expanded={mobile ? mobileOpen : !collapsed}
+              aria-controls="productpulse-navigation"
+              sx={{ p: 1 }}
             >
               <SmallIcon name="menu" />
-            </IconButton>
+            </ActionButton>
             <Box sx={{ minWidth: 150, flexGrow: { xs: 1, md: 0 } }}>
               <Typography component="h1" variant="h2">{currentLabel}</Typography>
-              <Typography variant="caption" color="text.secondary">Product Quality Intelligence</Typography>
             </Box>
             <Box sx={{ flexGrow: 1 }} />
-            <DemoContextSelector value={demoContext} onChange={setDemoContext} />
-            <Chip size="small" label="Local · rule-based" color="secondary" variant="outlined" />
-            <Stack direction="row" spacing={1} sx={{ ml: { md: 0.5 }, minWidth: 0, alignItems: "center" }}>
-              <Avatar aria-label={`${user?.email ?? "User"}, ${isAdmin ? "Administrator" : "Business User"}`} sx={{ width: 34, height: 34, bgcolor: "#e5eef6", color: "primary.dark", fontSize: 13, fontWeight: 700 }}>
-                {(user?.email?.[0] ?? "U").toUpperCase()}
-              </Avatar>
-              <Box sx={{ minWidth: 0, maxWidth: { xs: 126, sm: 190 } }}>
-                <Typography noWrap variant="body2" sx={{ fontWeight: 650 }}>{user?.email}</Typography>
+            {showAnalysisContext && <DemoContextSelector value={demoContext} onChange={setDemoContext} />}
+            {showAnalysisContext && <Chip size="small" label="Local · rule-based" color="secondary" variant="outlined" />}
+            <ActionButton
+              intent="tertiary"
+              aria-label="Open profile menu"
+              aria-haspopup="menu"
+              aria-expanded={profileMenuOpen}
+              aria-controls={profileMenuOpen ? "profile-menu-list" : undefined}
+              onClick={(event) => setProfileAnchor(event.currentTarget)}
+              startIcon={(
+                <Avatar aria-hidden="true" sx={{ width: 30, height: 30, bgcolor: tokens.brand.light, color: "primary.dark", fontSize: 13, fontWeight: 700 }}>
+                  {(user?.email?.[0] ?? "U").toUpperCase()}
+                </Avatar>
+              )}
+              sx={{ minHeight: 40, px: 1.25, flexShrink: 0 }}
+            >
+              Profile
+            </ActionButton>
+            <Menu
+              anchorEl={profileAnchor}
+              open={profileMenuOpen}
+              onClose={() => setProfileAnchor(null)}
+              anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+              transformOrigin={{ vertical: "top", horizontal: "right" }}
+              slotProps={{ list: { id: "profile-menu-list", "aria-label": "Profile menu" } }}
+            >
+              <Box component="li" role="presentation" sx={{ px: 2, py: 1.25, listStyle: "none", minWidth: 220 }}>
+                <Typography variant="body2" sx={{ fontWeight: 650, overflowWrap: "anywhere" }}>{user?.email}</Typography>
                 <Typography variant="caption" color="text.secondary">{isAdmin ? "Administrator" : "Business User"}</Typography>
               </Box>
-              <Button onClick={() => void logout()} size="small" variant="outlined">Sign out</Button>
-            </Stack>
+              <Divider component="li" role="separator" />
+              <MenuItem onClick={() => { setProfileAnchor(null); void logout(); }}>Sign out</MenuItem>
+            </Menu>
           </Box>
-          <Box component="main" sx={{ p: { xs: 2, sm: 2.5, lg: 3.5 }, width: "100%", maxWidth: 1640, mx: "auto" }}>
+          <Box component="main" id="main-content" tabIndex={-1} sx={{ p: { xs: 2, sm: 2.5, lg: 3.5 }, width: "100%", maxWidth: 1640, mx: "auto" }}>
             {error && <Alert role="alert" severity="error" sx={{ mb: 2 }}>{error}</Alert>}
             {page === "overview" && <OverviewDashboard context={demoContext} onExploreFeedback={openFeedback} />}
             {page === "products" && <ProductExplorer context={demoContext} initialProductId={productToOpen} onExploreFeedback={(productId) => openFeedback(productId)} />}
@@ -419,7 +439,7 @@ function ProductPulseWorkspace() {
 function AuthenticatedContent() {
   const { user, loading } = useAuth();
   if (loading) {
-    return <PageFrame><Container maxWidth="md" sx={{ py: 5 }}><Stack spacing={2} sx={{ alignItems: "center" }}><AuthBrand /><Typography role="status">Checking your session…</Typography></Stack></Container></PageFrame>;
+    return <PageFrame><Container component="main" id="main-content" tabIndex={-1} maxWidth="md" sx={{ py: 5 }}><Stack spacing={2} sx={{ alignItems: "center" }}><AuthBrand /><Typography component="h1" variant="h4">Checking your session</Typography><Typography role="status">Checking your session…</Typography></Stack></Container></PageFrame>;
   }
   if (!user) return <LoginPage />;
   if (user.must_change_password) return <ForcedPasswordChangePage />;
@@ -428,13 +448,15 @@ function AuthenticatedContent() {
 
 export function App() {
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <BrowserRouter>
-        <AuthProvider>
-          <AuthenticatedContent />
-        </AuthProvider>
-      </BrowserRouter>
-    </ThemeProvider>
+    <LiveAnnouncerProvider>
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <BrowserRouter>
+          <AuthProvider>
+            <AuthenticatedContent />
+          </AuthProvider>
+        </BrowserRouter>
+      </ThemeProvider>
+    </LiveAnnouncerProvider>
   );
 }

@@ -1,0 +1,70 @@
+# PP-075 acceptance evidence
+
+**Date:** 11 December 2026  
+**Ticket:** [PP-075](../../../tickets/PP-075.md)  
+**Base source revision:** `f603b2ad6386e61d5ff74f298cd5db071917f18b`  
+**Authorized documentation:** `docs/wiki/ui-modernization-roadmap.md`, `docs/PHASE_2_MILESTONE_BRIEF.md`, and the Phase 2 ticket files.  
+**Status:** Done. No commit, push, merge, or deployment was performed.
+
+## Scope delivered
+
+- Added `frontend/src/theme/tokens.ts` as the semantic source for surfaces, ink, controls, brand, focus, navigation, status, chart colors, tabular numerals, and the existing card shadow color.
+- Added `frontend/src/theme/theme.ts` and moved the single MUI theme out of `App.tsx`. The theme applies the token palette, component surfaces, control boundaries, focus color, and tabular numerals.
+- Removed the static browser-color duplicate from root `index.html`; `frontend/src/main.tsx` initializes it through `frontend/src/theme/browserThemeColor.ts` from `tokens.navigation.rail`.
+- Replaced color literals in `App.tsx` and `demo.tsx` with shared tokens. The other named feature files (`ingestion.tsx`, `conflicts.tsx`, and `users.tsx`) had no color literals to replace and are included in the source-scan test.
+- Removed Overview KPI-specific accent colors and the colored top stripes. KPI glyphs now use one neutral treatment. Existing returned trend status remains labeled and retains the MUI warning icon/text cue.
+- Added mathematical contrast and source-scan tests in `frontend/src/theme/tokens.test.ts`; added RTL checks for numeric styling on a KPI and timestamp, the neutral KPI border, and status text/icon cues in `DemoDashboard.test.tsx`.
+
+All changes are limited to PP-075 presentation and tests. No API, backend, authorization, auth/session, ingestion-confirmation, provider/taxonomy, detection, incident, notification, dependency, or tooling behavior changed.
+
+## Automated acceptance checks
+
+| Command | Result |
+|---|---|
+| `npm.cmd test -- --run frontend/src/theme/tokens.test.ts frontend/src/DemoDashboard.test.tsx` | **Passed:** 25 tests across 2 files. This includes token/theme wiring, browser theme-color initialization, all 17 contrast pairs, source literal guards, neutral KPI treatment, tabular KPI/timestamp styling, provider context, and returned status cues. |
+| `npm.cmd test -- --run frontend/src/theme/tokens.test.ts frontend/src/DemoDashboard.test.tsx --reporter=verbose` | **Passed:** 25 tests across 2 files; emits every contrast pair and measured ratio listed below. |
+| `npm.cmd run build` | **Passed:** TypeScript and Vite production build completed. The existing Vite chunk-size advisory remains: main minified bundle 1,109.86 kB, above the 500 kB advisory threshold. |
+| `git diff --check` | **Passed:** no whitespace errors. Git emitted existing LF-to-CRLF worktree warnings for `docs/wiki/index.md` and `docs/wiki/p1-01-session-expiry.md`; those pre-existing files were not changed by PP-075. |
+| `rg -n '#[0-9a-fA-F]{3,8}|rgba?\(' frontend/src/App.tsx frontend/src/demo.tsx frontend/src/ingestion.tsx frontend/src/conflicts.tsx frontend/src/users.tsx index.html` | **Passed:** zero matches in the five ticket-named feature files and root HTML. |
+
+The first focused run exposed an overly strict assertion that expected no card top-border style. MUI correctly reports the shared 1px outline as solid; the assertion now checks the neutral 1px border (the removed KPI accent was 3px). The final focused runs passed. No product acceptance check remains failed or skipped.
+
+Invoking bare `npm` through the PowerShell `.ps1` shim failed before Vitest because access to a user-level npm-cli.js path was denied. The equivalent repository-script commands succeeded through `npm.cmd`, which bypasses that wrapper and ran the workspace toolchain. No npm package or repository configuration was changed.
+
+## Mathematical contrast results
+
+Ratios use sRGB relative luminance with the WCAG formula. Normal-text pairs require at least 4.5:1. Focus and control-boundary pairs require at least 3:1.
+
+| Foreground and background | Ratio | Requirement |
+|---|---:|---:|
+| Primary ink `#0F172A` on white `#FFFFFF` | 17.85:1 | 4.5:1 |
+| Primary ink `#0F172A` on mineral canvas `#F4F6F8` | 16.48:1 | 4.5:1 |
+| Secondary ink `#475569` on white `#FFFFFF` | 7.58:1 | 4.5:1 |
+| Secondary ink `#475569` on subtle surface `#F8FAFC` | 7.24:1 | 4.5:1 |
+| Brand action `#0F766E` on white `#FFFFFF` | 5.47:1 | 4.5:1 |
+| White label `#FFFFFF` on brand teal `#0F766E` | 5.47:1 | 4.5:1 |
+| Success `#166534` on success surface `#F0FDF4` | 6.81:1 | 4.5:1 |
+| Warning `#92400E` on warning surface `#FFFBEB` | 6.84:1 | 4.5:1 |
+| Error `#991B1B` on error surface `#FEF2F2` | 7.60:1 | 4.5:1 |
+| Neutral `#475569` on neutral surface `#F8FAFC` | 7.24:1 | 4.5:1 |
+| Primary rail text `#F8FAFC` on slate rail `#1E293B` | 13.98:1 | 4.5:1 |
+| Muted rail text `#CBD5E1` on slate rail `#1E293B` | 9.85:1 | 4.5:1 |
+| Light-surface focus `#0F766E` on white `#FFFFFF` | 5.47:1 | 3:1 |
+| Light-surface focus `#0F766E` on canvas `#F4F6F8` | 5.05:1 | 3:1 |
+| Dark-rail focus `#5EEAD4` on slate rail `#1E293B` | 9.89:1 | 3:1 |
+| Control boundary `#64748B` on white `#FFFFFF` | 4.76:1 | 3:1 |
+| Control boundary `#64748B` on canvas `#F4F6F8` | 4.39:1 | 3:1 |
+
+The specified `#E2E8F0` hairline is used for decorative card/divider separation; controls that need an identifiable boundary use `#64748B`, which is included in the 3:1 checks. Status surfaces also pair their semantic foreground with visible status text/icons.
+
+## Code review and limitations
+
+- Reviewed the diff against PP-075 scope. `App.tsx` now imports the single shared theme; the sign-in, expiry handling, protected workspace behavior, and API call sites were left untouched.
+- Feature color scan and Vitest source guard both report no literal hex/RGB(A) colors in the five listed feature files.
+- The root `index.html` browser metadata has no duplicate color. It is initialized at the app entry from the shared navigation-rail token and covered by the mapped test.
+- The Impeccable context launcher could not load because engine 0.1.35 is absent and its user cache/network setup is unavailable. Per skill instructions and the milestone brief, no retry or tooling change was made. Existing project guidance was read directly; the craft-floor guidance was read immediately before UI edits.
+- No manual screenshot was retained. The milestone explicitly holds the visual review until all of Phase 2 is complete; the current work stops at PP-075. Browser theme-color initialization is automated; broader visual review remains a milestone hold point, not a failed PP-075 acceptance check.
+
+## Completion
+
+PP-075 acceptance checks passed. The milestone remains sequential; PP-076 and PP-077 were not started.
