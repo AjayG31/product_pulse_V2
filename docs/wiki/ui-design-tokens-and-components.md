@@ -2,11 +2,13 @@
 
 **Date:** 11 December 2026  
 **Source revision:** `f603b2ad6386e61d5ff74f298cd5db071917f18b` (post-PP-074 / Phase 1B)  
-**Implementation status:** PP-075 and PP-076 are Done; PP-077 remains Blocked on its recorded review gates. Phase 3 and Phase 4 are not authorized.  
+**Implementation status recorded for this page's source revision:** PP-075 and PP-076 were Done; PP-077 was Blocked on its then-recorded review gates. Phase 3 and Phase 4 were not authorized at that snapshot.
 **Roadmap pointer:** [UI modernization roadmap](ui-modernization-roadmap.md)  
 **Ticket evidence:** [PP-075](../evidence/ui-modernization/PP-075.txt) · [PP-076](../evidence/ui-modernization/PP-076.txt) · [PP-077](../evidence/ui-modernization/PP-077.txt)
 
 This page records the reusable design-system contract for Phases 2–4. The source revision is the current post-Phase-1B commit; the work described here is in the uncommitted Phase 2 worktree. Do not treat this page as approval to begin a later phase.
+
+**Superseding milestone note, 11 December 2026:** The Product Owner authorized Phase 3 in [the Phase 3 milestone brief](../PHASE_3_MILESTONE_BRIEF.md). The historical Phase 2 status above does not describe that later authorization or PP-077/078 evidence. Use the milestone brief and each ticket's readiness/evidence as the authority for Phase 3 execution.
 
 ## Semantic token contract
 

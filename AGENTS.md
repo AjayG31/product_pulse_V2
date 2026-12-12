@@ -109,3 +109,9 @@ At milestone end, produce one consolidated review and report covering each ticke
 - Record acceptance checks, tests, and evidence for every implementation ticket, then provide one consolidated milestone review and report.
 - Report unresolved issues and limitations.
 - Do not commit, push, merge, or deploy without approval.
+
+## Repository Skill Pointers
+
+### Chief-of-staff
+
+The repository includes [`.agents/skills/chief-of-staff/SKILL.md`](.agents/skills/chief-of-staff/SKILL.md). Read and apply it when the user points to it or when the task calls for delegation and durable workflow memory. Its frontmatter disables automatic invocation, so an explicit user pointer still requires reading the file. Use [`docs/wiki/index.md`](docs/wiki/index.md) as the shared wiki entry point; the skill requires fresh-context subagents for delegated work and dated wiki updates for durable findings.

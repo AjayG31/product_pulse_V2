@@ -53,6 +53,7 @@ afterEach(() => {
     Reflect.deleteProperty(window, "matchMedia");
   }
   window.localStorage.removeItem(collapsedNavigationStorageKey);
+  window.history.replaceState({}, "", "/");
 });
 
 describe("authentication flows", () => {
@@ -92,7 +93,7 @@ describe("authentication flows", () => {
     expect(screen.getByRole("combobox", { name: "Analysis engine" })).toBeVisible();
     expect(screen.getByRole("combobox", { name: "Taxonomy version" })).toBeVisible();
     screen.getAllByRole("combobox").forEach((control) => expect(control).toHaveAccessibleName());
-    expect(screen.getByText("Local · rule-based")).toBeVisible();
+    expect(screen.queryByText("Local · rule-based")).not.toBeInTheDocument();
     expect(screen.queryByText("LOCAL_DEMO")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Overview Dashboard" })).toBeVisible();
     const collapseButton = screen.getByRole("button", { name: "Collapse navigation" });
@@ -226,13 +227,16 @@ describe("authentication flows", () => {
     await user.click(screen.getByRole("option", { name: "Apparel quality taxonomy v1 · v1" }));
     expect(screen.getByRole("combobox", { name: "Analysis engine" })).toHaveTextContent("Local Classification");
     expect(screen.getByRole("combobox", { name: "Taxonomy version" })).toHaveTextContent("Apparel quality taxonomy v1 · v1");
+    expect(screen.queryByText("Local · rule-based")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Product Intelligence" }));
     expect(screen.getByRole("combobox", { name: "Analysis engine" })).toBeVisible();
     expect(screen.getByRole("combobox", { name: "Taxonomy version" })).toBeVisible();
+    expect(screen.queryByText("Local · rule-based")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Feedback Explorer" }));
     expect(screen.getByRole("combobox", { name: "Analysis engine" })).toBeVisible();
     expect(screen.getByRole("combobox", { name: "Taxonomy version" })).toBeVisible();
+    expect(screen.queryByText("Local · rule-based")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Data Ingestion" }));
     expect(screen.queryByRole("combobox", { name: "Analysis engine" })).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Taxonomy version" })).not.toBeInTheDocument();
@@ -630,6 +634,72 @@ describe("authentication flows", () => {
       new_password: "A new permanent phrase 2026!",
     });
     await waitFor(() => expect(screen.queryByLabelText(/^Temporary password/)).not.toBeInTheDocument());
+  });
+});
+
+describe("safe workspace URL routing", () => {
+  it("restores direct Product routes across refresh and Back/Forward without leaking text", async () => {
+    setViewport(1440);
+    window.history.replaceState({}, "", "/?view=products&classifier_provider=LOCAL_DEMO&taxonomy_version_id=tax_local_demo_apparel_v1&productId=P1001&page=2&page_size=25&sort_by=name&sort_order=asc&from_utc=2026-12-01T00%3A00%3A00Z&to_utc=2026-12-12T00%3A00%3A00Z&q=synthetic+search&feedbackId=synthetic-feedback&feedback_text=synthetic+customer+words");
+    const requestUrls: string[] = [];
+    const product = {
+      product_id: "P1001", name: "Trail jacket", category: "Outerwear", classifier_provider: "LOCAL_DEMO",
+      taxonomy_version_id: "tax_local_demo_apparel_v1", defect_feedback_count: 2, unclassified_feedback_count: 1,
+      return_record_count: 0, linkage_pending_feedback_count: 3, linkage_pending_defect_feedback_count: 1,
+      linkage_pending_unclassified_feedback_count: 1, linkage_pending_return_record_count: 0,
+    };
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      requestUrls.push(url);
+      if (url === "/auth/session") return response(200, { user: regularUser, csrf_token: "synthetic-session-token" });
+      if (url.startsWith("/products?")) return response(200, {
+        items: [product], page: { page: 2, page_size: 25, total_items: 80, total_pages: 4 },
+      });
+      if (url.startsWith("/products/P1001?")) return response(200, { product, associations: [], defect_breakdown: [] });
+      if (url.startsWith("/dashboard/")) return response(500, {});
+      return response(404, {});
+    });
+    const user = userEvent.setup();
+
+    const firstLoad = render(<App />);
+    expect(await screen.findByRole("heading", { name: "Product Intelligence" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Trail jacket" })).toBeVisible();
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Product Intelligence" })).toHaveFocus());
+    await waitFor(() => expect(window.location.search).not.toMatch(/q=|feedbackId|feedback_text|synthetic\+customer/));
+    expect(screen.getByText("Page 2 of 4")).toBeVisible();
+
+    const productListRequest = requestUrls.find((url) => url.startsWith("/products?"));
+    const productDetailRequest = requestUrls.find((url) => url.startsWith("/products/P1001?"));
+    expect(productListRequest).toBeDefined();
+    expect([...new URLSearchParams(productListRequest?.split("?")[1]).keys()].sort()).toEqual([
+      "classifier_provider", "from_utc", "page", "page_size", "sort_by", "sort_order", "taxonomy_version_id", "to_utc",
+    ]);
+    expect([...new URLSearchParams(productDetailRequest?.split("?")[1]).keys()].sort()).toEqual([
+      "classifier_provider", "from_utc", "taxonomy_version_id", "to_utc",
+    ]);
+    expect(productListRequest).toContain("page=2");
+    expect(productListRequest).toContain("page_size=25");
+    expect(productDetailRequest).toContain("classifier_provider=LOCAL_DEMO");
+    expect(productDetailRequest).toContain("taxonomy_version_id=tax_local_demo_apparel_v1");
+
+    firstLoad.unmount();
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Product Intelligence" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Trail jacket" })).toBeVisible();
+    expect(screen.getByText("Page 2 of 4")).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Overview Dashboard" }));
+    await waitFor(() => expect(window.location.search).not.toContain("view=products"));
+    expect(screen.getByRole("heading", { name: "Overview Dashboard" })).toHaveFocus();
+
+    window.history.back();
+    await waitFor(() => expect(window.location.search).toContain("view=products"));
+    expect(await screen.findByRole("heading", { name: "Product Intelligence" })).toHaveFocus();
+    expect(await screen.findByText("Page 2 of 4")).toBeVisible();
+
+    window.history.forward();
+    await waitFor(() => expect(window.location.search).not.toContain("view=products"));
+    expect(await screen.findByRole("heading", { name: "Overview Dashboard" })).toHaveFocus();
   });
 });
 

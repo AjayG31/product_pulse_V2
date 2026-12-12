@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -6,6 +6,20 @@ import { FeedbackExplorer, ProductExplorer, type DemoContext } from "./demo";
 import { LiveAnnouncerProvider } from "./components/ui/AccessibilityFoundation";
 
 const context: DemoContext = { classifier_provider: "LOCAL_DEMO", taxonomy_version_id: "tax_local_demo_apparel_v1" };
+const originalMatchMedia = window.matchMedia;
+
+function setViewport(width: number) {
+  Object.defineProperty(window, "matchMedia", { configurable: true, writable: true, value: vi.fn((query: string) => ({
+    matches: query.includes("max-width: 1023.95px") && width <= 1023.95,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(() => true),
+  } as MediaQueryList)) });
+}
 
 function jsonResponse(payload: unknown, status = 200) {
   return { ok: status >= 200 && status < 300, status, json: async () => payload } as Response;
@@ -14,10 +28,16 @@ function jsonResponse(payload: unknown, status = 200) {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  if (originalMatchMedia) {
+    Object.defineProperty(window, "matchMedia", { configurable: true, writable: true, value: originalMatchMedia });
+  } else {
+    Reflect.deleteProperty(window, "matchMedia");
+  }
 });
 
 describe("demo product and feedback explorers", () => {
   it("loads provider-scoped product detail and separates linked from pending records", async () => {
+    setViewport(1440);
     const user = userEvent.setup();
     const calls: string[] = [];
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
@@ -38,7 +58,7 @@ describe("demo product and feedback explorers", () => {
           linkage_pending_unclassified_feedback_count: 1, linkage_pending_return_record_count: 0,
         },
         associations: [{ supplier_id: "SUP01", supplier_name: "Demo supplier", batch_id: "B101", linked_feedback_count: 2 }],
-        defect_breakdown: [{ category_name: "SEAM", display_name: "Seam failure", distinct_feedback_count: 2, linkage_pending_distinct_feedback_count: 1 }],
+        defect_breakdown: [{ category_code: "SEAM", category_name: "SEAM", logical_defect_id: "SEAM_FAILURE", display_name: "Seam failure", distinct_feedback_count: 2, linkage_pending_distinct_feedback_count: 1 }],
       });
       throw new Error(`Unexpected request ${url}`);
     });
@@ -51,13 +71,101 @@ describe("demo product and feedback explorers", () => {
     await user.click(await screen.findByRole("button", { name: "Trail jacket" }));
 
     expect(await screen.findByRole("heading", { name: "Trail jacket" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "Product list" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "Product detail" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Trail jacket" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Linked defect feedback")).toBeVisible();
-    expect(screen.getAllByText("Pending-link defects")).toHaveLength(2);
-    expect(screen.getByText("Demo supplier")).toBeVisible();
-    expect(screen.getByText("Batch B101")).toBeVisible();
+    expect(screen.getByText("Pending-link defects 1")).toBeVisible();
+    expect(screen.getByText("Pending-link defects")).toBeVisible();
+    expect(screen.getByText("Linked return records")).toBeVisible();
+    expect(screen.getByText("Linked returned units")).toBeVisible();
+    expect(screen.getByText("Pending-link return records")).toBeVisible();
+    expect(screen.getByText("Pending-link returned units")).toBeVisible();
+    const associations = screen.getByRole("region", { name: "Supplier and batch associations" });
+    expect(within(associations).getByText("Demo supplier")).toBeVisible();
+    expect(within(associations).getByText("Supplier ID: SUP01")).toBeVisible();
+    expect(within(associations).getByText("B101")).toBeVisible();
+    expect(within(associations).getByText("2 linked feedback records")).toBeVisible();
+    expect(within(associations).getByText(/Pending-link records remain separate/)).toBeVisible();
+    expect(within(associations).queryByRole("button")).toBeNull();
+    const breakdownCard = screen.getByRole("region", { name: "Defect category and issue breakdown" });
+    await user.click(within(breakdownCard).getByRole("button", { name: "Ranked List visualization for Defect category and issue breakdown" }));
+    expect(within(breakdownCard).getByText("Seam · Seam Failure")).toBeVisible();
+    expect(within(breakdownCard).getByText("Code: SEAM/SEAM_FAILURE")).toBeVisible();
+    expect(within(breakdownCard).getByText("Linked: 2 feedback records")).toBeVisible();
+    expect(within(breakdownCard).getByText("Linkage pending: 1 feedback records")).toBeVisible();
+    await user.click(within(breakdownCard).getByRole("button", { name: "Table view for Defect category and issue breakdown" }));
+    const breakdownRow = within(breakdownCard).getByRole("row", { name: /SEAM_FAILURE/ });
+    expect(within(breakdownRow).getByRole("cell", { name: "SEAM" })).toBeVisible();
+    expect(within(breakdownRow).getByRole("cell", { name: "SEAM_FAILURE" })).toBeVisible();
+    expect(within(breakdownRow).getByRole("cell", { name: "2" })).toBeVisible();
+    expect(within(breakdownRow).getByRole("cell", { name: "1" })).toBeVisible();
     expect(calls.every((url) => url.includes("classifier_provider=LOCAL_DEMO") && url.includes(context.taxonomy_version_id))).toBe(true);
     await user.click(screen.getByRole("button", { name: "Investigate feedback" }));
     expect(onExploreFeedback).toHaveBeenCalledWith("P1001");
+  });
+
+  it("returns from the narrow product detail to the retained selection and restores keyboard focus", async () => {
+    setViewport(390);
+    const user = userEvent.setup();
+    const narrowContext: DemoContext = { classifier_provider: "LOCAL_HYBRID", taxonomy_version_id: "tax_hybrid_outerwear_v2" };
+    const calls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.startsWith("/products?")) return jsonResponse({ items: [{
+        product_id: "P2002", name: "Weatherproof coat", category: "Outerwear",
+        classifier_provider: "LOCAL_HYBRID", taxonomy_version_id: narrowContext.taxonomy_version_id,
+        defect_feedback_count: 4, unclassified_feedback_count: 2, return_record_count: 1,
+        linkage_pending_feedback_count: 3, linkage_pending_defect_feedback_count: 2,
+        linkage_pending_unclassified_feedback_count: 1, linkage_pending_return_record_count: 1,
+        linkage_pending_returned_units: 2,
+      }] });
+      if (url.startsWith("/products/P2002?")) return jsonResponse({
+        product: {
+          product_id: "P2002", name: "Weatherproof coat", category: "Outerwear", classifier_provider: "LOCAL_HYBRID",
+          taxonomy_version_id: narrowContext.taxonomy_version_id, defect_feedback_count: 4, unclassified_feedback_count: 2,
+          return_record_count: 1, linkage_pending_feedback_count: 3, linkage_pending_defect_feedback_count: 2,
+          linkage_pending_unclassified_feedback_count: 1, linkage_pending_return_record_count: 1,
+          linkage_pending_returned_units: 2,
+        },
+        associations: [],
+        defect_breakdown: [],
+      });
+      throw new Error(`Unexpected request ${url}`);
+    });
+
+    render(<LiveAnnouncerProvider><ProductExplorer context={narrowContext} onExploreFeedback={vi.fn()} /></LiveAnnouncerProvider>);
+    const productButton = await screen.findByRole("button", { name: "Weatherproof coat" });
+    productButton.focus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("heading", { name: "Weatherproof coat" })).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Product list" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Back to products" })).toBeVisible();
+    expect(screen.getByText(/taxonomy tax_hybrid_outerwear_v2/)).toBeVisible();
+    expect(screen.getByText("No defect category or issue breakdown is available.")).toBeVisible();
+    expect(screen.getByText("No linked supplier and batch associations are available.")).toBeVisible();
+
+    screen.getByRole("button", { name: "Back to products" }).focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("region", { name: "Product list" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Back to products" })).toBeNull();
+    const restoredProductButton = screen.getByRole("button", { name: "Weatherproof coat" });
+    expect(restoredProductButton).toHaveAttribute("aria-pressed", "true");
+    expect(document.activeElement).toBe(restoredProductButton);
+    expect(calls).toHaveLength(2);
+    expect(calls.every((url) => url.includes("classifier_provider=LOCAL_HYBRID") && url.includes("taxonomy_version_id=tax_hybrid_outerwear_v2"))).toBe(true);
+  });
+
+  it("shows product loading and recovers with an error when the list request fails", async () => {
+    setViewport(1440);
+    let failRequest!: (cause: Error) => void;
+    vi.spyOn(globalThis, "fetch").mockImplementationOnce(() => new Promise((_, reject) => { failRequest = reject; }));
+    render(<LiveAnnouncerProvider><ProductExplorer context={context} onExploreFeedback={vi.fn()} /></LiveAnnouncerProvider>);
+
+    expect(screen.getByText("Loading products…")).toBeVisible();
+    await act(async () => { failRequest(new Error("Network unavailable")); });
+    expect(await screen.findByText("Network unavailable")).toBeVisible();
   });
 
   it("renders untrusted feedback as text and shows review status, evidence, and source lineage", async () => {

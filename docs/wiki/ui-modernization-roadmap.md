@@ -2,10 +2,12 @@
 
 **Dated:** 11 December 2026  
 **Repository revision:** `f603b2ad6386e61d5ff74f298cd5db071917f18b` (`fix(auth): clear protected client state and return to sign-in on 401 (PP-074)`)  
-**Scope authorization:** The Product Owner's 11 December 2026 request authorizes Phase 2 only and requires a stop for visual review before Phase 3.  
+**Initial scope authorization:** The Product Owner's 11 December 2026 request authorized Phase 2 and required a stop for visual review before Phase 3.
 **Source memory:** [Phase 1A trust and data integrity audit](phase-1a-trust-data-integrity.md), [P1-01 expired-session remediation](p1-01-session-expiry.md), [PRD v2.0](../PRD.md), [UI_SPEC v0.5.0](../UI_SPEC.md), [UI/UX audit](../UI_UX_AUDIT.md), and [AGENTS.md](../../AGENTS.md).
 
 This is a dated record of the approved scope and guardrails. It does not claim that later implementation work has passed. PP-074 is committed at the revision above; its ticket remains Blocked because the required offline backend-auth regression was unavailable, as recorded in [PP-074 evidence](../evidence/security/PP-074.txt). Phase 2 does not change or retest that security path.
+
+**Superseding authorization, 11 December 2026:** A later Product Owner approval authorized Phase 3 under [the Phase 3 milestone brief](../PHASE_3_MILESTONE_BRIEF.md). The initial Phase 2 request and visual-review hold above are historical; the later brief governs Phase 3 and its stop for visual review before Phase 4.
 
 ## Durable ProductPulse guardrails
 
@@ -36,14 +38,17 @@ These contracts apply to all three phases:
 - [PP-076](../../tickets/PP-076.md) — **accessible component primitives and WCAG foundation**: Add the eight-state intent-mapped button primitive and `<StatusBadge />`; standardize one-line 40px search actions, top-right tertiary icon-plus-label refresh controls, and monospace interactive job identifiers. Add the shared skip link/live announcer, programmatic control names, visible focus, and accessible disabled reasons.
 - [PP-077](../../tickets/PP-077.md) — **P3-01 responsive shell**: Persist a 240px expanded / 64px icon-only desktop rail. Give collapsed navigation hover and keyboard-focus tooltips. Below 1024px, use a drawer with focus trapping, Escape close, and focus return. Respect reduced motion, remove repeated `Product Quality Intelligence` subtitles from authenticated headers and Sign-In, and put sign-out, full email, and role in an accessible profile menu. Keep analysis engine and taxonomy context prominent on Overview, Product Intelligence, and Feedback Explorer and quiet on Admin workflows.
 
-### Phase 3 — held until visual review and explicit approval
+### Phase 3 — authorized by the 11 December 2026 milestone brief
 
-- **P2-07:** Reshape Overview into a three-act narrative within about one desktop viewport.
-- **P2-01:** Integrate `/readiness` while keeping all returned states informational and gated actions absent.
-- **P2-02:** Add bounded interactive charts with max-height, Chart/Table and view switchers, hover-and-focus tooltips, and compatible drill-downs; humanize labels and timestamps.
-- **Investigation IA:** Build master-detail Product Intelligence and Feedback Explorer, plus stable URL routing and focus restoration under P2-08. Never place feedback text in URLs.
+- **P2-01 / PP-078:** The Overview readiness rail and details disclosure are Done with retained evidence.
+- **P2-02 / PP-079:** Bounded interactive chart cards are in progress; automated checks pass, while the required authenticated browser review waits for local sign-in. See [PP-079 evidence](../evidence/ui-modernization/PP-079.txt).
+- **P2-07 / PP-080:** Three-act Overview; blocked until PP-078 and PP-079 pass.
+- **Investigation IA / PP-081–PP-082:** Product Intelligence master-detail and safe Overview/Product Intelligence URL state; execute after their ticket dependencies pass.
+- **P1-03 / PP-083:** Feedback Explorer and feedback-targeting actions remain blocked by the unresolved taxonomy-filter contract. Do not add browser-side filtering.
 
-### Phase 4 — held until Phase 3 is separately approved
+**Execution update, 11 December 2026:** PP-079's focused and full Vitest suites, production build, and diff check passed. Its requested browser observation at `localhost:5173` stopped at Sign In because no disposable credential was provided. PP-079 is not complete, so dependent PP-080 and PP-081 remain paused.
+
+### Phase 4 — held until Phase 3 visual review and separate approval
 
 - **P2-06:** Add contextual templates and drag-and-drop at Data Ingestion Step 1 without changing preview/confirmation behavior.
 - **P2-04:** Humanize history and conflict diagnostics, with technical details disclosed progressively.
@@ -53,9 +58,9 @@ These contracts apply to all three phases:
 ## Phase 2 execution references — 11 December 2026
 
 - [UI design tokens and components](ui-design-tokens-and-components.md) records the delivered token matrix, eight-state rules, shared component inventory, and accessibility limits.
-- [Phase 2 design system and shell](phase-2-design-system-shell.md) records ticket outcomes, automated results, authenticated browser observations, and the review hold. PP-075 and PP-076 are Done; PP-077 remains Blocked pending reduced-motion visual observation and Product Owner disposition of the provider-context chip.
+- [Phase 2 design system and shell](phase-2-design-system-shell.md) records ticket outcomes and acceptance evidence. PP-075, PP-076, and PP-077 are Done; PP-077's provider-chip removal and reduced-motion observation are documented in its dated follow-up.
 - [Phase 2 milestone brief](../PHASE_2_MILESTONE_BRIEF.md) and the [PP-075](../../tickets/PP-075.md), [PP-076](../../tickets/PP-076.md), and [PP-077](../../tickets/PP-077.md) ticket files retain readiness, acceptance criteria, and execution order.
 
-## Phase 2 boundary and hold point
+## Phase 2 boundary and handoff
 
-The Phase 2 implementation is limited to PP-075, PP-076, and PP-077, in that order, with dependencies recorded in the ticket files and [Phase 2 milestone brief](../PHASE_2_MILESTONE_BRIEF.md). No Phase 3 or Phase 4 work is authorized by this record. After Phase 2 automated checks, the work stops for the Product Owner's visual review. The next phase stays held until that review is complete and separately approved.
+The Phase 2 implementation is limited to PP-075, PP-076, and PP-077, in that order, with dependencies recorded in the ticket files and [Phase 2 milestone brief](../PHASE_2_MILESTONE_BRIEF.md). Phase 2 is Done. Phase 3 is authorized only within [the Phase 3 milestone brief](../PHASE_3_MILESTONE_BRIEF.md), which governs the ticket sequence and hold points. Phase 4 remains held until the Product Owner's Phase 3 visual review and separate approval.

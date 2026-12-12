@@ -1,0 +1,32 @@
+# PP-080 acceptance evidence
+
+**Date:** 11 December 2026  
+**Source revision before implementation:** `cfaf8f23b748e9b8a1b2e64004757bb799155de1`  
+**Ticket:** [PP-080](../../../tickets/PP-080.md)  
+**Result:** PASS for the bounded three-act Overview presentation. The Overview feedback-targeting Primary CTA remains held in PP-083 by P1-03, so the Phase 3 Overview is not reported as fully complete. Changes remain uncommitted.
+
+## Acceptance mapping
+
+1. **Act 1 — context and readiness — PASS.** Reused the PP-078 rail and collapsed details disclosure. RTL verifies the `UNKNOWN`/`INACTIVE` states stay informational, pending-definition values remain collapsed without action controls, and keyboard open/close restores focus. The browser at 1440×900 showed the compact rail with selected engine/taxonomy, coverage/freshness, detection, processing, and notification states; `UNKNOWN` stayed amber and `INACTIVE` neutral.
+2. **Act 2 — signal strip — PASS.** The six API metrics now occupy three grouped cards (Analyzed & coverage; Defect-bearing vs. unclassified; Returns & units) plus a Provisional change card. RTL verifies the four cards, exact units, API coverage numerator/denominator, order, and provider-specific provisional availability. Null `PENDING_DEFINITION` values remain “Definition pending”; missing normalized baseline values remain “Unavailable,” never zero.
+3. **Act 3 — visual workbench — PASS.** Overview charts use the PP-079 cards in a two-column desktop grid with the coverage notice above the grid so both columns align. Existing chart regions remain 380px high. RTL confirms the chart cards follow the signal strip; PP-079 evidence covers chart bounds and controls.
+4. **Viewport hierarchy — PASS.** Browser review at 1440×900 (Administrator) showed the readiness rail, one-row four-card signal strip, coverage notice, and the aligned two-column charts starting at y≈544px. At 390×844 the signal cards stack into one column. `document.body.scrollWidth` and `document.documentElement.scrollWidth` matched the available page width at both sizes; no page-level horizontal overflow appeared. One shared page heading remained.
+5. **Data integrity — PASS.** Tests cover complete, incomplete, unknown, zero-baseline, loading, stale, summary-error, and unavailable provisional-trend states. They assert the returned trend state, source/classification coverage, baseline values/windows, no invented ratio, and error/unavailable messages. The Local Hybrid card explicitly states provisional comparison is available for Local Classification only.
+6. **CTA hold — PASS within scope.** PP-080 did not create a no-op or disabled “Explore defect records” CTA. Feedback targeting remains isolated to PP-083 while P1-03 is unresolved.
+
+## Commands and results
+
+- `npm.cmd test -- --run frontend/src/DemoDashboard.test.tsx frontend/src/ReadinessRail.test.tsx` — **pass**, 2 files and 39 tests.
+- `npm.cmd test -- --run` — **pass**, 10 files and 119 tests.
+- `npm.cmd run build` — **pass** (`tsc --noEmit` and Vite build); bundle 1,138.20 kB minified / 334.83 kB gzip. Vite emitted its >500 kB chunk advisory.
+- `git diff --check` — **pass**, no whitespace errors; Git emitted LF-to-CRLF normalization warnings for previously modified working-copy files.
+- Accessibility checks are mapped in RTL to headings/regions, labels, status tones, focus restoration, keyboard operation, and data alternatives. `axe-core` and `@axe-core/react` are not installed.
+
+## Manual observations and limitations
+
+- Authenticated local application, role Administrator. At 1440×900 the four signal-card columns measured about 275px wide and 216px high; the chart workbench began at about y=544px. Page/body width was 1425px in the 1440px viewport.
+- At 390×844 each signal card filled a 343px column; the document/body width was 375px, below the 390px viewport width, with no page overflow.
+- The selected Local Hybrid context displayed the selected taxonomy and explicit `UNKNOWN`/`INACTIVE` readiness states. Its provisional card explained the provider boundary.
+- A live Local Classification selection displayed “Emerging insights are unavailable right now.” The local server did not provide a populated provisional result during this observation. Success, incomplete-coverage, and zero-baseline provisional values were verified with RTL API fixtures; the live limitation is recorded rather than treated as a populated-data observation.
+- The coverage warning remains visible and says stored counts may be incomplete and do not indicate risk. No browser-derived rate or detection/notification claim was added.
+- The Primary CTA and feedback-targeting actions remain gated by P1-03. PP-083 is still blocked.

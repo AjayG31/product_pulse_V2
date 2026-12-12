@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   Alert,
   Avatar,
   Box,
   Card,
   CardContent,
-  Chip,
   Container,
   CssBaseline,
   Divider,
@@ -24,7 +23,7 @@ import {
   useMediaQuery,
   useTheme,
 } from "@mui/material";
-import { BrowserRouter } from "react-router";
+import { BrowserRouter, useLocation, useNavigate, useNavigationType } from "react-router";
 
 import { AuthProvider, useAuth } from "./auth";
 import { AdminConflictReview } from "./conflicts";
@@ -35,6 +34,7 @@ import { tokens } from "./theme/tokens";
 import { AdminUserManagement } from "./users";
 import { LiveAnnouncerProvider, SkipLink } from "./components/ui/AccessibilityFoundation";
 import { ActionButton } from "./components/ui/ActionButton";
+import { parseWorkspaceRoute, serializeWorkspaceRoute, type ProductListRouteState, type WorkspaceRouteState } from "./routeState";
 
 const drawerWidth = 240;
 const collapsedDrawerWidth = 64;
@@ -248,15 +248,23 @@ const navigationItems: NavigationItem[] = [
 
 function ProductPulseWorkspace() {
   const { user, signOut } = useAuth();
+  const location = useLocation();
+  const navigateRoute = useNavigate();
+  const navigationType = useNavigationType();
+  const routeState = useMemo(() => parseWorkspaceRoute(location.search), [location.search]);
+  const overviewFiltersKey = JSON.stringify(routeState.overviewFilters);
+  const overviewFilters = useMemo(() => routeState.overviewFilters, [overviewFiltersKey]);
   const muiTheme = useTheme();
   const mobile = useMediaQuery("(max-width: 1023.95px)");
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [error, setError] = useState("");
-  const [page, setPage] = useState<AppPage>("overview");
-  const [demoContext, setDemoContext] = useState<DemoContext>({ classifier_provider: "", taxonomy_version_id: "" });
+  const [page, setPage] = useState<AppPage>(() => routeState.view);
+  const [demoContext, setDemoContext] = useState<DemoContext>(() => ({ classifier_provider: routeState.classifier_provider, taxonomy_version_id: routeState.taxonomy_version_id }));
   const [feedbackProductId, setFeedbackProductId] = useState<string | undefined>();
   const [contributingFeedbackIds, setContributingFeedbackIds] = useState<string[] | undefined>();
-  const [productToOpen, setProductToOpen] = useState<string | undefined>();
+  const [productToOpen, setProductToOpen] = useState<string | undefined>(() => routeState.productId);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const lastLocationKeyRef = useRef(location.key);
   const [collapsed, setCollapsed] = useState(readCollapsedNavigation);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileAnchor, setProfileAnchor] = useState<HTMLElement | null>(null);
@@ -266,6 +274,69 @@ function ProductPulseWorkspace() {
   const showAnalysisContext = page === "overview" || page === "products" || page === "feedback";
   const profileMenuOpen = Boolean(profileAnchor);
 
+  useEffect(() => {
+    const canonicalSearch = serializeWorkspaceRoute(routeState);
+    if (canonicalSearch !== location.search) {
+      navigateRoute({ pathname: location.pathname, search: canonicalSearch }, { replace: true });
+    }
+  }, [location.pathname, location.search, navigateRoute, routeState]);
+
+  useEffect(() => {
+    if (navigationType !== "POP") return;
+    setPage(routeState.view);
+    setDemoContext({ classifier_provider: routeState.classifier_provider, taxonomy_version_id: routeState.taxonomy_version_id });
+    setProductToOpen(routeState.productId);
+    setMobileOpen(false);
+  }, [location.key, navigationType]);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, [page]);
+
+  useEffect(() => {
+    if (location.key === lastLocationKeyRef.current) return;
+    lastLocationKeyRef.current = location.key;
+    if (navigationType === "POP") window.requestAnimationFrame(() => headingRef.current?.focus());
+  }, [location.key, navigationType]);
+
+  function writeWorkspaceRoute(next: WorkspaceRouteState, replace = false) {
+    const search = serializeWorkspaceRoute(next);
+    if (search === location.search) return;
+    navigateRoute({ pathname: location.pathname, search }, { replace });
+  }
+
+  function changeAnalysisContext(next: DemoContext) {
+    setDemoContext(next);
+    setProductToOpen(undefined);
+    writeWorkspaceRoute({
+      ...routeState,
+      classifier_provider: next.classifier_provider,
+      taxonomy_version_id: next.taxonomy_version_id,
+      productId: undefined,
+      productList: { ...routeState.productList, page: 1 },
+    });
+  }
+
+  function changeProductList(next: Partial<ProductListRouteState>, replace = false) {
+    writeWorkspaceRoute({ ...routeState, productList: { ...routeState.productList, ...next } }, replace);
+  }
+
+  function openProduct(productId: string) {
+    const nextRoute: WorkspaceRouteState = {
+      ...routeState,
+      view: "products",
+      productId,
+      productList: {
+        ...routeState.productList,
+        ...(routeState.overviewFilters.from_utc ? { from_utc: routeState.overviewFilters.from_utc } : {}),
+        ...(routeState.overviewFilters.to_utc ? { to_utc: routeState.overviewFilters.to_utc } : {}),
+      },
+    };
+    setPage("products");
+    setProductToOpen(productId);
+    writeWorkspaceRoute(nextRoute);
+  }
+
   function openFeedback(productId?: string, feedbackIds?: string[]) {
     setFeedbackProductId(productId);
     setContributingFeedbackIds(feedbackIds);
@@ -274,7 +345,22 @@ function ProductPulseWorkspace() {
 
   function navigate(next: AppPage) {
     if (next === "feedback") openFeedback();
-    else setPage(next);
+    else if (next === "overview" || next === "products") {
+      const nextRoute: WorkspaceRouteState = next === "overview"
+        ? {
+            ...routeState,
+            view: "overview",
+            productId: undefined,
+            overviewFilters: routeState.view === "overview" ? routeState.overviewFilters : {
+              ...(routeState.productList.from_utc ? { from_utc: routeState.productList.from_utc } : {}),
+              ...(routeState.productList.to_utc ? { to_utc: routeState.productList.to_utc } : {}),
+            },
+          }
+        : { ...routeState, view: "products", productId: undefined };
+      setPage(next);
+      setProductToOpen(undefined);
+      writeWorkspaceRoute(nextRoute);
+    } else setPage(next);
     setMobileOpen(false);
   }
 
@@ -384,11 +470,10 @@ function ProductPulseWorkspace() {
               <SmallIcon name="menu" />
             </ActionButton>
             <Box sx={{ minWidth: 150, flexGrow: { xs: 1, md: 0 } }}>
-              <Typography component="h1" variant="h2">{currentLabel}</Typography>
+              <Typography ref={headingRef} component="h1" variant="h2" tabIndex={-1} sx={{ outline: "none", "&:focus": { outline: "3px solid", outlineColor: tokens.focus.onLight, outlineOffset: 4, borderRadius: 1 } }}>{currentLabel}</Typography>
             </Box>
             <Box sx={{ flexGrow: 1 }} />
-            {showAnalysisContext && <DemoContextSelector value={demoContext} onChange={setDemoContext} />}
-            {showAnalysisContext && <Chip size="small" label="Local · rule-based" color="secondary" variant="outlined" />}
+            {showAnalysisContext && <DemoContextSelector value={demoContext} onChange={changeAnalysisContext} />}
             <ActionButton
               intent="tertiary"
               aria-label="Open profile menu"
@@ -423,9 +508,9 @@ function ProductPulseWorkspace() {
           </Box>
           <Box component="main" id="main-content" tabIndex={-1} sx={{ p: { xs: 2, sm: 2.5, lg: 3.5 }, width: "100%", maxWidth: 1640, mx: "auto" }}>
             {error && <Alert role="alert" severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-            {page === "overview" && <OverviewDashboard context={demoContext} onExploreFeedback={openFeedback} />}
-            {page === "products" && <ProductExplorer context={demoContext} initialProductId={productToOpen} onExploreFeedback={(productId) => openFeedback(productId)} />}
-            {page === "feedback" && <FeedbackExplorer key={`${feedbackProductId ?? "all"}:${contributingFeedbackIds?.join(",") ?? "all"}`} context={demoContext} initialProductId={feedbackProductId} initialFeedbackIds={contributingFeedbackIds} onProductOpen={(productId) => { setProductToOpen(productId); setPage("products"); }} />}
+            {page === "overview" && <OverviewDashboard context={demoContext} filters={overviewFilters} onExploreFeedback={openFeedback} onProductOpen={openProduct} />}
+            {page === "products" && <ProductExplorer context={demoContext} initialProductId={productToOpen} productListState={routeState.productList} onProductListStateChange={changeProductList} onProductSelect={(productId) => writeWorkspaceRoute({ ...routeState, productId })} onExploreFeedback={(productId) => openFeedback(productId)} />}
+            {page === "feedback" && <FeedbackExplorer key={`${feedbackProductId ?? "all"}:${contributingFeedbackIds?.join(",") ?? "all"}`} context={demoContext} initialProductId={feedbackProductId} initialFeedbackIds={contributingFeedbackIds} onProductOpen={openProduct} />}
             {isAdmin && page === "ingestion" && <AdminIngestion />}
             {isAdmin && page === "conflicts" && <AdminConflictReview />}
             {isAdmin && page === "users" && <AdminUserManagement />}

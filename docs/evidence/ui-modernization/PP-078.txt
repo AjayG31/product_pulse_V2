@@ -1,0 +1,67 @@
+PP-078 — Add the coarse readiness rail to Overview
+Acceptance evidence recorded: 11 December 2026
+Source revision: cfaf8f23b748e9b8a1b2e64004757bb799155de1
+Working tree: uncommitted Phase 3 milestone changes; no commit created.
+
+Result: PASS. PP-077 was Done with retained evidence before this ticket started.
+
+Automated checks
+----------------
+
+1. Focused frontend suite
+
+Command:
+  npm.cmd test -- --run frontend/src/ReadinessRail.test.tsx frontend/src/DemoDashboard.test.tsx
+
+Result:
+  Test Files  2 passed (2)
+  Tests       33 passed (33)
+
+Mapped criteria: exact authenticated queryless readiness request; selected engine/taxonomy and API labels; summary coverage values; every readiness enum and status tone; independent loading/error/retry; no readiness-driven actions; collapsed disclosure; Enter/Space open, Escape close and focus return; three pending metrics; full ISO timestamp accessibility and focus tooltip; visible focus; reduced-motion tooltip timing.
+
+2. Production build
+
+Command:
+  npm.cmd run build
+
+Result: TypeScript and Vite build passed. The generated JavaScript bundle was 1,132.16 kB (332.89 kB gzip); Vite emitted its existing advisory for chunks above 500 kB.
+
+3. Whitespace check
+
+Command:
+  git diff --check
+
+Result: Passed. Git printed LF-to-CRLF normalization warnings for already modified PP-077 documentation and source files; no whitespace error was reported.
+
+4. Backend readiness contract
+
+Command (run with the locked-synced temporary PP-078 environment):
+  & $pp078Python -m pytest tests/test_api_spec_contract.py tests/test_hybrid_confirmation.py::test_readiness_is_authenticated_coarse_and_safe_for_business_users -q
+
+Result: 2 passed; one Starlette TestClient deprecation warning. The temporary environment was outside the repository and no lockfile was changed.
+
+Acceptance mapping
+------------------
+
+AC1 — Compact context rail: PASS.
+The live `http://localhost:5173/` page was reviewed with Local Hybrid Classification and Apparel quality taxonomy v1 selected. At 1440×900 the rail measured 68 CSS px and kept the context, summary coverage/freshness, disclosure control, and readiness states in two compact rows. At 668×696 it measured 126 CSS px as the content wrapped; labels remained readable and the document had no horizontal overflow. A 720×450 CSS viewport was used as the responsive-layout equivalent of 200% zoom from 1440×900; no horizontal overflow appeared and the disclosure stayed in view. The in-app browser's Ctrl+plus command did not change its CSS viewport or scale, so actual browser zoom was not directly changed. The equivalent CSS viewport was tested instead.
+
+AC2 — Truthful readiness: PASS.
+Overview calls `GET /readiness` without query parameters through `apiFetch`; the shared fetch wrapper defaults credentials to `include`. RTL asserts the exact `/readiness` URL and credential mode. Tests cover every contract enum, loading and error/retry states, plus summary coverage `SUFFICIENT`, `INSUFFICIENT`, and `UNKNOWN`. `UNKNOWN` is amber; `INACTIVE` is neutral. Readiness remains informational, and no action becomes enabled from any value. The focused backend contract and authenticated coarse-safety tests passed as recorded above.
+
+AC3 — Progressive disclosure: PASS.
+The default state is collapsed. RTL verifies keyboard Enter and Space activation, Escape close, and focus restoration. The disclosure contains all three `PENDING_DEFINITION` metrics without numeric values or action controls, and the existing data-window, counts, freshness details, and readiness states. Manual review confirmed the disclosure remains scrollable and within viewport bounds: at 668×696, x=61.7–501.7 and y=325–681; at 720×450, x=61.7–501.7 and y=245–405 before the final 6px rail-spacing reduction. The final reduction affected only the rail's vertical gap/padding and the panel remained within bounds at 668×696.
+
+AC4 — Freshness and accessibility: PASS.
+Timestamps use the API-provided values for `dateTime` and include the exact ISO-8601 value in the accessible name. Keyboard focus reveals that exact value in the tooltip. RTL verifies the visible focus outline is 3px solid and the tooltip transition is 0ms when reduced motion is preferred. Escape in the live browser returned focus to the disclosure trigger.
+
+AC5 — No scope expansion: PASS.
+Code review found only frontend changes for PP-078. No backend, API, authentication, provider/taxonomy configuration, detection, incident, notification, or approved specification change was made. `UNKNOWN` and `INACTIVE` remain non-actionable; no readiness result changes an application action.
+
+Manual review limitations
+-------------------------
+
+- The 200% zoom layout was reproduced at the equivalent 720×450 CSS viewport; browser zoom itself was unavailable in the in-app browser.
+- The live page showed existing aggregate Local Hybrid results. No feedback detail or text was opened, and no processing action was initiated.
+- The final desktop rail is 68px, slightly above the nominal 56–64px target but compact and within 4px of its upper bound; narrow widths wrap without horizontal overflow.
+

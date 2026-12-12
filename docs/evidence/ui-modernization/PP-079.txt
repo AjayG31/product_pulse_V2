@@ -1,0 +1,35 @@
+# PP-079 acceptance evidence
+
+**Date:** 11 December 2026  
+**Source revision before implementation:** `cfaf8f23b748e9b8a1b2e64004757bb799155de1`  
+**Ticket:** [PP-079](../../../tickets/PP-079.md)  
+**Result:** PASS. Automated checks and authenticated browser observations satisfy the ticket criteria. The work remains uncommitted in the authorized Phase 3 worktree.
+
+## Acceptance mapping
+
+1. **Bounded card — PASS.** RTL verifies the same 540px card and 380px chart/table region in Chart and Table modes. Browser DOM measurements at 1440×900 reported 540px overview chart cards and a 380px chart region. At 390×844, the Product Intelligence chart card remained 540px tall with its 380px chart region; `document.documentElement.scrollWidth` equaled `document.body.scrollWidth` (375 CSS px), so the page had no horizontal overflow. The browser viewport was 1440×900 (effective client width 1425px) for desktop observations.
+2. **Visual modes and controls — PASS.** RTL verifies accessible names, selected state, visible focus, arrow-key movement, Enter activation, and selection announcements. In the browser, Complaint trends switched between Line and Bar; Defect category breakdown switched between Horizontal Bar and Ranked List; Chart and Table views switched in place. The keyboard focus traversal from the trend Line control reached the first focusable data point (`role=img`, `tabindex=0`).
+3. **API values and accessible table — PASS.** RTL and browser tables preserve exact counts, units, UTC bucket boundaries, coverage, linkage, and category/product codes. The browser showed the `material_durability` API code alongside its humanized label, and trend rows retained individual bucket start/end, count, `feedback_records` unit, `UNKNOWN` coverage, and `LINKED` status. Ranked-list labels distinguish linkage status. No browser-derived rate is displayed.
+4. **Point detail and supported drill-down — PASS.** Pointer hover over the category bar displayed its exact API code, count, full UTC window, coverage, and linkage. Keyboard focus on the trend point exposed its bucket and status detail in the accessibility tree, including `2026-11-11T00:00:00.000Z` through `2026-11-12T00:00:00.000Z`. Trend axis labels were integers 0–4. The Product Intelligence table rendered `Open product` buttons only for returned product IDs; pressing Enter on Summit shell jacket opened Product Intelligence for that exact returned product. No Feedback Explorer route or taxonomy filter was emitted.
+5. **Readable labels — PASS.** RTL covers humanized labels with exact code retention and long tick labels. Browser charts showed humanized category names and compact axis ticks; full codes remain in tables and point detail.
+6. **Supported destinations — PASS.** Source and integration assertions constrain Product Intelligence actions to API-returned `product_id` values. Browser Enter on the product table action opened the corresponding product. Trend/category rows were not routed to Feedback Explorer because of the separate P1-03 taxonomy-filter hold; this behavior is consistent with PP-079's explicit boundary.
+7. **Accessibility tooling — PASS with tooling limitation recorded.** RTL assertions cover accessible names/roles, keyboard operation, focus, live announcements, and data alternatives. The workspace has no installed `axe-core` or `@axe-core/react`; the ticket-specific RTL accessibility assertions ran successfully.
+
+## Commands and results
+
+- `npm.cmd test -- --run frontend/src/AnalyticsChartCard.test.tsx frontend/src/DemoDashboard.test.tsx frontend/src/DemoExplorer.test.tsx` — **pass**, 3 files and 16 tests.
+- `npm.cmd test -- --run` — **pass**, 10 files and 114 tests.
+- `npm.cmd run build` — **pass** (`tsc --noEmit` and Vite build); Vite emitted the existing large-bundle advisory (1,136.15 kB minified / 334.52 kB gzip).
+- `git diff --check` — **pass**, no whitespace errors. Git printed LF-to-CRLF normalization warnings for already modified working-copy files.
+- `npm.cmd ls @axe-core/react axe-core --depth=0` — not installed (exit 1); mapped RTL accessibility assertions above passed.
+
+## Manual observation
+
+Authenticated local application, role Administrator; selected Local Hybrid Classification and Apparel quality taxonomy v1. The page showed readiness values explicitly (`INACTIVE` and `UNKNOWN` remained informational, neutral/amber). At 1440×900 and 390×844, there was no page-level horizontal overflow. Chart modes, table modes, hover detail, keyboard focus detail, and the supported product Enter action were observed. Category/time rows did not navigate to Feedback Explorer. No credentials were entered, no feedback text was copied, and no external action occurred.
+
+## Review findings and limitations
+
+- The Overview currently presents six separate KPI cards; grouping them into the three-act signal strip is PP-080.
+- The Product Intelligence page is currently stacked on narrow screens; its bounded master-detail layout is PP-081.
+- P1-03 remains an independent contract hold for Feedback Explorer and feedback-targeting actions in PP-083.
+- This evidence records working-tree observations based on source revision `cfaf8f23b748e9b8a1b2e64004757bb799155de1`; no commit was created.

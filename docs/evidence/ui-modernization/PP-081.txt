@@ -1,0 +1,38 @@
+# PP-081 acceptance evidence
+
+**Date:** 12 December 2026  
+**Source revision before implementation:** `cfaf8f23b748e9b8a1b2e64004757bb799155de1`  
+**Ticket:** [PP-081](../../../tickets/PP-081.md)  
+**Result:** **PASS.** The bounded master-detail implementation, automated acceptance checks, and Product Owner's manual acceptance passed. The acceptance result was supplied in chat on 12 December 2026.
+
+## Readiness recheck
+
+PP-079 and PP-080 were Done with retained evidence. PP-077, a prerequisite named by the approved Phase 3 brief, is also Done. PP-081 was rechecked immediately before implementation and was Implementation Ready. P1-03 remains isolated in PP-083; this ticket did not add any Supplier or Batch navigation to Feedback Explorer.
+
+## Acceptance mapping
+
+1. **Master-detail layout — PASS.** The desktop source renders a product master and detail section side by side, bounds each pane to `calc(100vh - 230px)`, and gives each pane its own vertical scrolling area. RTL asserts both named sections and an explicit selected state. On 12 December, the Product Owner reported Pass for the requested 1440×900 inspection of the split, active row marker, and page overflow.
+2. **Narrow navigation — PASS.** The 390px media-query test selects a product with Enter, verifies the detail view and Back action, then returns with Enter. The test confirms the selected row remains pressed and receives focus. On 12 December, the Product Owner reported Pass for the 390×844 keyboard selection, Back action, retained selection, and focus return.
+3. **Product detail integrity — RTL PASS.** Fixtures cover Local Demo and Local Hybrid contexts, linked and pending-link defect/unclassified counts, return records and units, taxonomy/provider provenance, an empty defect breakdown, and an empty association result. Request assertions confirm the selected provider and taxonomy are sent on list/detail calls. The UI displays API counts and `Unavailable` for absent optional unit values; it derives no rates.
+4. **Supplier and Batch associations — RTL PASS.** The test verifies supplier name and ID, batch ID, exact linked feedback count, and the pending-link attribution notice. The association region contains no buttons.
+5. **200% zoom and visual verification — PASS.** The Product Owner reported Pass for actual 200% zoom or its requested 720×450 viewport equivalent, with no horizontal overflow and usable content. The Product Owner also reported Pass for provider/taxonomy context, linked/pending/return/unit counts, Supplier/Batch IDs and counts, pending-link attribution, and informational-only association cards. These are the four requested manual review items. The prior local preview attempt had failed; the Product Owner's later manual report closes that gate.
+
+## Commands and results
+
+- `npm.cmd test -- --run frontend/src/DemoExplorer.test.tsx` — **pass**, 1 file and 5 tests.
+- `npm.cmd test -- --run` — **pass**, 10 files and 121 tests.
+- `npm.cmd run build` — **pass** (`tsc --noEmit` and Vite build). Vite emitted its existing large-chunk advisory: 1,141.34 kB minified / 335.50 kB gzip.
+- `git diff --check` — **pass**, no whitespace errors. Git printed LF-to-CRLF normalization warnings for previously modified working-copy files.
+
+## Manual review result
+
+The Product Owner reported `Yes` for each of the four requested manual checks on 12 December 2026: (1) 1440×900 desktop split, selected marker, and no horizontal overflow; (2) 390×844 keyboard Enter, Back, retained selected row, and restored focus; (3) 200% zoom or 720×450 equivalent with no horizontal overflow and usable controls; and (4) selected provider/taxonomy, exact linked/pending/return/unit values, Supplier/Batch IDs and counts, pending-link attribution, and non-clickable association cards. The reproducible steps were provided in the review request immediately preceding the Product Owner's report.
+
+The earlier automated browser attempt in this environment had shown a stale page and then `ERR_CONNECTION_REFUSED`; it did not supply the final manual evidence. The Product Owner's manual observations satisfy the ticket's human-observation criteria. No database was initialized or changed by this task.
+
+## Code review findings and limitations
+
+- Active product rows use `aria-pressed`, a visible “Selected” label, and a border/background state; the selection does not rely on color alone.
+- Narrow navigation preserves the selected product and restores focus to its row after Back.
+- The existing product-detail “Investigate feedback” action predates PP-081 and was not changed. Its taxonomy-scoping contract remains unresolved under P1-03; PP-083 stays blocked. No Supplier or Batch association action was added.
+- No commit was created. The source changes remain uncommitted in the authorized Phase 3 worktree.

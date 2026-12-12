@@ -1,0 +1,45 @@
+# PP-082 acceptance evidence
+
+**Date:** 12 December 2026  
+**Source revision before implementation:** `cfaf8f23b748e9b8a1b2e64004757bb799155de1`  
+**Ticket:** [PP-082](../../../tickets/PP-082.md)  
+**Result:** **PASS.** Safe Overview/Product Intelligence URL state, history restoration, focus transfer, endpoint parameter boundaries, and automated verification passed. Phase 3 now stops for the Product Owner's visual review; PP-083 remains blocked by P1-03.
+
+## Readiness and scope
+
+PP-080 and PP-081 were Done with retained evidence and PP-077 was Done. PP-082 was rechecked as Implementation Ready immediately before implementation on 12 December. UI_SPEC v0.5.0 §2.2 leaves URL encoding to implementation; API_SPEC v1.6.0 defines the supported endpoint parameters. Feedback routes and `feedbackId` remain excluded because the P1-03 taxonomy-filter contract is unresolved in PP-083.
+
+## Acceptance mapping
+
+1. **History and restoration — PASS.** The route-state tests cover direct parsing and canonical serialization. App RTL loads a Product URL directly, unmounts/remounts to simulate refresh, navigates to Overview, and exercises `window.history.back()` and `window.history.forward()`. The expected view and Product page state return without duplicate entries.
+2. **Safe state — PASS.** The parser accepts only known views, providers, ISO date bounds, documented enums, and bounded IDs. The serializer is destination-specific. `q`, `feedbackId`, feedback text, unknown keys, and Product-unsupported incident filters are removed. The integration test starts with synthetic unsafe parameters and confirms they disappear from the address bar.
+3. **Endpoint compatibility — PASS.** RTL compares exact query-key sets. `/products` receives provider, taxonomy, dates, page, page size, sort field, and order. `/products/{product_id}` receives provider, taxonomy, and dates. Summary/trend filters are sourced from the safe Overview allow-list; Product routes omit incident-only filters.
+4. **Focus restoration — PASS.** The destination `h1` receives focus after direct load, view changes, and Back/Forward restoration. The heading has a visible palette-based focus outline. The test also retains the selected Product detail across direct load and browser-history restoration.
+5. **Verification — PASS.** Focused and full RTL, production build, whitespace check, URL query matrix, accessible heading/role/name assertions, and browser-history simulation passed. A separate axe runner is not configured in this repository; `jest-axe` is not installed. A live browser preview was unavailable because ports 5173 and 8000 had no listeners; visual inspection remains the milestone hard stop for the Product Owner.
+
+## Route-state matrix
+
+| Destination | URL state | API use |
+|---|---|---|
+| Overview | Provider, taxonomy, dates, bucket, product/category/supplier/batch/logical-defect filters, severity, incident status, source type | Summary and trends use their documented filter sets; the top-products card receives only product-list-supported context and date parameters. |
+| Product Intelligence | `view=products`, provider, taxonomy, `productId`, page, page size, sort field/order, dates | Product list/detail receive only the corresponding API_SPEC v1.6.0 parameters. |
+| Feedback Explorer | Not serialized by PP-082 | Held for PP-083 until P1-03 is dispositioned; no feedback ID, free-text query, or original feedback text is written to the URL. |
+
+## Commands and results
+
+- `npm.cmd test -- --run frontend/src/routeState.test.ts frontend/src/App.test.tsx` — **2 files passed, 23 tests passed.**
+- `npm.cmd test` — **11 files passed, 125 tests passed.**
+- `npm.cmd run build` — **passed** (`tsc --noEmit` and Vite production build; 1,389 modules transformed). Vite reports the existing main bundle is over 500 kB minified; build completes successfully.
+- `git diff --check` — **passed** (exit 0; Git emitted only LF-to-CRLF working-copy notices for existing edited documentation files).
+- Accessibility assertions — included in the passing RTL suite: accessible names/roles, heading structure, keyboard focus, and focus restoration. No standalone axe command or dependency is present.
+
+During verification, the first complete-suite attempt was stopped after an extended run. The cause was an unstable empty default filter object that restarted the Overview data effect on every render. The default is now a stable constant; the Dashboard suite (11 tests) and final full suite pass.
+
+## Code review findings and limitations
+
+- URL parsing and serialization use explicit allow-lists and omit `q`, `feedbackId`, and feedback text.
+- The Product list search field remains local UI state and is sent to the API only while the user searches; it is never restored from or written into browser history.
+- Back/Forward restores route context and Product page state. Route changes move focus to the destination heading.
+- No API or UI specification was changed. PP-083 remains blocked because UI_SPEC §14 requires taxonomy-scoped Feedback results but API_SPEC v1.6.0 Feedback routes do not accept `taxonomy_version_id`.
+- A live preview could not be inspected in this environment: ports 5173 and 8000 had no listeners. The Product Owner's final visual review is still required before Phase 4, as requested in the milestone prompt.
+- No commit, push, merge, deployment, database setup, or external action was performed.

@@ -6,6 +6,8 @@
 
 ## Bounded scope
 
+**Later authorization note, 11 December 2026:** This brief records the earlier Phase 2 approval and its visual-review hold. The Product Owner later approved Phase 3 separately under [the Phase 3 milestone brief](PHASE_3_MILESTONE_BRIEF.md); that later brief governs Phase 3 and does not expand this Phase 2 scope.
+
 Implement the Phase 2 contracts in [the UI modernization roadmap](wiki/ui-modernization-roadmap.md):
 
 - PP-075: 60:30:10 semantic tokens, theme centralization, contrast math, tabular numerals, KPI accent cleanup, and removal of feature color literals.

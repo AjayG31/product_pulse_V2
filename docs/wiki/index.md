@@ -11,7 +11,12 @@
 - [UI modernization roadmap (Phases 2–4)](ui-modernization-roadmap.md) records the 11 December 2026 durable UX guardrails and the Phase 2–4 scope at revision `f603b2ad6386e61d5ff74f298cd5db071917f18b`.
 - [UI design tokens and components](ui-design-tokens-and-components.md) records the Phase 2 semantic token contract, measured contrast matrix, eight UI states, intents, and shared component inventory at revision `f603b2ad6386e61d5ff74f298cd5db071917f18b`.
 - [Phase 2 design system and shell](phase-2-design-system-shell.md) records ticket outcomes, automated evidence, browser observations, open PP-077 gates, and the visual-review hold at revision `f603b2ad6386e61d5ff74f298cd5db071917f18b`.
+- [Phase 3 storytelling, charts, and explorer](phase-3-storytelling-charts-explorer.md) records PP-077–082 completion, the visual-review stop before Phase 4, and the P1-03 hold on PP-083.
 
 ## Security
 
 - [P1-01 expired-session remediation](p1-01-session-expiry.md) records the 11 December 2026 frontend 401 handling change, test evidence, and backend-check gate.
+
+## Workflows
+
+- [Codex workflow and chief-of-staff usage](codex-workflow.md) records the 11 December 2026 user preference for explicit chief-of-staff skill use, its repository pointer, the PP-079 contract review, and the next-session pause.
