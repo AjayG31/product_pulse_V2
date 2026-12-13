@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from productpulse.bootstrap_demo_taxonomy import provision_demo_taxonomy
+from productpulse.bootstrap_demo_taxonomy import TAXONOMY_VERSION_ID, provision_demo_taxonomy
 from productpulse.classification_worker import classification_registration
 from productpulse.local_hybrid_classifier import SemanticCandidate, Thresholds, classify_hybrid, load_reference_library
 from productpulse.models import (
@@ -206,10 +206,10 @@ def test_durable_hybrid_worker_persists_isolated_grounded_attempts(tmp_path, mon
 
         with TestClient(app, base_url="https://testserver") as client:
             _login(client)
-            hybrid_read = client.get(f"/feedback/{zipper_feedback_id}?classifier_provider=LOCAL_HYBRID")
-            openai_read = client.get(f"/feedback/{zipper_feedback_id}?classifier_provider=OPENAI")
-            hybrid_list = client.get("/feedback?classifier_provider=LOCAL_HYBRID&q=hybrid-zipper")
-            openai_list = client.get("/feedback?classifier_provider=OPENAI&q=hybrid-zipper")
+            hybrid_read = client.get(f"/feedback/{zipper_feedback_id}?classifier_provider=LOCAL_HYBRID&taxonomy_version_id={TAXONOMY_VERSION_ID}")
+            openai_read = client.get(f"/feedback/{zipper_feedback_id}?classifier_provider=OPENAI&taxonomy_version_id={TAXONOMY_VERSION_ID}")
+            hybrid_list = client.get(f"/feedback?classifier_provider=LOCAL_HYBRID&taxonomy_version_id={TAXONOMY_VERSION_ID}&q=hybrid-zipper")
+            openai_list = client.get(f"/feedback?classifier_provider=OPENAI&taxonomy_version_id={TAXONOMY_VERSION_ID}&q=hybrid-zipper")
             assert hybrid_read.status_code == 200, hybrid_read.text
             assert openai_read.status_code == 200, openai_read.text
             assert hybrid_read.json()["classification"]["classifier_provider"] == "LOCAL_HYBRID"

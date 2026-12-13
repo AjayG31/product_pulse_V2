@@ -158,14 +158,14 @@ def test_admin_to_local_demo_results_and_read_apis_are_database_derived(demo_app
 
         feedback_page = business.get(
             "/feedback",
-            params={"classifier_provider": "LOCAL_DEMO", "linkage_status": "LINKED", "page_size": 100},
+            params={"classifier_provider": "LOCAL_DEMO", "taxonomy_version_id": TAXONOMY_VERSION_ID, "linkage_status": "LINKED", "page_size": 100},
         )
         assert feedback_page.status_code == 200, feedback_page.text
         assert feedback_page.json()["page"]["total_items"] == linked_count
         assert all(item["classification"]["classifier_provider"] == "LOCAL_DEMO" for item in feedback_page.json()["items"])
         detail = business.get(
             f"/feedback/{feedback_page.json()['items'][0]['feedback_id']}",
-            params={"classifier_provider": "LOCAL_DEMO"},
+            params={"classifier_provider": "LOCAL_DEMO", "taxonomy_version_id": TAXONOMY_VERSION_ID},
         )
         assert detail.status_code == 200, detail.text
         assert detail.json()["feedback_text"]

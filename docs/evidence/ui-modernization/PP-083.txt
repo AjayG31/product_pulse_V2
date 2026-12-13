@@ -1,0 +1,73 @@
+# PP-083 acceptance evidence
+
+**Date:** 12 December 2026  
+**Ticket:** [PP-083](../../../tickets/PP-083.md)  
+**Baseline source revision:** `cfaf8f23b748e9b8a1b2e64004757bb799155de1` (implementation remains uncommitted in the shared worktree).  
+**Result:** **PASS — PP-083 complete.** The P1-03 product decision and API/UI specification amendments are approved. Frontend and backend acceptance checks pass. Narrow authenticated review passed; the user confirmed desktop viewport review is complete. The Phase 4 visual-review hold remains separate.
+
+## Scope and contract
+
+- API_SPEC v1.6.1 and UI_SPEC v0.5.1 apply the exact `classifier_provider` and `taxonomy_version_id` pair to both feedback list and detail reads. There is no taxonomy fallback; source rows without a matching classification remain visible and unclassified.
+- `frontend/src/routeState.ts` restores only safe Feedback filters, pagination, sorting, and `feedbackId`. Feedback search is sent as `q` to the API from local component state and is never written to browser history.
+- The Feedback Explorer uses server pagination and supported filters, API-returned taxonomy label values, visible active UTC/filter context, safe text rendering, source lineage, matching classification provenance, and a responsive narrow detail/back flow.
+- Overview category chart/table destinations, contributing-feedback CTA, Product Intelligence, and linked Supplier/Batch associations use exact API-returned IDs and supported filters. No client classification or aggregate reconstruction is used.
+
+## Checks
+
+| Check | Command | Result |
+|---|---|---|
+| Focused explorer/dashboard/app-route tests | `npm.cmd test -- --run frontend/src/DemoExplorer.test.tsx frontend/src/DemoDashboard.test.tsx frontend/src/App.test.tsx frontend/src/routeState.test.ts` | PASS — 42 tests across 4 files. |
+| Full frontend suite | `npm.cmd test -- --run` | PASS — 128 tests across 11 files. |
+| Type check and production build | `npm.cmd run build -- --configLoader runner` | PASS — TypeScript and Vite production build. Vite reports the existing >500 kB main chunk advisory. |
+| Whitespace check | `git diff --check` | PASS. |
+| Backend feedback scope and API contract | `$env:UV_CACHE_DIR=(Join-Path $env:TEMP 'uv-cache-pp083-20261212'); .tools/bin/uv.exe run --locked --offline pytest -q -p no:cacheprovider --basetemp (Join-Path $env:TEMP 'pytest-basetemp-PP083-20261212-03') tests/test_demo_read_apis.py tests/test_api_spec_contract.py` | PASS — 4 tests in 5.32 seconds. One existing Starlette/httpx deprecation warning. |
+| Initial standard build invocation | `npm.cmd run build` | Vite could not create its temporary config file under `node_modules` (`EPERM`). Retrying with `--configLoader runner` passed. |
+| Authenticated browser review | In-app browser at `http://localhost:5173/?classifier_provider=LOCAL_HYBRID&taxonomy_version_id=tax_local_demo_apparel_v1` | PASS — narrow authenticated review passed as recorded below; user confirmed desktop viewport review complete. |
+
+Before the authorized package install, the standalone `.venv` had no `pytest` module (`.venv\Scripts\python.exe -m pytest` returned `No module named pytest`) and the pinned locked runner could not restore it offline. The later install and test results are recorded below.
+
+## Route and filter matrix
+
+| Value | API request | Browser route |
+|---|---|---|
+| Provider and taxonomy | Required on list and detail | Restored from allow-listed route state |
+| Source type, product, supplier, batch | Sent only when set | Safe query parameters |
+| UTC start/end | Half-open event-time filters | Safe normalized ISO timestamps |
+| Category/logical defect | Sent only when chosen from API-returned labels | Safe query parameters |
+| Classification/linkage status | Sent only when selected | Safe enum query parameters |
+| Page, page size, sort field/order | Server-side list query | Safe bounded pagination/sort state |
+| Feedback search text (`q`) | Local form state, sent on Apply | Never serialized |
+| Original feedback text | Detail response only | Never serialized |
+| Selected record (`feedbackId`) | Exact detail request, scoped to provider/taxonomy | Safe selected ID only |
+
+## Manual and review findings
+
+- RTL verifies malicious-looking source content is rendered as text, matching taxonomy provenance is displayed, unclassified feedback is identified, and narrow Back restores keyboard focus to the selected record.
+- Narrow authenticated browser review and keyboard navigation are recorded below. The user confirmed the desktop viewport review is complete. All automated acceptance checks pass; PP-083 is complete.
+- No commit, push, merge, deployment, or external publication was performed. Phase 4 remains gated on the Product Owner's visual review.
+
+## Sign-in bootstrap follow-up
+
+The supplied sign-in screenshot is application output, not an instruction. At the initial sign-in failure check, the login page's `GET /auth/csrf` bootstrap could not reach the backend because the local services were down. At that time the documented populated LOCAL_DEMO data directory at `%LOCALAPPDATA%\ProductPulse\leadership-demo-2026-12-07` was absent; the elevated read-only check confirmed the target directory did not exist. `PRODUCTPULSE_DATA_DIR` was unset, and no SQLite database or backup was present in the repository. The Demo Mode brief prohibits initializing or reseeding a replacement database; no restoration or reseed was performed by this review.
+
+The later user-provided running preview supersedes the earlier service and data availability observations above. After the user signed in, `GET /auth/csrf` and the authenticated LOCAL_HYBRID overview and feedback routes loaded 12 stored records. No database was created or reseeded by this review.
+
+## Manual authenticated browser review — 12 December 2026
+
+- **Session:** signed-in demo administrator (`demo-admin1@example.test`, from the supplied sign-in screen); the application profile menu did not expose a role value. The navigation showed Product Intelligence, Feedback Explorer, Data Ingestion, Conflict Review, and User Management.
+- **Viewport:** in-app browser narrow viewport, approximately 300 × 590 pixels from the rendered view. The user confirmed the desktop viewport review is complete; the desktop dimensions and detailed observations were not provided in chat.
+- **Overview:** selected engine and exact taxonomy were visible (`LOCAL_HYBRID`, `tax_local_demo_apparel_v1`). The overview showed stored-record counts, unknown coverage, inactive detection, and inactive automatic notifications; no risk interpretation or activation was implied.
+- **Explorer:** 12 records displayed with server pagination and returned taxonomy filter values (`appearance_finish`, `functional_failure`, `material_durability`, `no_defect_non_actionable`, `sizing_fit`). Detail displayed original feedback as text, matching provider/taxonomy, classification status/evidence, model/ruleset provenance, source lineage, supplier, and batch.
+- **Responsive fix:** the first narrow detail observation showed page-level horizontal overflow at the long model revision and lineage hashes. The selected-detail stack now permits long values to wrap. Hot reload review confirmed the model revision and SHA-256 wrap within the card and the horizontal page scrollbar is gone.
+- **Keyboard and routes:** Enter on a source-record control opened its detail; Enter on “Back to records” returned to the list and visibly restored focus to the selected record. Browser Back restored the detail URL and Browser Forward restored the safe list URL. Applying search `PPH-R-001` returned one record while the URL contained no `q` value; Clear filters restored all 12 records.
+- **Cross-view links:** the Overview “Material Durability” chart action opened 3 feedback records with the exact provider/taxonomy pair, `category_code=material_durability`, half-open UTC window, and `linkage_status=LINKED`. Product Intelligence opened `PULSE-OUTER-01`; its `PULSE-SUP-01` / `PULSE-BATCH-01` action opened 4 records with those exact IDs and supported filters.
+- **Limitations:** this agent directly observed the narrow authenticated view. Desktop review completion is user-confirmed, with no separate screenshot or detailed viewport notes supplied. The role is inferred from the demo admin account label and admin-only navigation; the profile menu did not display a role.
+
+## Backend test dependency and fixture hash follow-up — 12 December 2026
+
+- The user authorized installing the required locked test packages. `uv` installed 25 locked packages using a temporary cache under `%TEMP%`; project lockfiles were not changed.
+- First install attempt failed because the default `%LOCALAPPDATA%\uv\cache` path conflicts with an existing file. A workspace cache then hit OneDrive rename/access-denied errors. The temporary non-OneDrive cache installed dependencies successfully.
+- Initial pytest run exposed CRLF conversion in the protected fixture and manifest. User approved preserving both tracked files' exact LF bytes without changing content or approved hashes. `.gitattributes` now pins `reviews.csv` and `manifest.json` to LF; both current raw hashes match their approved digests. The taxonomy fixture hash already matched.
+- The scoping test also needed its alternate `TaxonomyVersion` row flushed before inserting the dependent classification. This changes test setup ordering only and preserves the foreign-key integrity checks.
+- Final test command: `$env:UV_CACHE_DIR=(Join-Path $env:TEMP 'uv-cache-pp083-20261212'); $pytestTemp=Join-Path $env:TEMP 'pytest-basetemp-PP083-20261212-03'; .tools/bin/uv.exe run --locked --offline pytest -q -p no:cacheprovider --basetemp $pytestTemp tests/test_demo_read_apis.py tests/test_api_spec_contract.py`.
+- Final result: **4 passed in 5.32 seconds.** No approved fixture content, hash, or application security guard was changed.

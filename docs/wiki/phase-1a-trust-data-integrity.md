@@ -21,3 +21,9 @@ The P1-03 contract hold is that UI_SPEC v0.5.0 §14 says feedback pages query an
 On 11 December 2026, the conflict detail schema contained conflict/preview/row identifiers, kind, existing feedback ID, source type and record ID, `existing_value_hash`, `incoming_value_hash`, mapping key, state, resolution note, timestamps, and resolver metadata. It did not contain existing/incoming comparison fields. API_SPEC v1.6.0 describes conflict detail as identifiers, hashes, and safe reason codes, not mutable source text. The safe UI behavior is therefore to explain that readable field-level comparison data is unavailable and place existing hashes in a collapsible technical disclosure; no payload-derived diff may be constructed.
 
 The existing PP-048 conflict UI ticket is Done and does not authorize this follow-up. No Phase 1A tickets existed at the audited revision; the repository ticket sequence ended at PP-070. See the milestone proposal for candidate tickets and the approval/readiness holds. [Ticket PP-048](../../tickets/PP-048.md)
+
+## P1-03 disposition — 12 December 2026
+
+On 12 December 2026, the Product Owner approved server-side taxonomy scoping for Feedback Explorer. The Product Owner separately authorized API_SPEC v1.6.1 and UI_SPEC v0.5.1 amendments: `GET /feedback` and `GET /feedback/{feedback_id}` require the exact selected provider and taxonomy, classification data comes only from an attempt matching both, no other taxonomy is used as fallback, and source records without a matching attempt remain visible as unclassified. See [Decision Register P1-03](../DECISION_REGISTER.md#12-december-2026-product-owner-disposition) and [PP-083](../../tickets/PP-083.md).
+
+This supersedes the P1-03 blocker recorded in the 11 December audit. It does not authorize work outside the approved Phase 3 milestone, add feedback text or search text to URLs, or change provider/taxonomy processing. The P1-02 and P1-04 audit findings remain as recorded.

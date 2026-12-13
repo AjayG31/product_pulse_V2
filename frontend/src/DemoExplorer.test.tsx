@@ -1,9 +1,11 @@
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FeedbackExplorer, ProductExplorer, type DemoContext } from "./demo";
 import { LiveAnnouncerProvider } from "./components/ui/AccessibilityFoundation";
+import { DEFAULT_FEEDBACK_ROUTE_STATE, type FeedbackRouteState } from "./routeState";
 
 const context: DemoContext = { classifier_provider: "LOCAL_DEMO", taxonomy_version_id: "tax_local_demo_apparel_v1" };
 const originalMatchMedia = window.matchMedia;
@@ -87,7 +89,9 @@ describe("demo product and feedback explorers", () => {
     expect(within(associations).getByText("B101")).toBeVisible();
     expect(within(associations).getByText("2 linked feedback records")).toBeVisible();
     expect(within(associations).getByText(/Pending-link records remain separate/)).toBeVisible();
-    expect(within(associations).queryByRole("button")).toBeNull();
+    expect(within(associations).getByRole("button", { name: "View linked feedback" })).toBeVisible();
+    await user.click(within(associations).getByRole("button", { name: "View linked feedback" }));
+    expect(onExploreFeedback).toHaveBeenCalledWith({ product_id: "P1001", supplier_id: "SUP01", batch_id: "B101", linkage_status: "LINKED" });
     const breakdownCard = screen.getByRole("region", { name: "Defect category and issue breakdown" });
     await user.click(within(breakdownCard).getByRole("button", { name: "Ranked List visualization for Defect category and issue breakdown" }));
     expect(within(breakdownCard).getByText("Seam · Seam Failure")).toBeVisible();
@@ -102,7 +106,7 @@ describe("demo product and feedback explorers", () => {
     expect(within(breakdownRow).getByRole("cell", { name: "1" })).toBeVisible();
     expect(calls.every((url) => url.includes("classifier_provider=LOCAL_DEMO") && url.includes(context.taxonomy_version_id))).toBe(true);
     await user.click(screen.getByRole("button", { name: "Investigate feedback" }));
-    expect(onExploreFeedback).toHaveBeenCalledWith("P1001");
+    expect(onExploreFeedback).toHaveBeenCalledWith({ product_id: "P1001" });
   });
 
   it("returns from the narrow product detail to the retained selection and restores keyboard focus", async () => {
@@ -182,7 +186,7 @@ describe("demo product and feedback explorers", () => {
           evidence_excerpt: "uncertain claim", taxonomy_version_id: context.taxonomy_version_id,
           classifier_provider: "LOCAL_DEMO", local_ruleset_version: "local-demo-rules-v1",
           labels: [{ category_name: "Fit", display_name: "Sizing concern" }] },
-      }] });
+      }], page: { page: 1, page_size: 50, total_items: 1, total_pages: 1 } });
       if (url.startsWith("/feedback/fdb_1?")) return jsonResponse({
         feedback_id: "fdb_1", source_type: "REVIEW", source_record_id: "r1", product_id: "P1001",
         supplier_id: "SUP01", batch_id: "B101", reported_supplier_id: null, reported_batch_id: null,
@@ -202,7 +206,11 @@ describe("demo product and feedback explorers", () => {
     render(<FeedbackExplorer context={context} onProductOpen={vi.fn()} />);
     expect(screen.getByRole("textbox", { name: "Search source ID or feedback" })).toBeVisible();
     expect(screen.getByRole("combobox", { name: "Source type" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Search feedback" })).toHaveStyle({ minHeight: "40px", whiteSpace: "nowrap" });
+    expect(screen.getByRole("button", { name: "Apply filters" })).toHaveStyle({ minHeight: "40px", whiteSpace: "nowrap" });
+    await user.type(screen.getByRole("textbox", { name: "Search source ID or feedback" }), "private search terms");
+    await user.click(screen.getByRole("button", { name: "Apply filters" }));
+    expect(await screen.findByText("Active filters: search: private search terms")).toBeVisible();
+    expect(calls.some((url) => new URL(url, "http://localhost").searchParams.get("q") === "private search terms")).toBe(true);
     await user.click(await screen.findByRole("button", { name: "r1" }));
 
     expect(await screen.findByRole("heading", { name: "Feedback r1" })).toBeVisible();
@@ -216,7 +224,46 @@ describe("demo product and feedback explorers", () => {
     expect(document.querySelector("img")).toBeNull();
     expect(screen.getByText(/Origin: CSV_UPLOAD/)).toBeVisible();
     expect(screen.getByText(/Preview: prv_1 · row 2/)).toBeVisible();
-    expect(calls.every((url) => url.includes("classifier_provider=LOCAL_DEMO"))).toBe(true);
+    expect(calls.every((url) => url.includes("classifier_provider=LOCAL_DEMO") && url.includes(`taxonomy_version_id=${context.taxonomy_version_id}`))).toBe(true);
+    expect(window.location.search).not.toMatch(/q=|private/);
+  });
+
+  it("returns from the narrow detail pane and restores focus to the selected record", async () => {
+    setViewport(390);
+    const user = userEvent.setup();
+    const calls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.startsWith("/feedback?")) return jsonResponse({ items: [{
+        feedback_id: "fdb_focus", source_type: "REVIEW", source_record_id: "review-focus", product_id: "P1001",
+        supplier_id: null, batch_id: null, reported_supplier_id: null, reported_batch_id: null,
+        linkage_status: "LINKAGE_PENDING", event_time_utc: "2026-12-01T00:00:00Z", classification: null,
+      }], page: { page: 1, page_size: 50, total_items: 1, total_pages: 1 } });
+      if (url.startsWith("/feedback/fdb_focus?")) return jsonResponse({
+        feedback_id: "fdb_focus", source_type: "REVIEW", source_record_id: "review-focus", product_id: "P1001",
+        supplier_id: null, batch_id: null, reported_supplier_id: null, reported_batch_id: null,
+        linkage_status: "LINKAGE_PENDING", event_time_utc: "2026-12-01T00:00:00Z", feedback_text: "unmatched text",
+        rating: null, source_label: null, return_quantity: null, return_category: null, classification: null,
+        lineage: { record_origin: "LOCAL_DEMO", ingestion_job_id: null, preview_id: null, row_number: null, file_sha256: null, seed_manifest_ref: null, ingested_at: "2026-12-01T00:00:00Z" },
+      });
+      throw new Error(`Unexpected request ${url}`);
+    });
+
+    function ControlledFeedbackExplorer() {
+      const [route, setRoute] = useState<FeedbackRouteState>(DEFAULT_FEEDBACK_ROUTE_STATE);
+      return <FeedbackExplorer context={context} routeState={route} onFeedbackSelect={(feedbackId) => setRoute({ ...route, feedbackId })} onProductOpen={vi.fn()} />;
+    }
+
+    render(<ControlledFeedbackExplorer />);
+    const recordButton = await screen.findByRole("button", { name: "review-focus" });
+    await user.click(recordButton);
+    expect(await screen.findByRole("heading", { name: "Feedback review-focus" })).toBeVisible();
+    expect(screen.getByText("Unclassified for this provider and taxonomy. No matching classification attempt exists.")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Back to records" }));
+    expect(await screen.findByRole("region", { name: "Feedback evidence ledger" })).toBeVisible();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "review-focus" })));
+    expect(calls.every((url) => url.includes(`classifier_provider=LOCAL_DEMO&taxonomy_version_id=${context.taxonomy_version_id}`))).toBe(true);
   });
 
   it("drills into only the exact trend contributors and keeps source and classification context", async () => {
@@ -247,13 +294,11 @@ describe("demo product and feedback explorers", () => {
       });
     });
 
-    render(<FeedbackExplorer context={context} initialProductId="P1001" initialFeedbackIds={feedbackIds} onProductOpen={vi.fn()} />);
+    render(<FeedbackExplorer context={context} initialFeedbackIds={feedbackIds} onProductOpen={vi.fn()} />);
 
     expect(await screen.findByText("Exact contributing records (6) · Local Classification Engine · taxonomy tax_local_demo_apparel_v1")).toBeVisible();
     expect(screen.getAllByRole("button", { name: /^review-/ })).toHaveLength(6);
-    expect(calls.filter((url) => url.startsWith("/feedback/")).map((url) => url.split("?")[0])).toEqual(
-      feedbackIds.map((feedbackId) => `/feedback/${feedbackId}`),
-    );
+    expect(calls.filter((url) => url.startsWith("/feedback/")).every((url) => url.includes(`classifier_provider=LOCAL_DEMO&taxonomy_version_id=${context.taxonomy_version_id}`))).toBe(true);
     expect(calls.some((url) => url.startsWith("/feedback?"))).toBe(false);
 
     await user.click(screen.getByRole("button", { name: "review-3" }));
@@ -264,6 +309,6 @@ describe("demo product and feedback explorers", () => {
     expect(screen.getByText("Local ruleset: local-apparel-keywords-v1")).toBeVisible();
     expect(screen.getByText("Labels: Zipper failure")).toBeVisible();
     expect(screen.getByText(/Evidence excerpt: zipper broke/)).toBeVisible();
-    expect(calls).toContain(`/feedback/fdb_3?classifier_provider=LOCAL_DEMO`);
+    expect(calls).toContain(`/feedback/fdb_3?classifier_provider=LOCAL_DEMO&taxonomy_version_id=${context.taxonomy_version_id}`);
   });
 });

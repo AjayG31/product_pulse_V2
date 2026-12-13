@@ -3,7 +3,7 @@
 **Version:** 2.8<br>
 **Status:** Partially confirmed; approval state is recorded per decision below.
 **Purpose:** Capture unresolved product, data, security, architecture, operations, and evaluation decisions; approval state is recorded per decision.  
-**Source material:** `AGENTS.md`, `docs/PRD.md` v2.0, the approved architecture/specification baselines, the UI/API/Data Model readiness review findings, and Product Owner confirmations dated 20 November-9 December 2026.
+**Source material:** `AGENTS.md`, `docs/PRD.md` v2.0, the approved architecture/specification baselines, the UI/API/Data Model readiness review findings, and Product Owner confirmations dated 20 November-12 December 2026.
 
 ## How to use this register
 
@@ -652,10 +652,10 @@ Each classification remains taxonomy-validated and records source identity, prov
 
 - **Decision question:** How should Feedback Explorer enforce the selected taxonomy when the feedback API currently selects classification attempts by provider only?
 - **Options considered:** (1) Add exact taxonomy-version scoping to the server-side feedback read contract; (2) revise the UI requirement so feedback reads need not follow the selected taxonomy.
-- **Approved approach:** Amend the feedback list and detail API contracts to accept the exact selected `taxonomy_version_id` alongside `classifier_provider`. Keep source records visible; return classification status and provenance only from an attempt matching both values. If a record has no matching attempt, represent it as unclassified with no classification summary. Never fall back to an attempt under another taxonomy. Apply the same scope to list and detail results.
+- **Approved approach:** Amend the feedback list and detail API contracts to accept the exact selected `taxonomy_version_id` alongside `classifier_provider`. Keep source records visible; return classification status and provenance only from an attempt matching both values, selected by `attempt_number DESC` then `classification_id COLLATE BINARY DESC`. If a record has no matching attempt, represent it as unclassified with no classification summary. Never fall back to an attempt under another taxonomy. Apply the same scope to list and detail results.
 - **Reasoning:** Server-side scoping preserves the selected provider/taxonomy context and allows users to investigate source records that remain unclassified under that taxonomy without mixing classification results from another version.
 - **Status:** Product decision approved on 12 December 2026. Separate authorization to amend approved specifications and bounded implementation-milestone authorization remain required. PP-083 stays blocked until the API/UI contract amendments are separately authorized, updated, and the ticket's readiness and dependency checks pass.
-- **Impacted specifications:** `docs/API_SPEC.yaml` v1.6.0; `docs/UI_SPEC.md` v0.5.0 §§4.4 and 14; PP-083 and its API/UI acceptance checks.
+- **Impacted specifications:** `docs/API_SPEC.yaml` v1.6.1; `docs/UI_SPEC.md` v0.5.1 §§4.4 and 14; PP-083 and its API/UI acceptance checks.
 
 ## Approval record
 

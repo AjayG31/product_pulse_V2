@@ -50,17 +50,35 @@ describe("safe workspace URL state", () => {
     expect(serialized).not.toMatch(/q=|feedbackId|feedback_text|customer|private|category_code|supplier_id|unexpected/);
   });
 
-  it("uses safe defaults and strips invalid, unsafe, and Feedback-only URL state", () => {
+  it("keeps valid Feedback state while stripping invalid filters and free text", () => {
     const state = parseWorkspaceRoute("?view=feedback&classifier_provider=BAD&taxonomy_version_id=%00&productId=x&severity=URGENT&incident_status=UNKNOWN&source_type=EMAIL&page=0&page_size=101&sort_by=feedback_text&from_utc=not-a-date&to_utc=2026-12-01T00%3A00%3A00Z&feedbackId=secret&q=raw+feedback");
 
-    expect(state.view).toBe("overview");
+    expect(state.view).toBe("feedback");
     expect(state.classifier_provider).toBe("");
     expect(state.taxonomy_version_id).toBe("");
     expect(state.productId).toBeUndefined();
     expect(state.productList).toEqual({ page: 1, page_size: 50, sort_by: "defect_feedback_count", sort_order: "desc", to_utc: "2026-12-01T00:00:00.000Z" });
-    expect(state.overviewFilters).toEqual({ to_utc: "2026-12-01T00:00:00.000Z" });
+    expect(state.feedback).toEqual({ page: 1, page_size: 50, sort_by: "event_time_utc", sort_order: "desc", feedbackId: "secret", to_utc: "2026-12-01T00:00:00.000Z" });
     const serialized = serializeWorkspaceRoute(state);
     expect(serialized).toContain("to_utc=2026-12-01T00%3A00%3A00.000Z");
-    expect(serialized).not.toMatch(/feedbackId|feedback_text|secret|raw|q=/);
+    expect(serialized).toContain("feedbackId=secret");
+    expect(serialized).not.toMatch(/feedback_text|raw|q=/);
+  });
+
+  it("restores only safe Feedback filters and selection, never free text", () => {
+    const state = parseWorkspaceRoute("?view=feedback&classifier_provider=LOCAL_HYBRID&taxonomy_version_id=tax_hybrid_outerwear_v2&page=4&page_size=25&sort_by=source_record_id&sort_order=asc&feedbackId=fdb-123&source_type=RETURN&product_id=P%3A1&supplier_id=SUP-1&batch_id=B-2&from_utc=2026-12-01T00%3A00%3A00Z&to_utc=2026-12-12T00%3A00%3A00Z&category_code=material_durability&logical_defect_id=SEAM_FAILURE&classification_status=COMPLETED&linkage_status=LINKED&q=customer+text&feedback_text=private+text&unexpected=value");
+    expect(state.view).toBe("feedback");
+    expect(state.feedback).toEqual({
+      page: 4, page_size: 25, sort_by: "source_record_id", sort_order: "asc", feedbackId: "fdb-123",
+      source_type: "RETURN", product_id: "P:1", supplier_id: "SUP-1", batch_id: "B-2",
+      from_utc: "2026-12-01T00:00:00.000Z", to_utc: "2026-12-12T00:00:00.000Z",
+      category_code: "material_durability", logical_defect_id: "SEAM_FAILURE",
+      classification_status: "COMPLETED", linkage_status: "LINKED",
+    });
+    const serialized = serializeWorkspaceRoute(state);
+    expect(serialized).toContain("view=feedback");
+    expect(serialized).toContain("feedbackId=fdb-123");
+    expect(serialized).toContain("classification_status=COMPLETED");
+    expect(serialized).not.toMatch(/q=|feedback_text|customer|private|unexpected/);
   });
 });

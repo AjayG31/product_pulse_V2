@@ -7,11 +7,11 @@
 ## Milestones
 
 - [M5 readiness and authorization](m5-readiness.md) tracks the taxonomy implementation decision, security remediation, ticket gates, and passing backend verification.
-- [Phase 1A trust and data integrity audit](phase-1a-trust-data-integrity.md) records the 11 December 2026 API-contract audit and readiness holds for P1-02/03/04.
+- [Phase 1A trust and data integrity audit](phase-1a-trust-data-integrity.md) records the 11 December API-contract audit, 12 December P1-03 disposition, and remaining P1-02/04 holds.
 - [UI modernization roadmap (Phases 2–4)](ui-modernization-roadmap.md) records the 11 December 2026 durable UX guardrails and the Phase 2–4 scope at revision `f603b2ad6386e61d5ff74f298cd5db071917f18b`.
 - [UI design tokens and components](ui-design-tokens-and-components.md) records the Phase 2 semantic token contract, measured contrast matrix, eight UI states, intents, and shared component inventory at revision `f603b2ad6386e61d5ff74f298cd5db071917f18b`.
 - [Phase 2 design system and shell](phase-2-design-system-shell.md) records ticket outcomes, automated evidence, browser observations, open PP-077 gates, and the visual-review hold at revision `f603b2ad6386e61d5ff74f298cd5db071917f18b`.
-- [Phase 3 storytelling, charts, and explorer](phase-3-storytelling-charts-explorer.md) records PP-077–082 completion, the visual-review stop before Phase 4, and the P1-03 hold on PP-083.
+- [Phase 3 storytelling, charts, and explorer](phase-3-storytelling-charts-explorer.md) records PP-077–082 completion, the P1-03 resolution, PP-083's verification block, and the visual-review stop before Phase 4.
 
 ## Security
 

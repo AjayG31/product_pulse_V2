@@ -1,11 +1,12 @@
 openapi: 3.1.0
 info:
   title: ProductPulse REST API
-  version: 1.6.0
-  summary: Approved Design Baseline with scoped 9 December LOCAL_HYBRID and self-contained feedback amendments.
+  version: 1.6.1
+  summary: Approved Design Baseline with scoped 9 December LOCAL_HYBRID, self-contained feedback, and 12 December taxonomy-scoped feedback amendments.
   description: |
-    The 9 December 2026 scoped LOCAL_HYBRID and self-contained feedback amendments build on the 7 December
-    scoped design baseline. It uses PRD v2.0, Decision Register v2.7,
+    The 12 December 2026 server-side feedback taxonomy-scoping amendment, and the 9 December 2026 scoped
+    LOCAL_HYBRID and self-contained feedback amendments, build on the 7 December
+    scoped design baseline. It uses PRD v2.0, Decision Register v2.8,
     Tech Stack v1.3, Architecture v1.6, and Data Model v1.7.0
     (Approved — Design Baseline; conditional implementation dependencies remain),
     Detection Specification v1.2 (draft with scoped demo-only trend clause), Alert Specification v0.3
@@ -13,7 +14,11 @@ info:
     decisions marked Pending Calibration, Proposed, or Open and does not authorize
     activation of detection, notifications, or other functionality whose
     prerequisites remain unresolved.
-    Event-time filters and timestamps use UTC. The API is the authorization
+    Feedback list and detail reads require the exact classifier_provider and taxonomy_version_id. Their
+    classification summaries use only the latest stored attempt for that exact pair (attempt_number
+    descending, then classification_id in binary descending order); no other taxonomy is
+    used as a fallback. Feedback records without a matching attempt remain visible with a null classification
+    summary. Event-time filters and timestamps use UTC. The API is the authorization
     boundary. OpenAI and email-provider calls are backend-only. No endpoint
     accepts or returns filesystem paths, credentials, or API keys.
   contact:
@@ -56,13 +61,13 @@ tags:
     description: Public coarse health and Admin operational/audit summaries.
 security:
   - sessionCookie: []
-x-contract-status: Approved Design Baseline with scoped 9 December LOCAL_HYBRID and self-contained feedback amendments
-x-revision-date: 2026-12-09
-x-approval-date: 2026-12-09
+x-contract-status: Approved Design Baseline with scoped amendments through 12 December 2026, including P1-03 feedback taxonomy scoping
+x-revision-date: 2026-12-12
+x-approval-date: 2026-12-12
 x-previous-approved-version: 1.5.7
 x-source-documents:
   prd: PRD.md v2.0
-  decision_register: DECISION_REGISTER.md v2.7
+  decision_register: DECISION_REGISTER.md v2.8
   tech_stack: TECH_STACK.md v1.3
   architecture: ARCHITECTURE.md v1.6
   data_model: DATA_MODEL.md v1.7.0, Approved Design Baseline with scoped LOCAL_HYBRID and self-contained-ingestion amendments
@@ -74,7 +79,7 @@ x-contract-decisions:
     - Upload, preview, confirmation, ingestion retry, configuration, reconciliation, and detailed operations are Admin-only.
     - Normal OpenAI review/return imports retain explicit Admin-selected HISTORICAL_BATCH or INCREMENTAL_RESPONSES modes and their corresponding APIs. The additive LOCAL_HYBRID mode accepts acknowledged synthetic reviews/returns and performs local-only processing; reference imports have no mode. Retries preserve the mode.
     - The additive LOCAL_DEMO mode is accepted only for the hash-matched packaged synthetic fixture in the isolated demo database. The preview response exposes local_demo_eligible and confirmation rechecks it. Demo classification never calls OpenAI.
-    - Every classification-backed dashboard/product/feedback read selects one classifier_provider and, where required, one taxonomy_version_id. OPENAI, LOCAL_DEMO, and LOCAL_HYBRID attempts are never combined.
+    - Every classification-backed dashboard/product/feedback read selects one classifier_provider and one taxonomy_version_id. OPENAI, LOCAL_DEMO, and LOCAL_HYBRID attempts are never combined.
     - LOCAL_HYBRID requires synthetic_data_acknowledged=true at confirmation for arbitrary validated synthetic review/return files. The acknowledgement is recorded but does not verify provenance; real customer data is prohibited. The backend uses only the explicitly installed pinned model and fails closed when it is missing.
     - The provisional demo trend read uses only the fixture manifest's exact complete scope and definitive LOCAL_DEMO results; it is read-only and emits no severity, incident, detection result, or notification.
     - A validated classification has one PRIMARY label and at most one SECONDARY label; the API response array contains no more than two labels, and the backend enforces role uniqueness and classification-state invariants.
@@ -953,11 +958,19 @@ paths:
       operationId: listFeedback
       tags: [Feedback]
       summary: Search and paginate source feedback
-      description: Returns original records and classification states for one explicitly selected classifier_provider. Failed, pending, and needs-review attempts remain explicit and are not represented as NO_DEFECT. Business Users have read-only access.
+      description: Returns original feedback records and classification states for the exact classifier_provider and taxonomy_version_id. Classification summaries and classification filters use only the latest stored attempt matching both values, ordered by attempt_number descending and then classification_id binary descending; attempts from other taxonomies are never used as fallback. Records without a matching attempt remain in the result with classification null. Failed, pending, and needs-review attempts remain explicit and are not represented as NO_DEFECT. Business Users have read-only access.
       x-required-roles: [ADMIN, BUSINESS_USER]
       x-prd-requirements: [F07, F10, PRD 6.5, PRD 7.3, PRD 8.3]
       x-acceptance-criteria: [AC05, AC06, AC12, AC19, AC23, AC24]
       parameters:
+        - name: taxonomy_version_id
+          in: query
+          required: true
+          description: Exact taxonomy version for selecting classification attempts. Records without an attempt for this version remain visible without a classification summary.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
         - $ref: '#/components/parameters/ClassifierProvider'
         - name: q
           in: query
@@ -1013,13 +1026,21 @@ paths:
       operationId: getFeedback
       tags: [Feedback]
       summary: Get a source record and full lineage
-      description: Includes immutable source text, linkage state, preview-row-job provenance, classification summary, and linked incident IDs. Raw feedback is only returned by this authenticated source-record API.
+      description: Includes immutable source text, linkage state, preview-row-job provenance, classification summary, and linked incident IDs. The classification summary uses only the latest stored attempt matching the exact classifier_provider and taxonomy_version_id, ordered by attempt_number descending and then classification_id binary descending; another taxonomy is never used as fallback. If no matching attempt exists, classification is null. Raw feedback is only returned by this authenticated source-record API.
       x-required-roles: [ADMIN, BUSINESS_USER]
       x-prd-requirements: [F07, F10, PRD 6.4, PRD 6.5, PRD 11]
       x-acceptance-criteria: [AC05, AC12, AC19, AC23, AC24]
       parameters:
         - $ref: '#/components/parameters/FeedbackIdPath'
         - $ref: '#/components/parameters/ClassifierProvider'
+        - name: taxonomy_version_id
+          in: query
+          required: true
+          description: Exact taxonomy version for selecting the classification summary.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
       responses:
         '200':
           description: Feedback source record.
@@ -1031,6 +1052,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
         default:
           $ref: '#/components/responses/InternalServerError'
   /incidents:

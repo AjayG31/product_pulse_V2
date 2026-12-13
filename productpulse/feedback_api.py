@@ -31,7 +31,7 @@ from productpulse.models import (
     UploadPreview,
     User,
 )
-from productpulse.product_aggregates import _check_window
+from productpulse.product_aggregates import _check_window, validate_taxonomy_version
 
 
 router = APIRouter()
@@ -44,7 +44,7 @@ def _utc_text(value: str | None) -> str | None:
     return parsed.astimezone(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
-def _latest_attempts(db: Session, provider: str, feedback_ids: list[str]) -> dict[str, Classification]:
+def _latest_attempts(db: Session, provider: str, taxonomy_version_id: str, feedback_ids: list[str]) -> dict[str, Classification]:
     if not feedback_ids:
         return {}
     rank = func.row_number().over(
@@ -53,6 +53,7 @@ def _latest_attempts(db: Session, provider: str, feedback_ids: list[str]) -> dic
     ).label("provider_rank")
     ranked = select(Classification.classification_id, Classification.feedback_id, rank).where(
         Classification.classifier_provider == provider,
+        Classification.taxonomy_version_id == taxonomy_version_id,
         Classification.feedback_id.in_(feedback_ids),
     ).subquery()
     identifiers = select(ranked.c.classification_id).where(ranked.c.provider_rank == 1)
@@ -113,8 +114,8 @@ def _classification_summaries(db: Session, rows: list[Classification]) -> dict[s
     }
 
 
-def _feedback_summaries(db: Session, records: list[Feedback], provider: str) -> list[FeedbackSummary]:
-    selected = _latest_attempts(db, provider, [record.feedback_id for record in records])
+def _feedback_summaries(db: Session, records: list[Feedback], provider: str, taxonomy_version_id: str) -> list[FeedbackSummary]:
+    selected = _latest_attempts(db, provider, taxonomy_version_id, [record.feedback_id for record in records])
     serialized = _classification_summaries(db, list(selected.values()))
     return [FeedbackSummary(
         feedback_id=record.feedback_id,
@@ -148,6 +149,7 @@ def _classification_filters(statement, latest, category_code: str | None, logica
 @router.get("/feedback", response_model=FeedbackPage, tags=["Feedback"])
 def list_feedback(
     classifier_provider: ClassifierProvider = Query(...),
+    taxonomy_version_id: str = Query(..., min_length=1, max_length=128),
     q: str | None = Query(default=None, max_length=200),
     source_type: Literal["REVIEW", "RETURN"] | None = Query(default=None),
     product_id: str | None = Query(default=None, max_length=200),
@@ -167,6 +169,7 @@ def list_feedback(
     context: AuthContext = Depends(get_normal_context),
 ) -> FeedbackPage:
     db: Session = context.db
+    validate_taxonomy_version(db, taxonomy_version_id)
     start, end = _check_window(from_utc, to_utc)
     rank = func.row_number().over(
         partition_by=Classification.feedback_id,
@@ -174,6 +177,7 @@ def list_feedback(
     ).label("provider_rank")
     ranked = select(Classification.classification_id, Classification.feedback_id, Classification.status, rank).where(
         Classification.classifier_provider == classifier_provider,
+        Classification.taxonomy_version_id == taxonomy_version_id,
     ).subquery()
     latest = select(ranked.c.feedback_id, ranked.c.classification_id, ranked.c.status).where(ranked.c.provider_rank == 1).subquery()
     statement = select(Feedback).outerjoin(latest, latest.c.feedback_id == Feedback.feedback_id)
@@ -209,20 +213,22 @@ def list_feedback(
     direction = sort_column.asc() if sort_order == "asc" else sort_column.desc()
     count = db.scalar(select(func.count()).select_from(statement.order_by(None).subquery())) or 0
     rows = db.scalars(statement.order_by(direction, Feedback.feedback_id.collate("BINARY")).offset((page - 1) * page_size).limit(page_size)).all()
-    return FeedbackPage(items=_feedback_summaries(db, rows, classifier_provider), page=page_meta(page, page_size, count))
+    return FeedbackPage(items=_feedback_summaries(db, rows, classifier_provider, taxonomy_version_id), page=page_meta(page, page_size, count))
 
 
 @router.get("/feedback/{feedback_id}", response_model=FeedbackDetail, tags=["Feedback"])
 def get_feedback(
     feedback_id: str,
     classifier_provider: ClassifierProvider = Query(...),
+    taxonomy_version_id: str = Query(..., min_length=1, max_length=128),
     context: AuthContext = Depends(get_normal_context),
 ) -> FeedbackDetail:
     db: Session = context.db
+    validate_taxonomy_version(db, taxonomy_version_id)
     record = db.get(Feedback, feedback_id)
     if record is None:
         raise ApiError(404, "FEEDBACK_NOT_FOUND", "The requested feedback record was not found.", "Not found")
-    summary = _feedback_summaries(db, [record], classifier_provider)[0]
+    summary = _feedback_summaries(db, [record], classifier_provider, taxonomy_version_id)[0]
     preview = db.get(UploadPreview, record.origin_preview_id) if record.origin_preview_id else None
     upload = db.get(CsvUpload, preview.upload_id) if preview is not None else None
     uploader = db.get(User, upload.uploaded_by) if upload is not None else None

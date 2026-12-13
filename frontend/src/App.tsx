@@ -34,7 +34,7 @@ import { tokens } from "./theme/tokens";
 import { AdminUserManagement } from "./users";
 import { LiveAnnouncerProvider, SkipLink } from "./components/ui/AccessibilityFoundation";
 import { ActionButton } from "./components/ui/ActionButton";
-import { parseWorkspaceRoute, serializeWorkspaceRoute, type ProductListRouteState, type WorkspaceRouteState } from "./routeState";
+import { DEFAULT_FEEDBACK_ROUTE_STATE, parseWorkspaceRoute, serializeWorkspaceRoute, type FeedbackRouteState, type ProductListRouteState, type WorkspaceRouteState } from "./routeState";
 
 const drawerWidth = 240;
 const collapsedDrawerWidth = 64;
@@ -260,7 +260,6 @@ function ProductPulseWorkspace() {
   const [error, setError] = useState("");
   const [page, setPage] = useState<AppPage>(() => routeState.view);
   const [demoContext, setDemoContext] = useState<DemoContext>(() => ({ classifier_provider: routeState.classifier_provider, taxonomy_version_id: routeState.taxonomy_version_id }));
-  const [feedbackProductId, setFeedbackProductId] = useState<string | undefined>();
   const [contributingFeedbackIds, setContributingFeedbackIds] = useState<string[] | undefined>();
   const [productToOpen, setProductToOpen] = useState<string | undefined>(() => routeState.productId);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -308,13 +307,20 @@ function ProductPulseWorkspace() {
   function changeAnalysisContext(next: DemoContext) {
     setDemoContext(next);
     setProductToOpen(undefined);
+    setContributingFeedbackIds(undefined);
     writeWorkspaceRoute({
       ...routeState,
       classifier_provider: next.classifier_provider,
       taxonomy_version_id: next.taxonomy_version_id,
       productId: undefined,
       productList: { ...routeState.productList, page: 1 },
+      feedback: { ...routeState.feedback, page: 1, feedbackId: undefined },
     });
+  }
+
+  function changeFeedbackRoute(next: FeedbackRouteState, replace = false, clearContributors = false) {
+    if (clearContributors) setContributingFeedbackIds(undefined);
+    writeWorkspaceRoute({ ...routeState, view: "feedback", productId: undefined, feedback: next }, replace);
   }
 
   function changeProductList(next: Partial<ProductListRouteState>, replace = false) {
@@ -322,14 +328,15 @@ function ProductPulseWorkspace() {
   }
 
   function openProduct(productId: string) {
+    const dateContext = routeState.view === "feedback" ? routeState.feedback : routeState.view === "products" ? routeState.productList : routeState.overviewFilters;
     const nextRoute: WorkspaceRouteState = {
       ...routeState,
       view: "products",
       productId,
       productList: {
         ...routeState.productList,
-        ...(routeState.overviewFilters.from_utc ? { from_utc: routeState.overviewFilters.from_utc } : {}),
-        ...(routeState.overviewFilters.to_utc ? { to_utc: routeState.overviewFilters.to_utc } : {}),
+        ...(dateContext.from_utc ? { from_utc: dateContext.from_utc } : {}),
+        ...(dateContext.to_utc ? { to_utc: dateContext.to_utc } : {}),
       },
     };
     setPage("products");
@@ -337,10 +344,30 @@ function ProductPulseWorkspace() {
     writeWorkspaceRoute(nextRoute);
   }
 
-  function openFeedback(productId?: string, feedbackIds?: string[]) {
-    setFeedbackProductId(productId);
+  function openFeedback(filters: Partial<FeedbackRouteState> = {}, feedbackIds?: string[]) {
     setContributingFeedbackIds(feedbackIds);
     setPage("feedback");
+    const dateContext = routeState.view === "overview" ? routeState.overviewFilters : routeState.view === "products" ? routeState.productList : routeState.feedback;
+    const inherited = routeState.view === "feedback" ? routeState.feedback : {
+      ...DEFAULT_FEEDBACK_ROUTE_STATE,
+      ...(dateContext.from_utc ? { from_utc: dateContext.from_utc } : {}),
+      ...(dateContext.to_utc ? { to_utc: dateContext.to_utc } : {}),
+      ...(routeState.view === "overview" ? {
+        source_type: routeState.overviewFilters.source_type,
+        product_id: routeState.overviewFilters.product_id,
+        supplier_id: routeState.overviewFilters.supplier_id,
+        batch_id: routeState.overviewFilters.batch_id,
+        category_code: routeState.overviewFilters.category_code,
+        logical_defect_id: routeState.overviewFilters.logical_defect_id,
+      } : {}),
+    };
+    const feedback = {
+      ...inherited,
+      page: 1,
+      feedbackId: feedbackIds?.[0],
+      ...filters,
+    };
+    writeWorkspaceRoute({ ...routeState, view: "feedback", productId: undefined, feedback });
   }
 
   function navigate(next: AppPage) {
@@ -359,8 +386,12 @@ function ProductPulseWorkspace() {
         : { ...routeState, view: "products", productId: undefined };
       setPage(next);
       setProductToOpen(undefined);
+      setContributingFeedbackIds(undefined);
       writeWorkspaceRoute(nextRoute);
-    } else setPage(next);
+    } else {
+      setPage(next);
+      setContributingFeedbackIds(undefined);
+    }
     setMobileOpen(false);
   }
 
@@ -510,7 +541,7 @@ function ProductPulseWorkspace() {
             {error && <Alert role="alert" severity="error" sx={{ mb: 2 }}>{error}</Alert>}
             {page === "overview" && <OverviewDashboard context={demoContext} filters={overviewFilters} onExploreFeedback={openFeedback} onProductOpen={openProduct} />}
             {page === "products" && <ProductExplorer context={demoContext} initialProductId={productToOpen} productListState={routeState.productList} onProductListStateChange={changeProductList} onProductSelect={(productId) => writeWorkspaceRoute({ ...routeState, productId })} onExploreFeedback={(productId) => openFeedback(productId)} />}
-            {page === "feedback" && <FeedbackExplorer key={`${feedbackProductId ?? "all"}:${contributingFeedbackIds?.join(",") ?? "all"}`} context={demoContext} initialProductId={feedbackProductId} initialFeedbackIds={contributingFeedbackIds} onProductOpen={openProduct} />}
+            {page === "feedback" && <FeedbackExplorer key={contributingFeedbackIds?.join(",") ?? "all"} context={demoContext} initialFeedbackIds={contributingFeedbackIds} routeState={routeState.feedback} onRouteChange={(next) => changeFeedbackRoute(next, false, true)} onFeedbackSelect={(feedbackId) => changeFeedbackRoute({ ...routeState.feedback, feedbackId }, false, true)} onProductOpen={openProduct} />}
             {isAdmin && page === "ingestion" && <AdminIngestion />}
             {isAdmin && page === "conflicts" && <AdminConflictReview />}
             {isAdmin && page === "users" && <AdminUserManagement />}

@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from productpulse.bootstrap_demo_taxonomy import provision_demo_taxonomy
+from productpulse.bootstrap_demo_taxonomy import TAXONOMY_VERSION_ID, provision_demo_taxonomy
 from productpulse.classification_worker import classification_registration
 from productpulse.local_hybrid_classifier import SemanticCandidate, Thresholds, classify_hybrid, load_reference_library
 from productpulse.models import (
@@ -116,13 +116,13 @@ def test_reviews_only_and_returns_only_complete_end_to_end_with_isolated_provide
             assert returns_preview["counts"]["accepted_rows"] == 12
             return_job = _confirm_and_process(client, csrf, returns_preview, "RETURNS", worker)
 
-            listed = client.get("/feedback?classifier_provider=LOCAL_HYBRID&page_size=100&sort_by=source_record_id")
+            listed = client.get(f"/feedback?classifier_provider=LOCAL_HYBRID&taxonomy_version_id={TAXONOMY_VERSION_ID}&page_size=100&sort_by=source_record_id")
             assert listed.status_code == 200, listed.text
             items = listed.json()["items"]
             assert len(items) == 24
             assert {item["classification"]["classifier_provider"] for item in items} == {"LOCAL_HYBRID"}
             detail = next(item for item in items if item["source_record_id"] == "PPH-R-010")
-            source_detail = client.get(f"/feedback/{detail['feedback_id']}?classifier_provider=LOCAL_HYBRID")
+            source_detail = client.get(f"/feedback/{detail['feedback_id']}?classifier_provider=LOCAL_HYBRID&taxonomy_version_id={TAXONOMY_VERSION_ID}")
             assert source_detail.status_code == 200
             assert source_detail.json()["source_record_id"] == "PPH-R-010"
             assert source_detail.json()["classification"]["local_reference_library_version"] == "apparel-reference-library-v2"

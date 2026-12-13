@@ -701,6 +701,48 @@ describe("safe workspace URL routing", () => {
     await waitFor(() => expect(window.location.search).not.toContain("view=products"));
     expect(await screen.findByRole("heading", { name: "Overview Dashboard" })).toHaveFocus();
   });
+
+  it("restores a taxonomy-scoped Feedback route through Back and Forward without putting search text in history", async () => {
+    setViewport(1440);
+    window.history.replaceState({}, "", "/?view=feedback&classifier_provider=LOCAL_DEMO&taxonomy_version_id=tax_local_demo_apparel_v1&page=2&page_size=25&product_id=P1001&feedbackId=fdb_route&q=private+search+text&feedback_text=original+customer+text");
+    const requestUrls: string[] = [];
+    const source = {
+      feedback_id: "fdb_route", source_type: "REVIEW", source_record_id: "review-route", product_id: "P1001",
+      supplier_id: null, batch_id: null, reported_supplier_id: null, reported_batch_id: null,
+      linkage_status: "LINKAGE_PENDING", event_time_utc: "2026-12-01T00:00:00Z", ingested_at: "2026-12-02T00:00:00Z", classification: null,
+    };
+    const detail = {
+      ...source, feedback_text: "synthetic original", rating: null, source_label: null, return_quantity: null, return_category: null,
+      lineage: { record_origin: "LOCAL_DEMO", ingestion_job_id: null, preview_id: null, row_number: null, file_sha256: null, seed_manifest_ref: null, ingested_at: "2026-12-02T00:00:00Z" }, linked_incident_ids: [],
+    };
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      requestUrls.push(url);
+      if (url === "/auth/session") return response(200, { user: regularUser, csrf_token: "synthetic-session-token" });
+      if (url.startsWith("/feedback?")) return response(200, { items: [source], page: { page: 2, page_size: 25, total_items: 52, total_pages: 3 } });
+      if (url.startsWith("/feedback/fdb_route?")) return response(200, detail);
+      return response(404, {});
+    });
+    const user = userEvent.setup();
+
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Feedback review-route" })).toBeVisible();
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Feedback Explorer" })).toHaveFocus());
+    await waitFor(() => expect(window.location.search).not.toMatch(/q=|private|feedback_text|original\+customer/));
+    expect(screen.getByText("52 records · page 2 of 3")).toBeVisible();
+    expect(requestUrls.filter((url) => url.startsWith("/feedback?")).every((url) => url.includes("classifier_provider=LOCAL_DEMO") && url.includes("taxonomy_version_id=tax_local_demo_apparel_v1"))).toBe(true);
+    expect(requestUrls.filter((url) => url.startsWith("/feedback/fdb_route?")).every((url) => url.includes("classifier_provider=LOCAL_DEMO") && url.includes("taxonomy_version_id=tax_local_demo_apparel_v1"))).toBe(true);
+
+    await user.click(screen.getByRole("button", { name: "Overview Dashboard" }));
+    await waitFor(() => expect(window.location.search).not.toContain("view=feedback"));
+    window.history.back();
+    await waitFor(() => expect(window.location.search).toContain("view=feedback"));
+    expect(await screen.findByRole("heading", { name: "Feedback Explorer" })).toHaveFocus();
+    expect(await screen.findByRole("heading", { name: "Feedback review-route" })).toBeVisible();
+    window.history.forward();
+    await waitFor(() => expect(window.location.search).not.toContain("view=feedback"));
+    expect(await screen.findByRole("heading", { name: "Overview Dashboard" })).toHaveFocus();
+  });
 });
 
 const referenceUploadCases = [

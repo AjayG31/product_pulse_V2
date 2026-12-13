@@ -127,7 +127,7 @@ function mockDashboard(extraTrend: unknown = trend, extraSummary: unknown = summ
     if (url.includes("metric=defect_complaints")) return jsonResponse(complaints);
     if (url.includes("metric=defect_category_breakdown")) return jsonResponse(categories);
     if (url.startsWith("/products?")) return jsonResponse({ items: [{ ...productDetail.product, defect_feedback_count: 3 }] });
-    if (url === "/feedback/fdb_1?classifier_provider=LOCAL_DEMO") return jsonResponse(feedback);
+    if (url === `/feedback/fdb_1?classifier_provider=LOCAL_DEMO&taxonomy_version_id=${context.taxonomy_version_id}`) return jsonResponse(feedback);
     if (url.startsWith("/products/P1001?")) return jsonResponse(productDetail);
     throw new Error(`Unexpected request ${url}`);
   });
@@ -256,6 +256,14 @@ describe("quality overview dashboard", () => {
     expect(provisionalAlert!).toHaveTextContent("Provisional comparison only");
     expect(provisionalAlert!.querySelector("svg")).not.toBeNull();
     expect(screen.queryByText("Definition pending")).not.toBeInTheDocument();
+    const categoryCard = screen.getByRole("region", { name: "Defect category breakdown" });
+    await user.click(within(categoryCard).getByRole("button", { name: "Ranked List visualization for Defect category breakdown" }));
+    await user.click(within(categoryCard).getAllByRole("button", { name: "View feedback" })[0]);
+    expect(onExploreFeedback).toHaveBeenCalledWith({ category_code: "SEAM", from_utc: categories.applied_filters.from_utc, to_utc: categories.applied_filters.to_utc, linkage_status: "LINKAGE_PENDING" });
+    await user.click(within(categoryCard).getByRole("button", { name: "Table view for Defect category breakdown" }));
+    await user.click(within(categoryCard).getAllByRole("button", { name: "View feedback for SEAM" })[0]);
+    expect(onExploreFeedback).toHaveBeenLastCalledWith({ category_code: "SEAM", from_utc: "2026-12-01T00:00:00Z", to_utc: "2026-12-02T00:00:00Z", linkage_status: "LINKED" });
+    onExploreFeedback.mockClear();
     await user.click(screen.getByRole("button", { name: "Data window & readiness details" }));
     expect(screen.getAllByText("Definition pending")).toHaveLength(3);
     const lastImport = screen.getByLabelText("Last successful import: 2026-12-07T00:00:00Z");
@@ -273,7 +281,7 @@ describe("quality overview dashboard", () => {
     expect(interval).toHaveBeenCalledWith(expect.any(Function), 30_000);
 
     await user.click(screen.getByRole("button", { name: "View contributing feedback (1)" }));
-    expect(onExploreFeedback).toHaveBeenCalledWith("P1001", trend.feedback_ids);
+    expect(onExploreFeedback).toHaveBeenCalledWith({ product_id: "P1001" }, trend.feedback_ids);
 
     await user.click(screen.getByRole("button", { name: "Refresh dashboard" }));
     await waitFor(() => expect(calls.filter((url) => url.startsWith("/dashboard/summary?")).length).toBe(2));
@@ -326,7 +334,7 @@ describe("quality overview dashboard", () => {
       if (url.includes("metric=defect_complaints")) return jsonResponse(complaints);
       if (url.includes("metric=defect_category_breakdown")) return jsonResponse(categories);
       if (url.startsWith("/products?")) return jsonResponse({ items: [{ ...productDetail.product, defect_feedback_count: 3 }] });
-      if (url === "/feedback/fdb_1?classifier_provider=LOCAL_DEMO") return jsonResponse(feedback);
+      if (url === `/feedback/fdb_1?classifier_provider=LOCAL_DEMO&taxonomy_version_id=${context.taxonomy_version_id}`) return jsonResponse(feedback);
       if (url.startsWith("/products/P1001?")) return jsonResponse(productDetail);
       throw new Error(`Unexpected request ${url}`);
     });

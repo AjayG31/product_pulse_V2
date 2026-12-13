@@ -10,7 +10,7 @@ def test_openapi_demo_mode_contract_is_parseable_and_exposes_server_bound_fields
     spec = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
 
     assert spec["openapi"] == "3.1.0"
-    assert spec["info"]["version"] == "1.6.0"
+    assert spec["info"]["version"] == "1.6.1"
     schemas = spec["components"]["schemas"]
     assert "LOCAL_DEMO" in schemas["ImportProcessingMode"]["enum"]
     assert "LOCAL_HYBRID" in schemas["ImportProcessingMode"]["enum"]
@@ -45,6 +45,8 @@ def test_openapi_demo_mode_contract_is_parseable_and_exposes_server_bound_fields
     for path in ("/dashboard/summary", "/dashboard/trends", "/products", "/products/{product_id}", "/feedback", "/feedback/{feedback_id}"):
         assert "classifier_provider" in parameter_names(path)
     assert "taxonomy_version_id" in parameter_names("/dashboard/summary")
+    for path in ("/feedback", "/feedback/{feedback_id}"):
+        assert "taxonomy_version_id" in parameter_names(path)
     provisional = parameter_names("/dashboard/provisional-demo-trends")
     assert {"classifier_provider", "taxonomy_version_id", "as_of_utc"}.issubset(provisional)
     assert schemas["ProductSummary"]["properties"]["classifier_provider"]["$ref"] == "#/components/schemas/ClassifierProvider"

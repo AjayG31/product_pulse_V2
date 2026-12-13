@@ -7,7 +7,7 @@ import { RefreshIcon, useAnnounce } from "./components/ui/AccessibilityFoundatio
 import { DisabledControlReason } from "./components/ui/DisabledControlReason";
 import { ReadinessRail, type ReadinessResponse } from "./ReadinessRail";
 import { AnalyticsChartCard, type AnalyticsChartPoint, type ChartPointInteractions, type ChartVisualizationMode } from "./AnalyticsChartCard";
-import { DEFAULT_PRODUCT_PAGE_SIZE, DEFAULT_PRODUCT_SORT_BY, DEFAULT_PRODUCT_SORT_ORDER, overviewFilterEntries, type OverviewRouteFilters, type ProductListRouteState } from "./routeState";
+import { DEFAULT_FEEDBACK_ROUTE_STATE, DEFAULT_PRODUCT_PAGE_SIZE, DEFAULT_PRODUCT_SORT_BY, DEFAULT_PRODUCT_SORT_ORDER, overviewFilterEntries, type FeedbackRouteState, type OverviewRouteFilters, type ProductListRouteState } from "./routeState";
 import {
   Alert,
   Box,
@@ -147,7 +147,7 @@ type Classification = {
   model_revision?: string | null;
   local_reference_library_version?: string | null;
   local_threshold_version?: string | null;
-  labels: Array<{ category_name: string; display_name: string | null; specific_issue_code: string | null }>;
+  labels: Array<{ category_code?: string; category_name: string; display_name: string | null; specific_issue_code: string | null; logical_defect_id?: string | null }>;
 };
 type FeedbackRow = {
   feedback_id: string;
@@ -178,6 +178,7 @@ type FeedbackDetail = FeedbackRow & {
     seed_manifest_ref: string | null;
     ingested_at: string;
   };
+  linked_incident_ids?: string[];
 };
 
 async function getJson<T>(url: string): Promise<T> {
@@ -468,6 +469,11 @@ function categoryRows(points: TrendPoint[], fromUtc: string | null | undefined, 
       ],
       coverage,
       linkage: row.linkage,
+      feedbackFilters: {
+        category_code: row.code,
+        ...(fromUtc ? { from_utc: fromUtc } : {}), ...(toUtc ? { to_utc: toUtc } : {}),
+        ...(row.linkage === "LINKED" || row.linkage === "LINKAGE_PENDING" ? { linkage_status: row.linkage as "LINKED" | "LINKAGE_PENDING" } : {}),
+      },
     };
   }).sort((left, right) => right.value - left.value);
 }
@@ -477,26 +483,26 @@ function FocusableBar({ interactions, valueLabel, pointOverride, ...props }: Bar
   if (!point) return <rect x={props.x} y={props.y} width={0} height={0} fill="none" aria-hidden="true" />;
   const value = typeof props.value === "number" ? props.value : point.value;
   const focusedPoint = value === point.value ? point : { ...point, value };
-  const canOpenProduct = Boolean(point.productId && interactions.canActivateProduct);
-  const accessibleName = `${point.label}${valueLabel ? ` · ${valueLabel}` : ""}: ${value} ${point.unit}. Code: ${point.code}. ${point.details?.join(". ") ?? ""}${canOpenProduct ? ". Press Enter to open in Product Intelligence." : ""}`;
+  const canActivate = Boolean(point.productId && interactions.canActivateProduct || point.feedbackFilters && interactions.canActivateFeedback);
+  const accessibleName = `${point.label}${valueLabel ? ` · ${valueLabel}` : ""}: ${value} ${point.unit}. Code: ${point.code}. ${point.details?.join(". ") ?? ""}${canActivate ? ". Press Enter to open the matching records." : ""}`;
   const activate = (event: KeyboardEvent<SVGRectElement>) => {
-    if (!canOpenProduct || (event.key !== "Enter" && event.key !== " ")) return;
+    if (!canActivate || (event.key !== "Enter" && event.key !== " ")) return;
     event.preventDefault();
     interactions.onActivatePoint(focusedPoint);
   };
-  return <rect className="analytics-chart-point" x={props.x} y={props.y} width={props.width} height={props.height} fill={props.fill} rx={4} tabIndex={0} role={canOpenProduct ? "button" : "img"} aria-label={accessibleName} style={{ cursor: canOpenProduct ? "pointer" : "default" }} onClick={() => { if (canOpenProduct) interactions.onActivatePoint(focusedPoint); }} onFocus={() => interactions.onFocusPoint(focusedPoint)} onBlur={interactions.onBlurPoint} onMouseEnter={() => interactions.onFocusPoint(focusedPoint)} onMouseLeave={interactions.onBlurPoint} onKeyDown={activate} />;
+  return <rect className="analytics-chart-point" x={props.x} y={props.y} width={props.width} height={props.height} fill={props.fill} rx={4} tabIndex={0} role={canActivate ? "button" : "img"} aria-label={accessibleName} style={{ cursor: canActivate ? "pointer" : "default" }} onClick={() => { if (canActivate) interactions.onActivatePoint(focusedPoint); }} onFocus={() => interactions.onFocusPoint(focusedPoint)} onBlur={interactions.onBlurPoint} onMouseEnter={() => interactions.onFocusPoint(focusedPoint)} onMouseLeave={interactions.onBlurPoint} onKeyDown={activate} />;
 }
 
 function FocusableDot({ interactions, pointOverride, ...props }: DotItemDotProps & { interactions: ChartPointInteractions; pointOverride?: AnalyticsChartPoint | null }) {
   const point = pointOverride === null ? undefined : pointOverride ?? props.payload as AnalyticsChartPoint;
   if (!point) return null;
-  const canOpenProduct = Boolean(point.productId && interactions.canActivateProduct);
+  const canActivate = Boolean(point.productId && interactions.canActivateProduct || point.feedbackFilters && interactions.canActivateFeedback);
   const activate = (event: KeyboardEvent<SVGCircleElement>) => {
-    if (!canOpenProduct || (event.key !== "Enter" && event.key !== " ")) return;
+    if (!canActivate || (event.key !== "Enter" && event.key !== " ")) return;
     event.preventDefault();
     interactions.onActivatePoint(point);
   };
-  return <circle className="analytics-chart-point" cx={props.cx} cy={props.cy} r={5} fill={tokens.chart.primary} stroke={tokens.text.inverse} strokeWidth={2} tabIndex={0} role={canOpenProduct ? "button" : "img"} aria-label={`${point.label}: ${point.value} ${point.unit}. Code: ${point.code}. ${point.details?.join(". ") ?? ""}${canOpenProduct ? ". Press Enter to open in Product Intelligence." : ""}`} style={{ cursor: canOpenProduct ? "pointer" : "default" }} onClick={() => { if (canOpenProduct) interactions.onActivatePoint(point); }} onFocus={() => interactions.onFocusPoint(point)} onBlur={interactions.onBlurPoint} onMouseEnter={() => interactions.onFocusPoint(point)} onMouseLeave={interactions.onBlurPoint} onKeyDown={activate} />;
+  return <circle className="analytics-chart-point" cx={props.cx} cy={props.cy} r={5} fill={tokens.chart.primary} stroke={tokens.text.inverse} strokeWidth={2} tabIndex={0} role={canActivate ? "button" : "img"} aria-label={`${point.label}: ${point.value} ${point.unit}. Code: ${point.code}. ${point.details?.join(". ") ?? ""}${canActivate ? ". Press Enter to open the matching records." : ""}`} style={{ cursor: canActivate ? "pointer" : "default" }} onClick={() => { if (canActivate) interactions.onActivatePoint(point); }} onFocus={() => interactions.onFocusPoint(point)} onBlur={interactions.onBlurPoint} onMouseEnter={() => interactions.onFocusPoint(point)} onMouseLeave={interactions.onBlurPoint} onKeyDown={activate} />;
 }
 
 function chartAxisLabel(value: string, maxLength = 18): string {
@@ -553,7 +559,7 @@ type InsightContext = { feedback: FeedbackDetail[]; product: ProductDetail | nul
 
 const EMPTY_OVERVIEW_FILTERS: OverviewRouteFilters = {};
 
-export function OverviewDashboard({ context, onExploreFeedback, onProductOpen, filters = EMPTY_OVERVIEW_FILTERS }: { context: DemoContext; onExploreFeedback: (productId?: string, feedbackIds?: string[]) => void; onProductOpen?: (productId: string) => void; filters?: OverviewRouteFilters }) {
+export function OverviewDashboard({ context, onExploreFeedback, onProductOpen, filters = EMPTY_OVERVIEW_FILTERS }: { context: DemoContext; onExploreFeedback: (filters?: Partial<FeedbackRouteState>, feedbackIds?: string[]) => void; onProductOpen?: (productId: string) => void; filters?: OverviewRouteFilters }) {
   const announce = useAnnounce();
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [trend, setTrend] = useState<DemoTrend | null>(null);
@@ -662,7 +668,7 @@ export function OverviewDashboard({ context, onExploreFeedback, onProductOpen, f
       setInsightDetailError("");
       try {
         const feedback = await Promise.all(trend.feedback_ids.map((feedbackId) => {
-          const params = new URLSearchParams({ classifier_provider: context.classifier_provider });
+          const params = new URLSearchParams({ classifier_provider: context.classifier_provider, taxonomy_version_id: context.taxonomy_version_id });
           return getJson<FeedbackDetail>(`/feedback/${encodeURIComponent(feedbackId)}?${params.toString()}`);
         }));
         const productId = feedback[0]?.product_id;
@@ -684,6 +690,10 @@ export function OverviewDashboard({ context, onExploreFeedback, onProductOpen, f
   const complaintData = complaints ? complaintRows(complaints.points) : [];
   const categoryData = categories ? categoryRows(categories.points, categories.applied_filters.from_utc, categories.applied_filters.to_utc) : [];
   const categoryTableRows = (categories?.points ?? []).flatMap((point) => point.series_key ? [[chartLabel(point.series_label, point.series_key), point.series_key, point.bucket_start_utc, point.bucket_end_utc, String(point.value), point.unit, point.coverage_state, point.linkage_status]] : []);
+  const categoryFeedbackActions = (categories?.points ?? []).flatMap((point) => point.series_key ? [{
+    label: point.series_key,
+    filters: { category_code: point.series_key, from_utc: point.bucket_start_utc, to_utc: point.bucket_end_utc, ...(point.linkage_status === "LINKED" || point.linkage_status === "LINKAGE_PENDING" ? { linkage_status: point.linkage_status as "LINKED" | "LINKAGE_PENDING" } : {}) },
+  }] : []);
   const productData: ProductChartPoint[] = (topProducts?.items ?? []).filter((product) => product.defect_feedback_count > 0).map((product) => ({
     key: product.product_id,
     label: product.name || product.product_id,
@@ -758,7 +768,9 @@ export function OverviewDashboard({ context, onExploreFeedback, onProductOpen, f
           chartModes={[{ value: "horizontal-bar", label: "Horizontal Bar" }, { value: "ranked-list", label: "Ranked List" }]}
           tableHeaders={["Category", "Category code", "UTC bucket start", "UTC bucket end", "Feedback count", "Unit", "Coverage state", "Linkage status"]}
           tableRows={categoryTableRows}
+          tableFeedbackActions={categoryFeedbackActions}
           emptyMessage="No category breakdown is available for this selection."
+          onFeedbackOpen={(nextFilters) => onExploreFeedback(nextFilters)}
           renderChart={(_mode, interactions) => <RankingChart points={categoryData} interactions={interactions} />}
         />
         <AnalyticsChartCard
@@ -819,7 +831,7 @@ export function OverviewDashboard({ context, onExploreFeedback, onProductOpen, f
               emptyMessage="Baseline comparison is unavailable because source or classification coverage is incomplete or unknown."
               renderChart={(mode, interactions) => <TrendChart points={baselinePoints} mode={mode} interactions={interactions} xAxisTitle="Comparison window" />}
             /> : <Alert severity="warning">Baseline comparison is unavailable because source or classification coverage is incomplete or unknown. Counts remain visible; no ratio is shown.</Alert>}
-            <ActionButton intent="secondary" onClick={() => onExploreFeedback(insightContext.feedback[0]?.product_id, trend.feedback_ids)} disabled={!trend.feedback_ids.length} disabledReason="No contributing feedback is available for this insight.">
+            <ActionButton intent="secondary" onClick={() => onExploreFeedback({ product_id: insightContext.feedback[0]?.product_id }, trend.feedback_ids)} disabled={!trend.feedback_ids.length} disabledReason="No contributing feedback is available for this insight.">
               View contributing feedback ({trend.feedback_ids.length})
             </ActionButton>
           </Stack>}
@@ -831,7 +843,7 @@ export function OverviewDashboard({ context, onExploreFeedback, onProductOpen, f
 export function ProductExplorer({ context, initialProductId, onExploreFeedback, productListState, onProductListStateChange, onProductSelect }: {
   context: DemoContext;
   initialProductId?: string;
-  onExploreFeedback: (productId?: string, batchId?: string) => void;
+  onExploreFeedback: (filters: Partial<FeedbackRouteState>) => void;
   productListState?: ProductListRouteState;
   onProductListStateChange?: (next: Partial<ProductListRouteState>, replace?: boolean) => void;
   onProductSelect?: (productId: string) => void;
@@ -1058,7 +1070,7 @@ export function ProductExplorer({ context, initialProductId, onExploreFeedback, 
                   <Typography component="h2" variant="h5" sx={{ overflowWrap: "anywhere" }}>{selected.product.name || selected.product.product_id}</Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>{selected.product.category || "Category not available"} · {selected.product.product_id}</Typography>
                 </Box>
-                <ActionButton intent="primary" onClick={() => onExploreFeedback(selected.product.product_id)}>Investigate feedback</ActionButton>
+                <ActionButton intent="primary" onClick={() => onExploreFeedback({ product_id: selected.product.product_id })}>Investigate feedback</ActionButton>
               </Stack>
               <Typography variant="body2" color="text.secondary">{providerLabel(selected.product.classifier_provider)} · taxonomy {selected.product.taxonomy_version_id}</Typography>
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))" }, gap: 1.25, minWidth: 0 }}>
@@ -1099,6 +1111,7 @@ export function ProductExplorer({ context, initialProductId, onExploreFeedback, 
                       <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: "block" }}>Batch</Typography>
                       <Typography sx={{ overflowWrap: "anywhere" }}>{row.batch_id}</Typography>
                       <Typography variant="body2">{row.linked_feedback_count} linked feedback records</Typography>
+                      <ActionButton intent="secondary" size="small" sx={{ mt: 1 }} onClick={() => onExploreFeedback({ product_id: selected.product.product_id, supplier_id: row.supplier_id, batch_id: row.batch_id, linkage_status: "LINKED" })}>View linked feedback</ActionButton>
                     </Box>
                   ))}</Stack> : <Typography variant="body2" color="text.secondary">No linked supplier and batch associations are available.</Typography>}
                   <Typography variant="caption" color="text.secondary" sx={{ mt: 1.5, display: "block" }}>Pending-link records remain separate and are not attributed to a supplier or batch.</Typography>
@@ -1117,15 +1130,31 @@ export function ProductExplorer({ context, initialProductId, onExploreFeedback, 
   );
 }
 
-export function FeedbackExplorer({ context, initialProductId, initialFeedbackIds, onProductOpen }: { context: DemoContext; initialProductId?: string; initialFeedbackIds?: string[]; onProductOpen: (productId: string) => void }) {
+export function FeedbackExplorer({ context, initialFeedbackIds, routeState = DEFAULT_FEEDBACK_ROUTE_STATE, onRouteChange, onFeedbackSelect, onProductOpen }: {
+  context: DemoContext;
+  initialFeedbackIds?: string[];
+  routeState?: FeedbackRouteState;
+  onRouteChange?: (next: FeedbackRouteState, replace?: boolean) => void;
+  onFeedbackSelect?: (feedbackId: string | undefined) => void;
+  onProductOpen: (productId: string) => void;
+}) {
   const announce = useAnnounce();
-  const [query, setQuery] = useState("");
-  const [sourceType, setSourceType] = useState("");
+  const isNarrow = useMediaQuery("(max-width: 1023.95px)");
   const [items, setItems] = useState<FeedbackRow[]>([]);
+  const [totalItems, setTotalItems] = useState(0);
   const [selected, setSelected] = useState<FeedbackDetail | null>(null);
+  const [draft, setDraft] = useState<FeedbackRouteState>(routeState);
+  const [searchText, setSearchText] = useState("");
+  const [appliedSearchText, setAppliedSearchText] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const selectedButton = useRef<HTMLButtonElement | null>(null);
+  const lastSelectedFeedbackId = useRef<string | undefined>(undefined);
+  const detailRequestId = useRef<string | undefined>(undefined);
   const enabled = contextReady(context);
+  const hasSelection = Boolean(selected || routeState.feedbackId);
+
+  useEffect(() => setDraft(routeState), [routeState]);
 
   const loadItems = useCallback(async () => {
     if (!enabled) return;
@@ -1133,137 +1162,141 @@ export function FeedbackExplorer({ context, initialProductId, initialFeedbackIds
     setError("");
     try {
       if (initialFeedbackIds !== undefined) {
-        const params = new URLSearchParams({ classifier_provider: context.classifier_provider });
-        const details = await Promise.all(initialFeedbackIds.map((feedbackId) =>
-          getJson<FeedbackDetail>(`/feedback/${encodeURIComponent(feedbackId)}?${params.toString()}`),
-        ));
-        const contextMismatch = details.some((detail) =>
-          detail.classification?.classifier_provider !== context.classifier_provider
-          || detail.classification?.taxonomy_version_id !== context.taxonomy_version_id,
-        );
-        if (contextMismatch) throw new Error("A contributing record is unavailable in the selected provider and taxonomy context.");
+        const params = new URLSearchParams({ classifier_provider: context.classifier_provider, taxonomy_version_id: context.taxonomy_version_id });
+        const details = await Promise.all(initialFeedbackIds.map((feedbackId) => getJson<FeedbackDetail>(`/feedback/${encodeURIComponent(feedbackId)}?${params.toString()}`)));
         setItems(details);
-        return;
+        setTotalItems(details.length);
+      } else {
+        const params = new URLSearchParams({
+          classifier_provider: context.classifier_provider,
+          taxonomy_version_id: context.taxonomy_version_id,
+          page: String(routeState.page), page_size: String(routeState.page_size),
+          sort_by: routeState.sort_by, sort_order: routeState.sort_order,
+        });
+        if (appliedSearchText.trim()) params.set("q", appliedSearchText.trim());
+        (["source_type", "product_id", "supplier_id", "batch_id", "from_utc", "to_utc", "category_code", "logical_defect_id", "classification_status", "linkage_status"] as const).forEach((key) => {
+          const value = routeState[key];
+          if (value) params.set(key, value);
+        });
+        const result = await getJson<{ items: FeedbackRow[]; page: { total_items: number; total_pages: number } }>(`/feedback?${params.toString()}`);
+        setItems(result.items);
+        setTotalItems(result.page.total_items);
+        announce(`${result.page.total_items} feedback ${result.page.total_items === 1 ? "record" : "records"} found.`);
       }
-      const params = new URLSearchParams({ classifier_provider: context.classifier_provider, page_size: "50", sort_by: "event_time_utc", sort_order: "desc" });
-      if (query.trim()) params.set("q", query.trim());
-      if (sourceType) params.set("source_type", sourceType);
-      if (initialProductId) params.set("product_id", initialProductId);
-      const result = await getJson<{ items: FeedbackRow[] }>(`/feedback?${params.toString()}`);
-      setItems(result.items);
-      announce(`Search complete. ${result.items.length} feedback ${result.items.length === 1 ? "record" : "records"} found.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Feedback could not be loaded.");
     } finally {
       setLoading(false);
     }
-  }, [announce, context.classifier_provider, context.taxonomy_version_id, enabled, initialFeedbackIds, initialProductId, query, sourceType]);
+  }, [announce, appliedSearchText, context.classifier_provider, context.taxonomy_version_id, enabled, initialFeedbackIds, routeState, routeState.batch_id, routeState.category_code, routeState.classification_status, routeState.from_utc, routeState.linkage_status, routeState.logical_defect_id, routeState.page, routeState.page_size, routeState.product_id, routeState.sort_by, routeState.sort_order, routeState.source_type, routeState.supplier_id, routeState.to_utc]);
+
+  useEffect(() => { if (enabled) void loadItems(); }, [enabled, loadItems]);
 
   useEffect(() => {
-    setSelected(null);
-    if (enabled) void loadItems();
-  }, [enabled, loadItems]);
+    if (!enabled || !routeState.feedbackId) { setSelected(null); return; }
+    lastSelectedFeedbackId.current = routeState.feedbackId;
+    if (detailRequestId.current === routeState.feedbackId) return;
+    let active = true;
+    const params = new URLSearchParams({ classifier_provider: context.classifier_provider, taxonomy_version_id: context.taxonomy_version_id });
+    getJson<FeedbackDetail>(`/feedback/${encodeURIComponent(routeState.feedbackId)}?${params.toString()}`)
+      .then((detail) => { if (active) setSelected(detail); })
+      .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Feedback detail could not be loaded."); });
+    return () => { active = false; };
+  }, [context.classifier_provider, context.taxonomy_version_id, enabled, routeState.feedbackId]);
 
-  async function selectFeedback(feedbackId: string) {
-    setError("");
-    try {
-      const params = new URLSearchParams({ classifier_provider: context.classifier_provider });
-      const detail = await getJson<FeedbackDetail>(`/feedback/${encodeURIComponent(feedbackId)}?${params.toString()}`);
-      setSelected(detail);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Feedback detail could not be loaded.");
-    }
+  function updateRoute(next: Partial<FeedbackRouteState>) {
+    onRouteChange?.({ ...routeState, ...next });
+  }
+
+  function selectFeedback(feedbackId: string) {
+    setSelected(null);
+    lastSelectedFeedbackId.current = feedbackId;
+    detailRequestId.current = feedbackId;
+    onFeedbackSelect?.(feedbackId);
+    const params = new URLSearchParams({ classifier_provider: context.classifier_provider, taxonomy_version_id: context.taxonomy_version_id });
+    void getJson<FeedbackDetail>(`/feedback/${encodeURIComponent(feedbackId)}?${params.toString()}`)
+      .then((detail) => setSelected(detail))
+      .catch((cause) => setError(cause instanceof Error ? cause.message : "Feedback detail could not be loaded."))
+      .finally(() => { if (detailRequestId.current === feedbackId) detailRequestId.current = undefined; });
+  }
+
+  function backToRecords() {
+    setSelected(null);
+    onFeedbackSelect?.(undefined);
+    window.requestAnimationFrame(() => selectedButton.current?.focus());
   }
 
   if (!enabled) return <ContextPrompt />;
+  const totalPages = Math.max(1, Math.ceil(totalItems / routeState.page_size));
+  const categoryCodes = [...new Set(items.flatMap((item) => item.classification?.labels.map((label) => label.category_code).filter((value): value is string => Boolean(value)) ?? []))].sort();
+  const logicalDefectIds = [...new Set(items.flatMap((item) => item.classification?.labels.map((label) => label.logical_defect_id).filter((value): value is string => Boolean(value)) ?? []))].sort();
+  const activeFilters = [
+    appliedSearchText.trim() ? `search: ${appliedSearchText.trim()}` : "",
+    routeState.source_type ? `source: ${routeState.source_type}` : "",
+    routeState.product_id ? `product: ${routeState.product_id}` : "",
+    routeState.supplier_id ? `supplier: ${routeState.supplier_id}` : "",
+    routeState.batch_id ? `batch: ${routeState.batch_id}` : "",
+    routeState.from_utc || routeState.to_utc ? `UTC: ${routeState.from_utc ?? "any time"} – ${routeState.to_utc ?? "now"} (end exclusive)` : "",
+    routeState.category_code ? `category: ${routeState.category_code}` : "",
+    routeState.logical_defect_id ? `defect: ${routeState.logical_defect_id}` : "",
+    routeState.classification_status ? `classification: ${routeState.classification_status}` : "",
+    routeState.linkage_status ? `linkage: ${routeState.linkage_status}` : "",
+  ].filter(Boolean);
   return (
-    <Stack spacing={2.5}>
-      <Typography variant="body2" color="text.secondary">Search reviews and returns, then inspect stored classification evidence and source lineage.</Typography>
-      {initialProductId && <Chip label={`Product ${initialProductId}`} sx={{ alignSelf: "flex-start" }} />}
-      {initialFeedbackIds !== undefined ? (
-        <Typography color="text.secondary">
-          Exact contributing records ({initialFeedbackIds.length}) · {providerLabel(context.classifier_provider)} · taxonomy {context.taxonomy_version_id}
-        </Typography>
-      ) : (
-        <Card variant="outlined"><CardContent>
-          <Stack component="form" direction={{ xs: "column", sm: "row" }} spacing={1.25} onSubmit={(event: FormEvent) => { event.preventDefault(); if (!loading) void loadItems(); }}>
-            <TextField label="Search source ID or feedback" value={query} onChange={(event) => setQuery(event.target.value)} size="small" fullWidth />
-            <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 180 } }}>
-              <InputLabel id="feedback-source-type-label">Source type</InputLabel>
-              <Select labelId="feedback-source-type-label" label="Source type" value={sourceType} onChange={(event) => setSourceType(event.target.value)}>
-                <MenuItem value="">All source types</MenuItem><MenuItem value="REVIEW">Reviews</MenuItem><MenuItem value="RETURN">Returns</MenuItem>
-              </Select>
-            </FormControl>
-            <ActionButton type="submit" intent="primary" disabled={loading} disabledReason="Wait for the current feedback search to finish." sx={{ minWidth: { xs: "100%", sm: "auto" } }}>Search feedback</ActionButton>
-          </Stack>
-        </CardContent></Card>
-      )}
+    <Stack spacing={2}>
+      <Typography variant="body2" color="text.secondary">Browse source records and inspect the classification stored for this provider and taxonomy.</Typography>
+      {initialFeedbackIds && <Typography color="text.secondary">Exact contributing records ({initialFeedbackIds.length}) · {providerLabel(context.classifier_provider)} · taxonomy {context.taxonomy_version_id}</Typography>}
+      {!initialFeedbackIds && <Box component="form" onSubmit={(event: FormEvent) => { event.preventDefault(); setAppliedSearchText(searchText); updateRoute({ page: 1, feedbackId: undefined, ...Object.fromEntries(["source_type", "product_id", "supplier_id", "batch_id", "from_utc", "to_utc", "category_code", "logical_defect_id", "classification_status", "linkage_status"].map((key) => [key, draft[key as keyof FeedbackRouteState] || undefined])) }); }} sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))", xl: "repeat(4, minmax(0, 1fr))" }, gap: 1.25, alignItems: "end" }}>
+        <TextField size="small" label="Search source ID or feedback" value={searchText} slotProps={{ htmlInput: { maxLength: 200 } }} onChange={(event) => setSearchText(event.target.value)} />
+        <FormControl size="small"><InputLabel id="feedback-source-label">Source type</InputLabel><Select labelId="feedback-source-label" label="Source type" value={draft.source_type ?? ""} onChange={(event) => setDraft({ ...draft, source_type: (event.target.value || undefined) as FeedbackRouteState["source_type"] })}><MenuItem value="">All source types</MenuItem><MenuItem value="REVIEW">Reviews</MenuItem><MenuItem value="RETURN">Returns</MenuItem></Select></FormControl>
+        <TextField size="small" label="Product ID" value={draft.product_id ?? ""} onChange={(event) => setDraft({ ...draft, product_id: event.target.value || undefined })} />
+        <TextField size="small" label="Supplier ID" value={draft.supplier_id ?? ""} onChange={(event) => setDraft({ ...draft, supplier_id: event.target.value || undefined })} />
+        <TextField size="small" label="Batch ID" value={draft.batch_id ?? ""} onChange={(event) => setDraft({ ...draft, batch_id: event.target.value || undefined })} />
+        <TextField size="small" type="datetime-local" label="From (UTC)" slotProps={{ inputLabel: { shrink: true } }} value={(draft.from_utc ?? "").slice(0, 16)} onChange={(event) => setDraft({ ...draft, from_utc: event.target.value ? new Date(`${event.target.value}Z`).toISOString() : undefined })} />
+        <TextField size="small" type="datetime-local" label="To (UTC, exclusive)" slotProps={{ inputLabel: { shrink: true } }} value={(draft.to_utc ?? "").slice(0, 16)} onChange={(event) => setDraft({ ...draft, to_utc: event.target.value ? new Date(`${event.target.value}Z`).toISOString() : undefined })} />
+        <FormControl size="small"><InputLabel id="feedback-category-label">Category</InputLabel><Select labelId="feedback-category-label" label="Category" value={draft.category_code ?? ""} onChange={(event) => setDraft({ ...draft, category_code: event.target.value || undefined })}><MenuItem value="">All categories</MenuItem>{categoryCodes.map((code) => <MenuItem key={code} value={code}>{code}</MenuItem>)}</Select></FormControl>
+        <FormControl size="small"><InputLabel id="feedback-defect-label">Logical defect</InputLabel><Select labelId="feedback-defect-label" label="Logical defect" value={draft.logical_defect_id ?? ""} onChange={(event) => setDraft({ ...draft, logical_defect_id: event.target.value || undefined })}><MenuItem value="">All defects</MenuItem>{logicalDefectIds.map((id) => <MenuItem key={id} value={id}>{id}</MenuItem>)}</Select></FormControl>
+        <FormControl size="small"><InputLabel id="feedback-classification-label">Classification</InputLabel><Select labelId="feedback-classification-label" label="Classification" value={draft.classification_status ?? ""} onChange={(event) => setDraft({ ...draft, classification_status: (event.target.value || undefined) as FeedbackRouteState["classification_status"] })}><MenuItem value="">All statuses</MenuItem>{["QUEUED", "IN_PROGRESS", "COMPLETED", "RETRYABLE_FAILED", "TERMINAL_FAILED", "NEEDS_REVIEW"].map((value) => <MenuItem key={value} value={value}>{statusLabel(value)}</MenuItem>)}</Select></FormControl>
+        <FormControl size="small"><InputLabel id="feedback-linkage-label">Linkage</InputLabel><Select labelId="feedback-linkage-label" label="Linkage" value={draft.linkage_status ?? ""} onChange={(event) => setDraft({ ...draft, linkage_status: (event.target.value || undefined) as FeedbackRouteState["linkage_status"] })}><MenuItem value="">All linkage states</MenuItem><MenuItem value="LINKED">Linked</MenuItem><MenuItem value="LINKAGE_PENDING">Linkage pending</MenuItem></Select></FormControl>
+        <Stack direction="row" spacing={1} sx={{ gridColumn: { sm: "1 / -1" }, justifyContent: "flex-end" }}><ActionButton type="button" intent="secondary" onClick={() => { const clear = { ...DEFAULT_FEEDBACK_ROUTE_STATE }; setDraft(clear); setSearchText(""); setAppliedSearchText(""); updateRoute({ ...clear, feedbackId: undefined, source_type: undefined, product_id: undefined, supplier_id: undefined, batch_id: undefined, from_utc: undefined, to_utc: undefined, category_code: undefined, logical_defect_id: undefined, classification_status: undefined, linkage_status: undefined }); }}>Clear filters</ActionButton><ActionButton type="submit" intent="primary">Apply filters</ActionButton></Stack>
+      </Box>}
+      <Typography variant="body2" color="text.secondary">Active filters: {activeFilters.length ? activeFilters.join(" · ") : "None"}</Typography>
       {error && <Alert role="alert" severity="error">{error}</Alert>}
-      {loading && <Typography role="status">Loading feedback…</Typography>}
-      {!loading && items.length === 0 && <Alert severity="info">No feedback matches these filters.</Alert>}
-      {items.length > 0 && (
-        <TableContainer component={Card} variant="outlined">
-          <Table size="small" aria-label="Feedback results">
-            <TableHead><TableRow><TableCell>Source record</TableCell><TableCell>Type</TableCell><TableCell>Event time (UTC)</TableCell><TableCell>Product</TableCell><TableCell>Linkage</TableCell><TableCell>Classification</TableCell></TableRow></TableHead>
-            <TableBody>{items.map((item) => (
-              <TableRow key={item.feedback_id} hover>
-                <TableCell><ActionButton intent="secondary" onClick={() => void selectFeedback(item.feedback_id)} sx={{ px: 0, justifyContent: "flex-start" }}>{item.source_record_id}</ActionButton></TableCell>
-                <TableCell><Chip size="small" label={statusLabel(item.source_type)} variant="outlined" /></TableCell>
-                <TableCell>{formatUtc(item.event_time_utc)}</TableCell>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: selected ? "minmax(0, 0.9fr) minmax(0, 1.1fr)" : "1fr" }, gap: 2, minWidth: 0 }}>
+        {(!isNarrow || !hasSelection) && <Stack spacing={1.25} component="section" aria-label="Feedback evidence ledger" sx={{ minWidth: 0 }}>
+          {loading && <Typography role="status">Loading feedback…</Typography>}
+          {!loading && items.length === 0 && <Alert severity="info">No feedback matches these filters.</Alert>}
+          {items.length > 0 && <TableContainer component={Card} variant="outlined" sx={{ maxWidth: "100%", overflowX: "auto" }}>
+            <Table size="small" aria-label="Feedback results"><TableHead><TableRow><TableCell>Source record</TableCell><TableCell>Type</TableCell><TableCell>Event time (UTC)</TableCell><TableCell>Product</TableCell><TableCell>Linkage</TableCell><TableCell>Classification</TableCell></TableRow></TableHead>
+              <TableBody>{items.map((item) => <TableRow key={item.feedback_id} hover selected={routeState.feedbackId === item.feedback_id} aria-selected={routeState.feedbackId === item.feedback_id}>
+                <TableCell><ActionButton ref={routeState.feedbackId === item.feedback_id || lastSelectedFeedbackId.current === item.feedback_id ? selectedButton : undefined} intent="secondary" aria-pressed={routeState.feedbackId === item.feedback_id} onClick={() => selectFeedback(item.feedback_id)} sx={{ px: 0, justifyContent: "flex-start" }}>{item.source_record_id}</ActionButton></TableCell>
+                <TableCell>{statusLabel(item.source_type)}</TableCell><TableCell>{formatUtc(item.event_time_utc)}</TableCell>
                 <TableCell><ActionButton intent="secondary" size="small" onClick={() => onProductOpen(item.product_id)}>{item.product_id}</ActionButton></TableCell>
                 <TableCell><StatusBadge tone={statusTone(item.linkage_status)}>{statusLabel(item.linkage_status)}</StatusBadge></TableCell>
                 <TableCell><StatusBadge tone={statusTone(item.classification?.status)}>{statusLabel(item.classification?.status)}</StatusBadge></TableCell>
-              </TableRow>
-            ))}</TableBody>
-          </Table>
-        </TableContainer>
-      )}
-      {selected && (
-        <Card variant="outlined">
-          <CardContent>
-            <Stack spacing={2}>
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ justifyContent: "space-between", alignItems: { sm: "center" } }}>
-                <Box><Typography component="h2" variant="h5">Feedback {selected.source_record_id}</Typography><Typography variant="body2" color="text.secondary">{statusLabel(selected.source_type)} · {formatUtc(selected.event_time_utc)}</Typography></Box>
-                <Chip label={statusLabel(selected.linkage_status)} color={selected.linkage_status === "LINKAGE_PENDING" ? "warning" : "success"} variant="outlined" />
-              </Stack>
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" }, gap: 1.25 }}>
-                <Box sx={{ p: 1.5, bgcolor: tokens.surface.subtle, borderRadius: 2 }}><Typography variant="overline" color="text.secondary">Product</Typography><Typography>{selected.product_id}</Typography><Typography variant="body2" color="text.secondary">Supplier {selected.supplier_id ?? selected.reported_supplier_id ?? "Not available"} · batch {selected.batch_id ?? selected.reported_batch_id ?? "Not available"}</Typography></Box>
-                <Box sx={{ p: 1.5, bgcolor: tokens.surface.subtle, borderRadius: 2 }}><Typography variant="overline" color="text.secondary">Source record</Typography><Typography>{selected.source_type} · {selected.source_record_id}</Typography><Typography variant="body2" color="text.secondary">{selected.source_label || "Source label not available"}</Typography></Box>
-              </Box>
-              <Divider />
-              <Box><Typography component="h3" variant="h6" sx={{ mb: 0.75 }}>Original feedback</Typography><Box component="pre" sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontFamily: "inherit", m: 0, p: 1.5, bgcolor: tokens.surface.subtle, borderRadius: 2 }}>{selected.feedback_text}</Box></Box>
-              {selected.classification ? (
-                <Box><Typography component="h3" variant="h6" sx={{ mb: 0.75 }}>Classification</Typography>
-                  {selected.classification.status === "NEEDS_REVIEW" && <Alert severity="warning" sx={{ mb: 1 }}>Needs review — this result is not a confirmed no-defect outcome.</Alert>}
-                  <Stack spacing={0.75}>
-                    <Typography>Status: <strong>{statusLabel(selected.classification.status)}</strong> · Provider: {providerLabel(selected.classification.classifier_provider)}</Typography>
-                    <Typography>Taxonomy version: {selected.classification.taxonomy_version_id}</Typography>
-                    <Typography>Local ruleset: {selected.classification.local_ruleset_version ?? "Not available"}</Typography>
-                    {selected.classification.classifier_provider === "LOCAL_HYBRID" && <>
-                      <Typography>Model: {selected.classification.model_id ?? "Not available"} · revision {selected.classification.model_revision ?? "Not available"}</Typography>
-                      <Typography>Reference library: {selected.classification.local_reference_library_version ?? "Not available"}</Typography>
-                      <Typography>Threshold set: {selected.classification.local_threshold_version ?? "Not available"}</Typography>
-                    </>}
-                    <Typography>Labels: {selected.classification.labels.map((label) => label.display_name || label.category_name).join(", ") || "No definitive label"}</Typography>
-                    <Typography>Evidence excerpt: {selected.classification.evidence_excerpt ?? "No definitive excerpt"}</Typography>
-                  </Stack>
-                </Box>
-              ) : <Alert severity="info">No classification exists for the selected engine.</Alert>}
-              <Divider />
-              <Box><Typography component="h3" variant="h6" sx={{ mb: 0.75 }}>Source lineage</Typography>
-                <Stack spacing={0.5}>
-                  <Typography>Origin: {selected.lineage.record_origin} · ingestion job: {selected.lineage.ingestion_job_id ?? "Not available"}</Typography>
-                  <Typography>Preview: {selected.lineage.preview_id ?? "Not available"} · row {selected.lineage.row_number ?? "Not available"}</Typography>
-                  <Typography>File SHA-256: {selected.lineage.file_sha256 ?? "Not available"}</Typography>
-                  {selected.lineage.seed_manifest_ref && <Typography>Fixture manifest: {selected.lineage.seed_manifest_ref}</Typography>}
-                  <Typography>Ingested: {formatUtc(selected.lineage.ingested_at)}</Typography>
-                </Stack>
-              </Box>
-              <ActionButton intent="secondary" sx={{ alignSelf: "flex-start" }} onClick={() => onProductOpen(selected.product_id)}>Open Product Intelligence</ActionButton>
-            </Stack>
-          </CardContent>
-        </Card>
-      )}
+              </TableRow>)}</TableBody>
+            </Table>
+          </TableContainer>}
+          {!initialFeedbackIds && <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ justifyContent: "space-between", alignItems: { sm: "center" } }}>
+            <Typography variant="body2" color="text.secondary">{totalItems} records · page {routeState.page} of {totalPages}</Typography>
+            <Pagination count={totalPages} page={Math.min(routeState.page, totalPages)} onChange={(_, page) => updateRoute({ page, feedbackId: undefined })} color="primary" aria-label="Feedback pages" />
+            <FormControl size="small" sx={{ minWidth: 120 }}><InputLabel id="feedback-page-size-label">Rows</InputLabel><Select labelId="feedback-page-size-label" label="Rows" value={routeState.page_size} onChange={(event) => updateRoute({ page: 1, page_size: Number(event.target.value), feedbackId: undefined })}>{[25, 50, 100].map((size) => <MenuItem key={size} value={size}>{size} rows</MenuItem>)}</Select></FormControl>
+          </Stack>}
+        </Stack>}
+        {(!isNarrow || hasSelection) && <Box component="section" aria-label="Feedback detail" sx={{ minWidth: 0, p: 2, border: 1, borderColor: "divider", borderRadius: 2, bgcolor: "background.paper", maxHeight: isNarrow ? undefined : "calc(100vh - 230px)", overflowY: isNarrow ? "visible" : "auto" }}>
+          {selected ? <Stack spacing={2} sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
+            {isNarrow && <ActionButton intent="secondary" onClick={backToRecords} sx={{ alignSelf: "flex-start" }}>Back to records</ActionButton>}
+            <Box><Typography component="h2" variant="h5" sx={{ overflowWrap: "anywhere" }}>Feedback {selected.source_record_id}</Typography><Typography variant="body2" color="text.secondary">{statusLabel(selected.source_type)} · {formatUtc(selected.event_time_utc)}</Typography></Box>
+            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}><Chip label={`Linkage: ${statusLabel(selected.linkage_status)}`} variant="outlined" /><Chip label={`Classification: ${statusLabel(selected.classification?.status)}`} variant="outlined" /></Stack>
+            <Box><Typography component="h3" variant="subtitle1">Source record</Typography><Typography>{selected.source_label || "Source label not available"}</Typography><Typography variant="body2" color="text.secondary">Product {selected.product_id} · supplier {selected.supplier_id ?? selected.reported_supplier_id ?? "Not available"} · batch {selected.batch_id ?? selected.reported_batch_id ?? "Not available"}</Typography></Box>
+            <Divider /><Box><Typography component="h3" variant="subtitle1">Original feedback</Typography><Box component="pre" sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontFamily: "inherit", m: 0, p: 1.5, bgcolor: tokens.surface.subtle, borderRadius: 1.5 }}>{selected.feedback_text}</Box></Box>
+            {selected.classification ? <Box><Typography component="h3" variant="subtitle1">Classification evidence</Typography>{selected.classification.status === "NEEDS_REVIEW" && <Alert severity="warning" sx={{ my: 1 }}>Needs review — this result is not a confirmed no-defect outcome.</Alert>}<Stack spacing={0.5}><Typography>Status: {statusLabel(selected.classification.status)} · Provider: {providerLabel(selected.classification.classifier_provider)}</Typography><Typography>Taxonomy version: {selected.classification.taxonomy_version_id}</Typography><Typography>Labels: {selected.classification.labels.map((label) => label.display_name || label.category_name).join(", ") || "No definitive label"}</Typography><Typography>Evidence excerpt: {selected.classification.evidence_excerpt ?? "No definitive excerpt"}</Typography><Typography>Local ruleset: {selected.classification.local_ruleset_version ?? "Not available"}</Typography>{selected.classification.classifier_provider === "LOCAL_HYBRID" && <Typography>Model {selected.classification.model_id ?? "Not available"} · revision {selected.classification.model_revision ?? "Not available"} · reference library {selected.classification.local_reference_library_version ?? "Not available"} · threshold set {selected.classification.local_threshold_version ?? "Not available"}</Typography>}</Stack></Box> : <Alert severity="info">Unclassified for this provider and taxonomy. No matching classification attempt exists.</Alert>}
+            {selected.linked_incident_ids?.length ? <Box><Typography component="h3" variant="subtitle1">Linked incidents</Typography>{selected.linked_incident_ids.map((incidentId) => <Typography key={incidentId}>{incidentId}</Typography>)}</Box> : null}
+            <Divider /><Box><Typography component="h3" variant="subtitle1">Source lineage</Typography><Stack spacing={0.5}><Typography>Origin: {selected.lineage.record_origin} · ingestion job: {selected.lineage.ingestion_job_id ?? "Not available"}</Typography><Typography>Preview: {selected.lineage.preview_id ?? "Not available"} · row {selected.lineage.row_number ?? "Not available"}</Typography><Typography>File SHA-256: {selected.lineage.file_sha256 ?? "Not available"}</Typography>{selected.lineage.seed_manifest_ref && <Typography>Fixture manifest: {selected.lineage.seed_manifest_ref}</Typography>}<Typography>Ingested: {formatUtc(selected.lineage.ingested_at)}</Typography></Stack></Box>
+            <ActionButton intent="secondary" sx={{ alignSelf: "flex-start" }} onClick={() => onProductOpen(selected.product_id)}>Open Product Intelligence</ActionButton>
+          </Stack> : <Typography variant="body2" color="text.secondary">Select a source record to inspect its stored evidence and lineage.</Typography>}
+        </Box>}
+      </Box>
     </Stack>
   );
 }

@@ -18,6 +18,7 @@ import {
 } from "@mui/material";
 import type { SxProps, Theme } from "@mui/material/styles";
 import { tokens } from "./theme/tokens";
+import type { FeedbackRouteState } from "./routeState";
 
 export type ChartVisualizationMode = "line" | "bar" | "horizontal-bar" | "ranked-list";
 
@@ -34,10 +35,12 @@ export type AnalyticsChartPoint = {
   unit: string;
   productId?: string;
   details?: string[];
+  feedbackFilters?: Partial<FeedbackRouteState>;
 };
 
 export type ChartPointInteractions = {
   canActivateProduct: boolean;
+  canActivateFeedback: boolean;
   onFocusPoint: (point: AnalyticsChartPoint) => void;
   onBlurPoint: () => void;
   onActivatePoint: (point: AnalyticsChartPoint) => void;
@@ -51,8 +54,10 @@ type AnalyticsChartCardProps = {
   tableHeaders: string[];
   tableRows: string[][];
   tableProductActions?: Array<{ label: string; productId: string }>;
+  tableFeedbackActions?: Array<{ label: string; filters: Partial<FeedbackRouteState> }>;
   emptyMessage: string;
   onProductOpen?: (productId: string) => void;
+  onFeedbackOpen?: (filters: Partial<FeedbackRouteState>) => void;
   renderChart: (mode: ChartVisualizationMode, interactions: ChartPointInteractions) => ReactNode;
   sx?: SxProps<Theme>;
 };
@@ -60,7 +65,7 @@ type AnalyticsChartCardProps = {
 const regionHeight = 380;
 const cardHeight = 540;
 
-function RankedList({ points, onProductOpen }: { points: AnalyticsChartPoint[]; onProductOpen?: (productId: string) => void }) {
+function RankedList({ points, onProductOpen, onFeedbackOpen }: { points: AnalyticsChartPoint[]; onProductOpen?: (productId: string) => void; onFeedbackOpen?: (filters: Partial<FeedbackRouteState>) => void }) {
   return (
     <Box component="ol" aria-label="Ranked chart values" sx={{ m: 0, pl: 3, height: "100%", overflowY: "auto", display: "grid", alignContent: "start", gap: 1 }}>
       {points.map((point, index) => (
@@ -71,7 +76,7 @@ function RankedList({ points, onProductOpen }: { points: AnalyticsChartPoint[]; 
               <Typography variant="caption" color="text.secondary">Code: {point.code}</Typography>
               {point.details?.map((detail) => <Typography key={`${point.key}-${detail}`} variant="caption" color="text.secondary" sx={{ display: "block" }}>{detail}</Typography>)}
             </Box>
-            {point.productId && onProductOpen ? (
+            {point.feedbackFilters && onFeedbackOpen ? <ActionButton intent="secondary" size="small" onClick={() => onFeedbackOpen(point.feedbackFilters!)}>View feedback</ActionButton> : point.productId && onProductOpen ? (
               <ActionButton
                 intent="secondary"
                 size="small"
@@ -95,24 +100,30 @@ function ChartDataTable({
   headers,
   rows,
   productActions,
+  feedbackActions,
   onProductOpen,
+  onFeedbackOpen,
 }: {
   title: string;
   headers: string[];
   rows: string[][];
   productActions?: Array<{ label: string; productId: string }>;
+  feedbackActions?: Array<{ label: string; filters: Partial<FeedbackRouteState> }>;
   onProductOpen?: (productId: string) => void;
+  onFeedbackOpen?: (filters: Partial<FeedbackRouteState>) => void;
 }) {
   return (
     <TableContainer sx={{ height: "100%", overflowY: "auto" }}>
       <Table size="small" stickyHeader aria-label={`${title} data table`}>
-        <TableHead><TableRow>{headers.map((header) => <TableCell key={header}>{header}</TableCell>)}{productActions && <TableCell>Product detail</TableCell>}</TableRow></TableHead>
+        <TableHead><TableRow>{headers.map((header) => <TableCell key={header}>{header}</TableCell>)}{productActions && <TableCell>Product detail</TableCell>}{feedbackActions && <TableCell>Feedback</TableCell>}</TableRow></TableHead>
         <TableBody>
           {rows.map((row, index) => {
             const productAction = productActions?.[index];
+            const feedbackAction = feedbackActions?.[index];
             return <TableRow key={`${title}-${index}`}>
               {row.map((cell, cellIndex) => <TableCell key={`${index}-${cellIndex}`}>{cell}</TableCell>)}
               {productActions && <TableCell>{productAction && onProductOpen && <ActionButton intent="secondary" size="small" aria-label={`Open ${productAction.label} in Product Intelligence`} onClick={() => onProductOpen(productAction.productId)}>Open product</ActionButton>}</TableCell>}
+              {feedbackActions && <TableCell>{feedbackAction && onFeedbackOpen && <ActionButton intent="secondary" size="small" aria-label={`View feedback for ${feedbackAction.label}`} onClick={() => onFeedbackOpen(feedbackAction.filters)}>View feedback</ActionButton>}</TableCell>}
             </TableRow>;
           })}
         </TableBody>
@@ -129,8 +140,10 @@ export function AnalyticsChartCard({
   tableHeaders,
   tableRows,
   tableProductActions,
+  tableFeedbackActions,
   emptyMessage,
   onProductOpen,
+  onFeedbackOpen,
   renderChart,
   sx,
 }: AnalyticsChartCardProps) {
@@ -141,10 +154,12 @@ export function AnalyticsChartCard({
 
   const interactions: ChartPointInteractions = {
     canActivateProduct: Boolean(onProductOpen),
+    canActivateFeedback: Boolean(onFeedbackOpen),
     onFocusPoint: (point) => setFocusedPoint(point),
     onBlurPoint: () => setFocusedPoint(null),
     onActivatePoint: (point) => {
       if (point.productId) onProductOpen?.(point.productId);
+      else if (point.feedbackFilters) onFeedbackOpen?.(point.feedbackFilters);
     },
   };
 
@@ -195,11 +210,11 @@ export function AnalyticsChartCard({
           {dataView === "table" && points.length === 0 ? (
             <Box sx={{ height: "100%", display: "grid", placeItems: "center" }}><Typography role="status" variant="body2" color="text.secondary">{emptyMessage}</Typography></Box>
           ) : dataView === "table" ? (
-            <ChartDataTable title={title} headers={tableHeaders} rows={tableRows} productActions={tableProductActions} onProductOpen={onProductOpen} />
+            <ChartDataTable title={title} headers={tableHeaders} rows={tableRows} productActions={tableProductActions} feedbackActions={tableFeedbackActions} onProductOpen={onProductOpen} onFeedbackOpen={onFeedbackOpen} />
           ) : points.length === 0 ? (
             <Box sx={{ height: "100%", display: "grid", placeItems: "center" }}><Typography role="status" variant="body2" color="text.secondary">{emptyMessage}</Typography></Box>
           ) : visualizationMode === "ranked-list" ? (
-            <RankedList points={points} onProductOpen={onProductOpen} />
+            <RankedList points={points} onProductOpen={onProductOpen} onFeedbackOpen={onFeedbackOpen} />
           ) : renderChart(visualizationMode, interactions)}
 
           {dataView === "chart" && focusedPoint && visualizationMode !== "ranked-list" && (
