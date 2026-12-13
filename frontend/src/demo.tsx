@@ -1266,7 +1266,18 @@ export function FeedbackExplorer({ context, initialFeedbackIds, routeState = DEF
         {(!isNarrow || !hasSelection) && <Stack spacing={1.25} component="section" aria-label="Feedback evidence ledger" sx={{ minWidth: 0 }}>
           {loading && <Typography role="status">Loading feedback…</Typography>}
           {!loading && items.length === 0 && <Alert severity="info">No feedback matches these filters.</Alert>}
-          {items.length > 0 && <TableContainer component={Card} variant="outlined" sx={{ maxWidth: "100%", overflowX: "auto" }}>
+          {items.length > 0 && <TableContainer
+            component={Card}
+            variant="outlined"
+            role="region"
+            aria-label="Scrollable feedback results"
+            tabIndex={0}
+            sx={{
+              maxWidth: "100%",
+              overflowX: "auto",
+              "&:focus-visible": { outline: "3px solid", outlineColor: "primary.main", outlineOffset: 2 },
+            }}
+          >
             <Table size="small" aria-label="Feedback results"><TableHead><TableRow><TableCell>Source record</TableCell><TableCell>Type</TableCell><TableCell>Event time (UTC)</TableCell><TableCell>Product</TableCell><TableCell>Linkage</TableCell><TableCell>Classification</TableCell></TableRow></TableHead>
               <TableBody>{items.map((item) => <TableRow key={item.feedback_id} hover selected={routeState.feedbackId === item.feedback_id} aria-selected={routeState.feedbackId === item.feedback_id}>
                 <TableCell><ActionButton ref={routeState.feedbackId === item.feedback_id || lastSelectedFeedbackId.current === item.feedback_id ? selectedButton : undefined} intent="secondary" aria-pressed={routeState.feedbackId === item.feedback_id} onClick={() => selectFeedback(item.feedback_id)} sx={{ px: 0, justifyContent: "flex-start" }}>{item.source_record_id}</ActionButton></TableCell>

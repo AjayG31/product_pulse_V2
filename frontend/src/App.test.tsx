@@ -24,7 +24,8 @@ function setViewport(width: number, prefersReducedMotion = false) {
   Object.defineProperty(window, "matchMedia", { configurable: true, writable: true, value: vi.fn((query: string) => ({
     matches: query.includes("prefers-reduced-motion")
       ? prefersReducedMotion
-      : query.includes("max-width: 1023.95px") && width <= 1023.95,
+      : Number.isFinite(Number(query.match(/max-width:\s*([\d.]+)px/)?.[1]))
+        && width <= Number(query.match(/max-width:\s*([\d.]+)px/)?.[1]),
     media: query,
     onchange: null,
     addListener: vi.fn(),
@@ -57,6 +58,28 @@ afterEach(() => {
 });
 
 describe("authentication flows", () => {
+  it("keeps the sign-in form keyboard-operable at a narrow viewport", async () => {
+    setViewport(390);
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "/auth/session") return response(401, {});
+      if (url === "/auth/csrf") return response(200, { csrf_token: "narrow-sign-in-csrf" });
+      throw new Error(`Unexpected request ${url}`);
+    });
+    const user = userEvent.setup();
+
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
+    const email = screen.getByRole("textbox", { name: "Email" });
+    const password = screen.getByLabelText(/^Password/);
+    const submit = screen.getByRole("button", { name: "Sign in" });
+    email.focus();
+    await user.tab();
+    expect(password).toHaveFocus();
+    await user.tab();
+    expect(submit).toHaveFocus();
+  });
+
   it("bootstraps CSRF, signs in, and keeps tokens out of browser storage", async () => {
     setViewport(1280);
     const user = userEvent.setup();
@@ -397,6 +420,7 @@ describe("authentication flows", () => {
   });
 
   it("shows Admin templates and maps columns before creating a safe preview", async () => {
+    setViewport(390);
     const user = userEvent.setup();
     const calls: Array<{ url: string; init?: RequestInit }> = [];
     let recovered = false;
@@ -468,23 +492,56 @@ describe("authentication flows", () => {
     });
 
     render(<App />);
+    expect(await screen.findByRole("heading", { name: "Overview Dashboard" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Open navigation" }));
     await user.click(await screen.findByRole("button", { name: "Data Ingestion" }));
     expect(await screen.findByRole("heading", { name: "Import data from CSV" })).toBeVisible();
     expect(await screen.findByRole("heading", { name: "Processing History" })).toBeVisible();
-    expect(screen.getByText("INGESTION_REPLAY_SAFE")).toBeVisible();
-    expect(screen.getByText("REVIEWS")).toBeVisible();
-    expect(screen.getByRole("link", { name: "Report" })).toHaveAttribute(
+    for (const step of ["Select file", "Map columns", "Validate preview", "Confirm import", "Processing status"]) {
+      expect(screen.getByText(step, { exact: true })).toBeVisible();
+    }
+    expect(screen.getByText("Retry available")).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "CSV type" })).toHaveTextContent("Reviews");
+    expect(screen.getByRole("link", { name: "Rejection report" })).toHaveAttribute(
       "href",
       "/admin/ingestion/previews/prv_retry/rejection-report",
     );
     expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
+    expect(screen.queryByRole("table", { name: "Processing History" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Download Reviews template" })).toHaveAttribute("href", "/admin/ingestion/templates/REVIEWS");
     expect(screen.getByRole("link", { name: "Download synthetic Reviews-v2 sample" })).toHaveAttribute("href", "/samples/local-hybrid-samples-v1/reviews-v2.csv");
+    expect(screen.queryByRole("link", { name: "Download synthetic Returns-v2 sample" })).not.toBeInTheDocument();
+    const resourceDisclosure = screen.getByRole("button", { name: "All templates & sample manifest" });
+    resourceDisclosure.focus();
+    await user.keyboard("{Enter}");
     expect(screen.getByRole("link", { name: "Download synthetic Returns-v2 sample" })).toHaveAttribute("href", "/samples/local-hybrid-samples-v1/returns-v2.csv");
+    expect(resourceDisclosure).toHaveAttribute("aria-expanded", "true");
+    const initialHistoryCards = await screen.findByRole("list", { name: "Processing History" });
+    const jobRow = within(initialHistoryCards).getAllByRole("listitem").find((row) => within(row).queryByText("Retry available"));
+    expect(jobRow).toBeTruthy();
+    expect(within(jobRow!).getByText("1 of 1 feedback rows persisted")).toBeVisible();
+    expect(within(jobRow!).getByText(/Created: .*UTC/)).toBeVisible();
+    expect(within(jobRow!).queryByText("INGESTION_REPLAY_SAFE")).not.toBeVisible();
+    const technicalDisclosure = within(jobRow!).getByRole("button", { name: "Technical details" });
+    technicalDisclosure.focus();
+    await user.keyboard("{Enter}");
+    expect(technicalDisclosure).toHaveAttribute("aria-expanded", "true");
+    expect(within(jobRow!).getByText("INGESTION_REPLAY_SAFE")).toBeVisible();
+    expect(within(jobRow!).getByText("REVIEWS")).toBeVisible();
+    await user.keyboard("{Enter}");
+    expect(technicalDisclosure).toHaveAttribute("aria-expanded", "false");
     const csv = new File([
       "review_id,product_id,supplier_id,batch_id,review_timestamp,review_text,product_name,category,supplier_name\r\nr1,p1,,,2026-11-20T09:10:11Z,good product,Shirt,Apparel,\r\n",
     ], "reviews.csv", { type: "text/csv" });
+    const validateButton = screen.getByRole("button", { name: "Validate and create preview" });
+    expect(validateButton).toBeDisabled();
+    expect(screen.getByText("Choose a CSV file before creating a preview.", { selector: "#preview-readiness-help" })).toBeVisible();
+    expect(validateButton).toHaveAttribute("aria-describedby", expect.stringContaining("preview-readiness-help"));
     await user.upload(screen.getByLabelText("CSV file"), csv);
+    expect(screen.getByText(`Selected file: reviews.csv · ${csv.size} bytes`)).toBeVisible();
+    expect(validateButton).toBeDisabled();
+    expect(screen.getByText("Map every required source column before creating a preview.", { selector: "#preview-readiness-help" })).toBeVisible();
+    expect(calls.filter((call) => call.url === "/admin/ingestion/previews")).toHaveLength(0);
 
     const targets = ["review_id", "product_id", "supplier_id", "batch_id", "review_timestamp", "review_text"];
     for (const [index, target] of targets.entries()) {
@@ -498,17 +555,22 @@ describe("authentication flows", () => {
       await user.click(selector);
       await user.click(screen.getByRole("option", { name: `${target} (optional)` }));
     }
+    expect(validateButton).toBeEnabled();
+    expect(screen.getByText("Your file and required mappings are ready for server validation.", { selector: "#preview-readiness-help" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Validate and create preview" }));
 
     expect(await screen.findByRole("heading", { name: "Preview prv_01" })).toBeVisible();
     expect(screen.getByText("Ready")).toBeVisible();
+    expect(screen.queryByRole("table", { name: "Preview row outcomes" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Download rejection report" })).toHaveAttribute(
       "href",
       "/admin/ingestion/previews/prv_01/rejection-report",
     );
-    expect(screen.getByText("r1")).toBeVisible();
-    expect(screen.getByText(/PRODUCT: Create on confirm/)).toBeVisible();
-    expect(screen.getByText(/SUPPLIER: Linkage pending/)).toBeVisible();
+    const previewOutcomeCards = await screen.findByRole("list", { name: "Preview row outcomes" });
+    const previewOutcomeCard = within(previewOutcomeCards).getByRole("listitem");
+    expect(within(previewOutcomeCard).getByText("r1")).toBeVisible();
+    expect(within(previewOutcomeCard).getByText(/PRODUCT: Create on confirm/)).toBeVisible();
+    expect(within(previewOutcomeCard).getByText(/SUPPLIER: Linkage pending/)).toBeVisible();
     const uploadCall = calls.find((call) => call.url === "/admin/ingestion/previews");
     expect(uploadCall?.init?.credentials).toBe("include");
     expect(new Headers(uploadCall?.init?.headers).get("X-CSRF-Token")).toBe("admin-session-csrf");
@@ -530,7 +592,7 @@ describe("authentication flows", () => {
     await user.click(screen.getByRole("option", { name: /Local Classification/ }));
     expect(confirmButton).toBeEnabled();
     await user.click(confirmButton);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Import confirmed. Job ing_01 is queued with 1 feedback records persisted.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Import confirmed. Job status is available in Processing History.");
 
     const confirmCall = calls.find((call) => call.url === "/admin/ingestion/previews/prv_01/confirm");
     expect(confirmCall?.init?.method).toBe("POST");
@@ -543,8 +605,17 @@ describe("authentication flows", () => {
     });
 
     await user.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByText("Recovery queued as run bgj_recovery_01.")).toBeVisible();
+    const recoveryNotice = (await screen.findByText("Recovery was queued. Processing History has been refreshed.")).closest('[role="status"]');
+    expect(recoveryNotice).toHaveTextContent("Recovery was queued. Processing History has been refreshed.");
+    expect(recoveryNotice).toHaveClass("MuiAlert-colorSuccess");
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+    const recoveredHistoryCards = await screen.findByRole("list", { name: "Processing History" });
+    const recoveredRow = within(recoveredHistoryCards).getAllByRole("listitem").find((row) => within(row).queryByText("Still processing"));
+    const recoveredTechnical = within(recoveredRow!).getByRole("button", { name: "Technical details" });
+    recoveredTechnical.focus();
+    await user.keyboard("{Enter}");
+    expect(recoveredTechnical).toHaveAttribute("aria-expanded", "true");
+    expect(within(recoveredRow!).getByText("bgj_recovery_01")).toBeVisible();
     const retryCall = calls.find((call) => call.url === "/admin/ingestion/jobs/ing_retry/retry");
     expect(retryCall?.init?.method).toBe("POST");
     expect(new Headers(retryCall?.init?.headers).get("X-CSRF-Token")).toBe("admin-session-csrf");
@@ -590,10 +661,265 @@ describe("authentication flows", () => {
     await user.click(await screen.findByRole("button", { name: "Data Ingestion" }));
     expect(await screen.findByRole("button", { name: "Retry" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByText(/Current eligibility: WORK_IN_PROGRESS\./)).toBeVisible();
-    expect(await screen.findByText("WORK_IN_PROGRESS")).toBeVisible();
+    expect(await screen.findByText("The server no longer allows this retry. Refresh Processing History to check the current status.")).toBeVisible();
+    expect(await screen.findByText("Still processing")).toBeVisible();
+    expect(screen.queryByText("WORK_IN_PROGRESS")).not.toBeVisible();
+    const raceRow = screen.getAllByRole("row").find((row) => within(row).queryByText("Still processing"));
+    const raceTechnical = within(raceRow!).getByRole("button", { name: "Technical details" });
+    raceTechnical.focus();
+    await user.keyboard("{Enter}");
+    expect(raceTechnical).toHaveAttribute("aria-expanded", "true");
+    expect(within(raceRow!).getByText("WORK_IN_PROGRESS")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
     expect(listCalls).toBe(2);
+  });
+
+  it("shows the selected CSV template and only its applicable synthetic sample, with a keyboard-operated resource disclosure", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "/auth/session") return response(200, { user: adminUser, csrf_token: "admin-session-csrf" });
+      if (url === "/admin/ingestion/jobs?page=1&page_size=50") return response(200, { items: [], page: { page: 1, total_pages: 1 } });
+      throw new Error(`Unexpected request ${url}`);
+    });
+
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Data Ingestion" }));
+    const kinds = [
+      { value: "REVIEWS", label: "Reviews", samples: ["Download synthetic Reviews-v2 sample"] },
+      { value: "RETURNS", label: "Returns", samples: ["Download synthetic Returns-v2 sample"] },
+      { value: "PRODUCT_REFERENCE", label: "Product reference", samples: [] },
+      { value: "SUPPLIER_REFERENCE", label: "Supplier reference", samples: [] },
+      { value: "BATCH_REFERENCE", label: "Batch reference", samples: [] },
+    ];
+
+    for (const selected of kinds) {
+      await user.click(screen.getByRole("combobox", { name: "CSV type" }));
+      await user.click(screen.getByRole("option", { name: selected.label }));
+      expect(screen.getByRole("heading", { name: `Resources for ${selected.label}` })).toBeVisible();
+      expect(screen.getByRole("link", { name: `Download ${selected.label} template` })).toHaveAttribute(
+        "href",
+        `/admin/ingestion/templates/${selected.value}`,
+      );
+      const allSampleNames = ["Download synthetic Reviews-v2 sample", "Download synthetic Returns-v2 sample"];
+      for (const sampleName of allSampleNames) {
+        if (selected.samples.includes(sampleName)) {
+          expect(screen.getByRole("link", { name: sampleName })).toBeVisible();
+        } else {
+          expect(screen.queryByRole("link", { name: sampleName })).not.toBeInTheDocument();
+        }
+      }
+
+      const disclosure = screen.getByRole("button", { name: "All templates & sample manifest" });
+      disclosure.focus();
+      await user.keyboard("{Enter}");
+      expect(disclosure).toHaveAttribute("aria-expanded", "true");
+      const firstOtherKind = kinds.find((item) => item.value !== selected.value)!;
+      const firstOtherTemplate = screen.getByRole("link", { name: `Download ${firstOtherKind.label} template` });
+      await user.tab();
+      expect(firstOtherTemplate).toHaveFocus();
+      for (const otherKind of kinds.filter((item) => item.value !== selected.value)) {
+        expect(screen.getByRole("link", { name: `Download ${otherKind.label} template` })).toBeVisible();
+      }
+      for (const sampleName of allSampleNames.filter((name) => !selected.samples.includes(name))) {
+        expect(screen.getByRole("link", { name: sampleName })).toBeVisible();
+      }
+      expect(screen.getByRole("link", { name: "Download sample manifest" })).toBeVisible();
+      disclosure.focus();
+      await user.keyboard("{Enter}");
+      expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    }
+  });
+
+  it("supports keyboard selection, file replacement, pointer drop, local header validation, and clear without creating a preview", async () => {
+    const user = userEvent.setup();
+    const calls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      calls.push(url);
+      if (url === "/auth/session") return response(200, { user: adminUser, csrf_token: "admin-session-csrf" });
+      if (url === "/admin/ingestion/jobs?page=1&page_size=50") return response(200, { items: [], page: { page: 1, total_pages: 1 } });
+      if (url === "/admin/ingestion/previews") return response(201, {
+        preview_id: "prv_clear_reset", upload_kind: "REVIEWS", original_filename: "review-preview.csv", file_size_bytes: 64,
+        verified_sha256: "a".repeat(64), parser_contract_version: "reviews-v2", state: "READY", local_demo_eligible: false,
+        counts: { total_rows: 1, accepted_rows: 1, rejected_rows: 0, duplicate_noop_rows: 0, conflict_rows: 0 },
+      });
+      if (url === "/admin/ingestion/previews/prv_clear_reset/rows?page=1&page_size=50") return response(200, { items: [] });
+      throw new Error(`Unexpected request ${url}`);
+    });
+
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Data Ingestion" }));
+    const fileInput = screen.getByLabelText("CSV file") as HTMLInputElement;
+    const dropzone = screen.getByRole("group", { name: "Select a CSV file" });
+    const chooseButton = screen.getByRole("button", { name: "Choose CSV file" });
+    const inputClick = vi.spyOn(fileInput, "click");
+    chooseButton.focus();
+    await user.keyboard("{Enter}");
+    expect(inputClick).toHaveBeenCalled();
+    await user.tab();
+    expect(fileInput).toHaveFocus();
+
+    // Put an escaped quote across the 4096-byte scan boundary; malformed bytes after the header are left for server validation.
+    const longQuotedHeader = `"${"x".repeat(4094)}""tail",product_id\r\nr1,p1\r\n`;
+    const first = new File([longQuotedHeader, new Uint8Array([0xff])], "first.csv", { type: "text/csv" });
+    await user.upload(fileInput, first);
+    expect(await screen.findByText(`Selected file: first.csv · ${new Intl.NumberFormat("en").format(first.size)} bytes`)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Replace file" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Clear file" })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Canonical field for source column 1" })).toBeVisible();
+    expect(screen.getByText(`Source column 1: ${"x".repeat(4094)}"tail`, { exact: true })).toBeVisible();
+    expect(screen.getByText("Map every required source column before creating a preview.", { selector: "#preview-readiness-help" })).toBeVisible();
+    expect(calls.filter((url) => url === "/admin/ingestion/previews")).toHaveLength(0);
+    expect(calls.some((url) => url.endsWith("/confirm"))).toBe(false);
+
+    const replaceButton = screen.getByRole("button", { name: "Replace file" });
+    replaceButton.focus();
+    await user.keyboard("{Enter}");
+    expect(inputClick).toHaveBeenCalledTimes(2);
+    const previewHeaders = ["review_id", "product_id", "supplier_id", "batch_id", "review_timestamp", "review_text"];
+    const replacement = new File([`${previewHeaders.join(",")}\r\nr2,p2,s1,b1,2026-12-01T00:00:00Z,synthetic review\r\n`], "replacement.csv", { type: "text/csv" });
+    await user.upload(fileInput, replacement);
+    expect(await screen.findByText(`Selected file: replacement.csv · ${new Intl.NumberFormat("en").format(replacement.size)} bytes`)).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Canonical field for source column 1" })).toBeVisible();
+
+    const dropped = new File([`${previewHeaders.join(",")}\r\nr3,p3,s1,b1,2026-12-01T00:00:00Z,synthetic dropped review\r\n`], "dropped.csv", { type: "text/csv" });
+    fireEvent.dragOver(dropzone, { dataTransfer: { files: [dropped] } });
+    fireEvent.drop(dropzone, { dataTransfer: { files: [dropped] } });
+    expect(await screen.findByText(`Selected file: dropped.csv · ${new Intl.NumberFormat("en").format(dropped.size)} bytes`)).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Canonical field for source column 1" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Replace file" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Clear file" })).toBeVisible();
+    expect(calls.filter((url) => url === "/admin/ingestion/previews")).toHaveLength(0);
+    expect(calls.some((url) => url.endsWith("/confirm"))).toBe(false);
+
+    await user.click(screen.getByRole("button", { name: "Clear file" }));
+    expect(screen.queryByText(/Selected file:/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /Canonical field for source column/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Validate and create preview" })).toBeDisabled();
+    expect(screen.getByText("Choose a CSV file before creating a preview.", { selector: "#preview-readiness-help" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Choose CSV file" })).toBeVisible();
+    expect(fileInput).toHaveFocus();
+
+    const afterClear = new File([`${previewHeaders.join(",")}\r\nr4,p4,s1,b1,2026-12-01T00:00:00Z,synthetic review after clearing\r\n`], "after-clear.csv", { type: "text/csv" });
+    await user.upload(fileInput, afterClear);
+    for (const [index, header] of previewHeaders.entries()) {
+      await user.click(screen.getByRole("combobox", { name: `Canonical field for source column ${index + 1}` }));
+      await user.click(screen.getByRole("option", { name: `${header} (required)` }));
+    }
+    await user.click(screen.getByRole("button", { name: "Validate and create preview" }));
+    expect(await screen.findByRole("heading", { name: "Preview prv_clear_reset" })).toBeVisible();
+    await user.click(screen.getByRole("combobox", { name: "Processing mode" }));
+    await user.click(screen.getByRole("option", { name: /Local Hybrid Classification/ }));
+    await user.click(screen.getByRole("checkbox", { name: "I acknowledge this file contains synthetic data." }));
+    expect(screen.getByRole("button", { name: "Confirm import" })).toBeEnabled();
+
+    await user.click(screen.getByRole("button", { name: "Clear file" }));
+    expect(screen.queryByRole("heading", { name: "Preview prv_clear_reset" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Processing mode" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "I acknowledge this file contains synthetic data." })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Confirm import" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Validate and create preview" })).toBeDisabled();
+    expect(calls.filter((url) => url === "/admin/ingestion/previews")).toHaveLength(1);
+    expect(calls.some((url) => url.endsWith("/confirm"))).toBe(false);
+  });
+
+  it("humanizes every upload, mode, status, and retry reason while keeping raw diagnostics and timestamps in Technical details", async () => {
+    const user = userEvent.setup();
+    const reasonCodes = [
+      "ELIGIBLE", "NOT_FAILED", "WORK_IN_PROGRESS", "NO_RETRYABLE_WORK", "BLOCKING_CAUSE_UNRESOLVED",
+      "RETRY_POLICY_BLOCKED", "PERMANENT_FAILURE", "OUTCOME_UNKNOWN", "NOT_RETRYABLE",
+    ];
+    const kinds = ["REVIEWS", "RETURNS", "PRODUCT_REFERENCE", "SUPPLIER_REFERENCE", "BATCH_REFERENCE"] as const;
+    const modes = ["HISTORICAL_BATCH", "INCREMENTAL_RESPONSES", "LOCAL_DEMO", "LOCAL_HYBRID", null] as const;
+    const statuses = ["FAILED", "QUEUED", "RUNNING", "COMPLETED", "PARTIAL"];
+    const labels = [
+      ["Retry available", "Select Retry to ask the server to check eligibility again."],
+      ["No retry needed", "Review the current status before taking action."],
+      ["Still processing", "Refresh Processing History after processing completes."],
+      ["No retryable work", "Review the preview outcomes and rejection report, if available."],
+      ["A blocking cause remains", "Review the job details and contact support before taking action."],
+      ["Retry limit reached", "Review the error details and contact support for next steps."],
+      ["Not retryable", "Review the preview outcomes and rejection report, if available, before taking further action."],
+      ["Outcome is unknown", "Do not retry. Review the job details before taking action."],
+      ["Not retryable", "Review the job details and contact support for next steps."],
+    ];
+    const jobs = reasonCodes.map((reason_code, index) => ({
+      job_id: `ing_ui_${index}`,
+      preview_id: `prv_ui_${index}`,
+      status: statuses[index % statuses.length],
+      processing_mode: modes[index % modes.length],
+      upload_kind: kinds[index % kinds.length],
+      created_at: "2026-12-01T14:00:00.000Z",
+      started_at: index === 0 ? "2026-12-01T14:01:00.000Z" : null,
+      completed_at: index === 0 ? "2026-12-01T14:02:00.000Z" : null,
+      counts: { total_rows: 4, accepted_rows: 3, rejected_rows: 1, persisted_feedback: 3 },
+      retry_eligibility: { eligible: reason_code === "ELIGIBLE", reason_code },
+      last_error_code: `ERR_${reason_code}`,
+    }));
+    const originalClipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "/auth/session") return response(200, { user: adminUser, csrf_token: "admin-session-csrf" });
+      if (url === "/admin/ingestion/jobs?page=1&page_size=50") return response(200, { items: jobs, page: { page: 1, total_pages: 1 } });
+      if (url.startsWith("/admin/ingestion/previews/")) {
+        const previewId = url.split("/").at(-1);
+        const index = jobs.findIndex((job) => job.preview_id === previewId);
+        return response(200, { upload_kind: kinds[index] });
+      }
+      throw new Error(`Unexpected request ${url}`);
+    });
+
+    try {
+      render(<App />);
+      await user.click(await screen.findByRole("button", { name: "Data Ingestion" }));
+      const history = screen.getByRole("table", { name: "Processing History" });
+      const rows = within(history).getAllByRole("row").slice(1);
+      expect(rows).toHaveLength(reasonCodes.length);
+      for (let index = 0; index < jobs.length; index += 1) {
+        const row = rows[index];
+        const [reasonLabel, nextStep] = labels[index];
+        expect(within(row).getByText(reasonLabel)).toBeVisible();
+        expect(within(row).getByText(nextStep)).toBeVisible();
+        expect(within(row).getByText(`ERR_${reasonCodes[index]}`)).not.toBeVisible();
+        expect(within(row).getByText(reasonCodes[index])).not.toBeVisible();
+        expect(within(row).getByText(jobs[index].job_id, { exact: true })).not.toBeVisible();
+      }
+      expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(1);
+      for (const label of ["Reviews", "Returns", "Product reference", "Supplier reference", "Batch reference"]) {
+        expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+      }
+      for (const label of ["Historical batch", "Incremental responses", "Local Classification", "Local Hybrid Classification", "Not applicable"]) {
+        expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+      }
+      for (const label of ["Queued", "In progress", "Completed", "Partially completed", "Failed"]) {
+        expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+      }
+
+      const firstRow = rows[0];
+      expect(within(firstRow).getByText(/Created: .*UTC/)).toBeVisible();
+      expect(within(firstRow).getByText(/Started: .*UTC/)).toBeVisible();
+      expect(within(firstRow).getByText(/Completed: .*UTC/)).toBeVisible();
+      const technicalDisclosure = within(firstRow).getByRole("button", { name: "Technical details" });
+      technicalDisclosure.focus();
+      await user.keyboard("{Enter}");
+      expect(technicalDisclosure).toHaveAttribute("aria-expanded", "true");
+      expect(within(firstRow).getByRole("link", { name: "ing_ui_0" })).toBeVisible();
+      expect(within(firstRow).getByText("ERR_ELIGIBLE")).toBeVisible();
+      expect(within(firstRow).getByText("REVIEWS")).toBeVisible();
+      expect(within(firstRow).getByText("HISTORICAL_BATCH")).toBeVisible();
+      expect(within(firstRow).getByText("2026-12-01T14:00:00.000Z")).toBeVisible();
+      expect(within(firstRow).getByText("2026-12-01T14:01:00.000Z")).toBeVisible();
+      expect(within(firstRow).getByText("2026-12-01T14:02:00.000Z")).toBeVisible();
+      await user.click(within(firstRow).getByRole("button", { name: "Copy Job ID ing_ui_0" }));
+      expect(writeText).toHaveBeenCalledWith("ing_ui_0");
+      expect(document.querySelector('[aria-live="polite"][aria-atomic="true"]')).toHaveTextContent("Job ID copied to clipboard.");
+    } finally {
+      if (originalClipboard) Object.defineProperty(navigator, "clipboard", originalClipboard);
+      else Reflect.deleteProperty(navigator, "clipboard");
+    }
   });
 
   it("forces a temporary-password change, clears submitted values, and rotates session state", async () => {
@@ -819,10 +1145,9 @@ describe("shared CSV confirmation flow", () => {
     expect(confirmButton).toBeEnabled();
     await user.click(confirmButton);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(`Reference import confirmed. Job ${jobId} is completed.`);
-    expect(await screen.findByRole("link", { name: jobId })).toBeVisible();
-    expect(screen.getByText("Completed")).toBeVisible();
-    expect(screen.getByRole("cell", { name: "1/1" })).toBeVisible();
+    const confirmationNotice = await screen.findByRole("alert");
+    expect(confirmationNotice).toHaveTextContent("Reference import confirmed. Job status is available in Processing History.");
+    expect(confirmationNotice).not.toHaveTextContent(jobId);
     expect(confirmedBody).toEqual({ verified_sha256: "c".repeat(64) });
     const confirmCall = calls.find((call) => call.url === `/admin/ingestion/previews/${previewId}/confirm`);
     expect(confirmCall?.init?.credentials).toBe("include");
@@ -911,7 +1236,9 @@ describe("shared CSV confirmation flow", () => {
     await user.click(screen.getByRole("option", { name: "Incremental responses" }));
     expect(confirmButton).toBeEnabled();
     await user.click(confirmButton);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Import confirmed. Job ing_returns is queued with 1 feedback records persisted.");
+    const confirmationNotice = await screen.findByRole("alert");
+    expect(confirmationNotice).toHaveTextContent("Import confirmed. Job status is available in Processing History.");
+    expect(confirmationNotice).not.toHaveTextContent("ing_returns");
     expect(confirmedBody).toEqual({ verified_sha256: "e".repeat(64), processing_mode: "INCREMENTAL_RESPONSES" });
   });
 
@@ -955,7 +1282,9 @@ describe("shared CSV confirmation flow", () => {
     await user.click(screen.getByRole("checkbox", { name: "I acknowledge this file contains synthetic data." }));
     expect(confirmButton).toBeEnabled();
     await user.click(confirmButton);
-    expect(await screen.findByText("Import confirmed. Job ing_hybrid_ui is queued with 1 feedback records persisted.")).toBeVisible();
+    const confirmationNotice = await screen.findByRole("alert");
+    expect(confirmationNotice).toHaveTextContent("Import confirmed. Job status is available in Processing History.");
+    expect(confirmationNotice).not.toHaveTextContent("ing_hybrid_ui");
     expect(confirmedBody).toEqual({ verified_sha256: "f".repeat(64), processing_mode: "LOCAL_HYBRID", synthetic_data_acknowledged: true });
   });
 });

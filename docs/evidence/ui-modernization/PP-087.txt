@@ -1,0 +1,41 @@
+PP-087 — Authenticated QA acceptance evidence
+Date: 2026-12-13
+
+Scope: axe-core scans, authenticated read-only browser review, keyboard walkthrough, viewport overflow matrix, and final Phase 4 closeout. No credentials, session values, account identifiers, or customer feedback text are retained here.
+
+Automated accessibility:
+- Command: npm.cmd test -- --run frontend/src/QAAccessibility.test.tsx
+- Result: PASS — 3 tests and 10 axe-core scans; zero reported violations.
+- Rule tags: wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22a, wcag22aa.
+- Screens: Sign-In; Admin Overview Dashboard, Product Intelligence, Feedback Explorer, Data Ingestion preview plus Processing History, Conflict Review, User Management; Business User Overview Dashboard, Product Intelligence, Feedback Explorer.
+- Automated data and authentication are synthetic/mocked. Ingestion creates a synthetic preview fixture and does not confirm import.
+- Initial axe finding: a native navigation list contained tooltip wrapper divs. The shared sidebar List now renders a div container; repeat scans pass.
+- Limitation: JSDOM is not a browser rendering engine and does not establish visual contrast or full WCAG conformance.
+
+Authenticated browser:
+- Role verified by Admin-only Conflict Review and User Management navigation.
+- Source: user's already-ingested local synthetic LOCAL_HYBRID demo. Observed read-only; no upload confirmation, conflict resolution, user change, detection, notification, or email action was submitted.
+- Zero page-level horizontal overflow on Sign-In and all six authenticated screens at 1440x900, 1024x768, 390x844, and 720x450 (200% zoom equivalent).
+- At 390px, Feedback Explorer's 341px results region contains a 667px table. The region is keyboard-focusable; ArrowRight changes scroll offset 0px to 40px without page overflow.
+- The live Conflict Review queue was empty; its populated card branch is verified by synthetic RTL fixtures.
+
+Keyboard:
+- Sign-In tab order at 390x844: Email, Password, Sign In.
+- Skip link focused with Tab and activated with Enter; focus moved to main heading and URL fragment became #main-content.
+- Collapsed sidebar icon focus exposed the Product Intelligence tooltip; navigation remained keyboard-operable.
+- Feedback category filter selected/applied by keyboard; active filter state updated.
+- Conflict kind selected by keyboard; Reset filters returned to All conflict kinds.
+- Category chart control activated by Enter; Feedback Explorer opened with corresponding category/linkage filters.
+- At 390x844, product detail opened from Feedback Explorer with Enter; Back to products returned to the Products list by Enter.
+- Admin Provision user modal opened but not submitted. Twelve Tab presses remained within the dialog; Escape closed it and returned focus to the trigger.
+- No credentials or feedback text was copied into notes or retained in this evidence.
+
+Closeout:
+- Command: npm.cmd test -- --run
+- Result: PASS — 140 tests across 12 files. Non-fatal JSDOM canvas getContext notices were printed.
+- Command: npm.cmd run build
+- Result: PASS — TypeScript and Vite build completed; large-chunk advisory (1,187.88 kB minified; 345.69 kB gzip).
+- Command: git diff --check
+- Result: PASS — no whitespace errors; Git printed working-copy line-ending notices for the edited wiki pages and unrelated skills-lock.json.
+- Independent code review: no unsafe mutation/privacy defect; initial pending keyboard/viewport findings were resolved by the manual browser observations above.
+- Review limitation: axe/JSDOM does not measure rendered contrast; 720x450 is the documented 200% equivalent, not actual browser zoom.

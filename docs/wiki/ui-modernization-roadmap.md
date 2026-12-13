@@ -40,6 +40,8 @@ These contracts apply to all three phases:
 
 ### Phase 3 — authorized by the 11 December 2026 milestone brief
 
+**Historical planning snapshot, 11 December 2026:** The status bullets below describe the initial sequence and readiness gates before the subsequent Phase 3 execution update. Their open statuses were superseded by the Phase 3 completion record dated 12 December.
+
 - **P2-01 / PP-078:** The Overview readiness rail and details disclosure are Done with retained evidence.
 - **P2-02 / PP-079:** Bounded interactive chart cards are in progress; automated checks pass, while the required authenticated browser review waits for local sign-in. See [PP-079 evidence](../evidence/ui-modernization/PP-079.txt).
 - **P2-07 / PP-080:** Three-act Overview; blocked until PP-078 and PP-079 pass.
@@ -48,12 +50,16 @@ These contracts apply to all three phases:
 
 **Execution update, 11 December 2026:** PP-079's focused and full Vitest suites, production build, and diff check passed. Its requested browser observation at `localhost:5173` stopped at Sign In because no disposable credential was provided. PP-079 is not complete, so dependent PP-080 and PP-081 remain paused.
 
-### Phase 4 — held until Phase 3 visual review and separate approval
+**Superseding Phase 3 completion update, 12 December 2026:** PP-077–083 completed with retained evidence. P1-03 was resolved through the recorded Product Owner disposition, and PP-083 completed its authorized server-side provider/taxonomy scope. See [Phase 3 storytelling, charts, and explorer](phase-3-storytelling-charts-explorer.md).
+
+### Phase 4 — original hold, superseded 13 December 2026
 
 - **P2-06:** Add contextual templates and drag-and-drop at Data Ingestion Step 1 without changing preview/confirmation behavior.
 - **P2-04:** Humanize history and conflict diagnostics, with technical details disclosed progressively.
 - **P2-03:** Keep Conflict blank-default and empty states safe; harden tables at narrow widths and 200% zoom.
 - **QA acceptance:** Complete authenticated WCAG 2.2 AA and responsive QA in `QA_ACCEPTANCE_REPORT.md`.
+
+**Superseding authorization and completion, 13 December 2026:** The Product Owner approved the Phase 3 visual review and authorized Phase 4. PP-084–087 are complete with ticket evidence, axe results, authenticated keyboard/viewport observations, and full-suite/build/diff checks. See [Phase 4 Admin workbench and QA acceptance](phase-4-admin-workbench-qa.md) and the [Phase 4 milestone brief](../PHASE_4_MILESTONE_BRIEF.md). The hold above records the prior plan only.
 
 ## Phase 2 execution references — 11 December 2026
 
@@ -63,4 +69,4 @@ These contracts apply to all three phases:
 
 ## Phase 2 boundary and handoff
 
-The Phase 2 implementation is limited to PP-075, PP-076, and PP-077, in that order, with dependencies recorded in the ticket files and [Phase 2 milestone brief](../PHASE_2_MILESTONE_BRIEF.md). Phase 2 is Done. Phase 3 is authorized only within [the Phase 3 milestone brief](../PHASE_3_MILESTONE_BRIEF.md), which governs the ticket sequence and hold points. Phase 4 remains held until the Product Owner's Phase 3 visual review and separate approval.
+The Phase 2 implementation is limited to PP-075, PP-076, and PP-077, in that order, with dependencies recorded in the ticket files and [Phase 2 milestone brief](../PHASE_2_MILESTONE_BRIEF.md). Phase 2 is Done. Phase 3 is authorized only within [the Phase 3 milestone brief](../PHASE_3_MILESTONE_BRIEF.md), which governs the ticket sequence and hold points. The Phase 4 hold was the state of this 11 December plan; the Product Owner approved the visual review and authorized Phase 4 on 13 December. PP-084–087 are complete, as recorded in [Phase 4 Admin workbench and QA acceptance](phase-4-admin-workbench-qa.md).

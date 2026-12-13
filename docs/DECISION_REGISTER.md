@@ -1,6 +1,6 @@
 # ProductPulse Decision Register
 
-**Version:** 2.8<br>
+**Version:** 2.9<br>
 **Status:** Partially confirmed; approval state is recorded per decision below.
 **Purpose:** Capture unresolved product, data, security, architecture, operations, and evaluation decisions; approval state is recorded per decision.  
 **Source material:** `AGENTS.md`, `docs/PRD.md` v2.0, the approved architecture/specification baselines, the UI/API/Data Model readiness review findings, and Product Owner confirmations dated 20 November-12 December 2026.
@@ -656,6 +656,18 @@ Each classification remains taxonomy-validated and records source identity, prov
 - **Reasoning:** Server-side scoping preserves the selected provider/taxonomy context and allows users to investigate source records that remain unclassified under that taxonomy without mixing classification results from another version.
 - **Status:** Product decision approved on 12 December 2026. Separate authorization to amend approved specifications and bounded implementation-milestone authorization remain required. PP-083 stays blocked until the API/UI contract amendments are separately authorized, updated, and the ticket's readiness and dependency checks pass.
 - **Impacted specifications:** `docs/API_SPEC.yaml` v1.6.1; `docs/UI_SPEC.md` v0.5.1 §§4.4 and 14; PP-083 and its API/UI acceptance checks.
+
+## 13 December 2026 Product Owner disposition — Overview Dashboard story
+
+### Overview story, metric grouping, and visual direction
+
+- **Status:** Approved for the Overview presentation direction on 13 December 2026.
+- **Approved approach:** Organize the Business User Overview as **Trust the picture → See what is changing → Find where to investigate → Inspect the matching evidence**. Treat concerns as observed concentration in classified defect feedback, with coverage and freshness beside it; defer alerts and detection integration to a later approved scope. Show the classified-record count once with the eligible-record denominator and coverage percentage. Keep Returns records and returned units in the same headline zone, with reasons disclosed on demand. Show the API's unique defect-bearing count once as the selected-window total in the Signal Pulse header. Preserve supplier–batch pairs and omit independent supplier and batch totals.
+- **Visual direction:** Use a patterned segmented coverage strip; an Annotated Signal Pulse as the default daily UTC view with a dedicated Coverage Ribbon and `Pulse` / `Calendar` / `Table` modes; and one bounded “Where to investigate” parent with `Products` / `Defect categories` / `Supplier–batch pairs` tabs, a `Visual` / `Table` toggle, and ranked Cleveland Dot Plots. Use solid versus hollow/dashed node shapes and explicit labels for `LINKED` and `LINKAGE_PENDING`. Avoid generic bar, column, and donut charts. Target WCAG 2.2 AA and approximately one desktop viewport with explicit maximum heights and no double-scrollbars.
+- **Data source:** For selected-product supplier–batch concern counts, use the existing `supplier_batch_comparison` trend filtered by `product_id`, UTC time window, provider, and taxonomy. Do not use `/products/{product_id}` association totals as the concern count because they count linked feedback generally and do not expose pair-level pending associations. Use existing feedback filters for evidence. A complete product × defect-category matrix is not part of this scope because no single current endpoint returns it.
+- **Scope boundary:** This disposition changes Overview presentation only. It does not change PRD calculations, API fields, backend authorization, or the gates for warning/detection results, incidents, and notifications. Preserve current provider/taxonomy scoping and refresh behavior. Do not activate alerts.
+- **Eligible-denominator label and helper:** Use the inline label **Eligible records** with an accessible hover/focus info control. Approved copy: “Eligible records are validated feedback records in the selected UTC date range and filters. Coverage = classified ÷ eligible.” The selected filters remain aligned with the backend denominator; do not alter the API fields or calculation.
+- **Impacted specification:** `docs/UI_SPEC.md` §13.2, v0.5.2. `docs/API_SPEC.yaml` remains unchanged. This product decision and specification amendment do not authorize implementation code or an implementation milestone.
 
 ## Approval record
 

@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -14,6 +14,23 @@ const adminUser = {
   updated_at: "2026-11-24T10:00:00.000Z",
 };
 const businessUser = { ...adminUser, user_id: "usr_business_01", email: "business@example.test", role: "BUSINESS_USER" as const };
+const originalMatchMedia = window.matchMedia;
+
+function setViewport(width: number) {
+  Object.defineProperty(window, "matchMedia", { configurable: true, writable: true, value: vi.fn((query: string) => {
+    const maxWidth = Number(query.match(/max-width:\s*([\d.]+)px/)?.[1]);
+    return {
+      matches: Number.isFinite(maxWidth) && width <= maxWidth,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(() => true),
+    } as MediaQueryList;
+  }) });
+}
 
 type Conflict = {
   conflict_id: string;
@@ -68,17 +85,53 @@ function emptyJobs() {
   return response(200, { items: [], page: { page: 1, page_size: 50, total_items: 0, total_pages: 0 } });
 }
 
-function conflictPage(items: Conflict[]) {
-  return response(200, { items, page: { page: 1, page_size: 50, total_items: items.length, total_pages: items.length ? 1 : 0 } });
+function conflictPage(items: Conflict[], page = 1, totalItems = items.length, totalPages = totalItems ? 1 : 0) {
+  return response(200, { items, page: { page, page_size: 50, total_items: totalItems, total_pages: totalPages } });
 }
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  if (originalMatchMedia) Object.defineProperty(window, "matchMedia", { configurable: true, writable: true, value: originalMatchMedia });
+  else Reflect.deleteProperty(window, "matchMedia");
 });
 
 describe("Admin conflict review", () => {
+  it("renders narrow conflict summaries with keyboard-operable review actions", async () => {
+    setViewport(390);
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "/auth/session") return response(200, { user: adminUser, csrf_token: "admin-csrf" });
+      if (url.startsWith("/admin/ingestion/jobs?")) return emptyJobs();
+      if (url.startsWith("/admin/reconciliation/conflicts?")) return conflictPage([sourceConflict, referenceConflict]);
+      if (url === `/admin/reconciliation/conflicts/${sourceConflict.conflict_id}`) return response(200, sourceConflict);
+      throw new Error(`Unexpected request ${url}`);
+    });
+
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Overview Dashboard" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Open navigation" }));
+    await user.click(await screen.findByRole("button", { name: "Conflict Review" }));
+    const queueCards = await screen.findByRole("list", { name: "Conflict queue" });
+    expect(screen.queryByRole("table", { name: "Conflict queue" })).not.toBeInTheDocument();
+    const cards = within(queueCards).getAllByRole("listitem");
+    expect(cards).toHaveLength(2);
+    expect(within(cards[0]).getByText(/Source or mapping key:/)).toBeVisible();
+    expect(within(cards[0]).getByText("review-007")).toBeVisible();
+    expect(within(cards[0]).getByText(/Import row:/)).toBeVisible();
+    expect(within(cards[0]).getByText("7", { exact: true })).toBeVisible();
+    expect(within(cards[0]).getByText("Pending review")).toBeVisible();
+    expect(within(cards[0]).getByText(/Created \(UTC\):/)).toBeVisible();
+    expect(within(cards[0]).getByText("2026-11-24 09:30 UTC")).toBeVisible();
+    const reviewButton = within(cards[0]).getByRole("button", { name: "Review conflict 1: Changed source data, row 7" });
+    reviewButton.focus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("heading", { name: "Conflict details" })).toBeVisible();
+    expect(screen.getByText(sourceConflict.created_at)).not.toBeVisible();
+  });
+
   it("keeps the queue Admin-only and does not call the conflict API for a Business User", async () => {
     const calls: string[] = [];
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
@@ -108,7 +161,7 @@ describe("Admin conflict review", () => {
       if (url.startsWith("/admin/ingestion/jobs?")) return emptyJobs();
       if (url.startsWith("/admin/reconciliation/conflicts?")) {
         if (url.includes("conflict_kind=REFERENCE_MAPPING")) return conflictPage([]);
-        return conflictPage(current.state === "PENDING" ? [current] : []);
+        return conflictPage(current.state === "PENDING" ? [current, referenceConflict] : []);
       }
       if (url === `/admin/reconciliation/conflicts/${current.conflict_id}`) {
         return response(200, { ...current, raw_feedback: "UNSAFE_RAW_FEEDBACK_SENTINEL" });
@@ -123,23 +176,51 @@ describe("Admin conflict review", () => {
     render(<App />);
     await user.click(await screen.findByRole("button", { name: "Conflict Review" }));
     expect(await screen.findByRole("table", { name: "Conflict queue" })).toBeVisible();
-    expect(await screen.findByText("cnf_source_01")).toBeVisible();
+    const sourceKindBadge = await screen.findByText("Changed source data");
+    expect(sourceKindBadge).toBeVisible();
+    expect(sourceKindBadge.closest('[data-status-tone="warning"]')).toBeInTheDocument();
+    const referenceKindBadge = screen.getByText("Conflicting reference mapping");
+    expect(referenceKindBadge.closest('[data-status-tone="neutral"]')).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Review conflict 2: Conflicting reference mapping, row 7" })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Conflict kind" })).toHaveTextContent("All conflict kinds");
     const firstFilterCall = calls.find((call) => call.url.startsWith("/admin/reconciliation/conflicts?"));
-    expect(firstFilterCall?.url).toContain("state=PENDING");
+    expect(firstFilterCall?.url).toBe("/admin/reconciliation/conflicts?state=PENDING&page=1&page_size=50");
+    expect(firstFilterCall?.url).not.toContain("conflict_kind=");
 
     await user.click(screen.getByRole("combobox", { name: "Conflict kind" }));
-    await user.click(screen.getByRole("option", { name: "Reference mapping" }));
-    await waitFor(() => expect(calls.some((call) => call.url.includes("conflict_kind=REFERENCE_MAPPING"))).toBe(true));
-    expect(await screen.findByText("No conflicts match these filters.")).toBeVisible();
+    await user.click(screen.getByRole("option", { name: "Conflicting reference mapping" }));
+    await waitFor(() => expect(calls.some((call) => call.url === "/admin/reconciliation/conflicts?state=PENDING&page=1&page_size=50&conflict_kind=REFERENCE_MAPPING")).toBe(true));
+    expect(await screen.findByText("This Admin queue contains conflicting source or reference values that need review.")).toBeVisible();
+    expect(screen.getByText("No records match the current filters. Other conflicts may be available under different filters.")).toBeVisible();
+    expect(screen.queryByText(/no conflicts exist/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reset filters" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Reset filters" }));
+    expect(await screen.findByRole("button", { name: "Review conflict 1: Changed source data, row 7" })).toBeVisible();
+    await waitFor(() => expect(calls.some((call) => call.url === "/admin/reconciliation/conflicts?state=PENDING&page=1&page_size=50")).toBe(true));
+    const queueTable = screen.getByRole("table", { name: "Conflict queue" });
+    const sourceQueueRow = within(queueTable).getAllByRole("row").find((row) => within(row).queryByText("review-007"));
+    expect(sourceQueueRow).toBeTruthy();
+    expect(within(sourceQueueRow!).getByText("2026-11-24 09:30 UTC")).toBeVisible();
 
-    await user.click(screen.getByRole("combobox", { name: "Conflict kind" }));
-    await user.click(screen.getByRole("option", { name: "All kinds" }));
-    await user.click(await screen.findByRole("button", { name: "Review conflict cnf_source_01" }));
-    expect(await screen.findByText(/Existing value SHA-256:/)).toBeVisible();
+    await user.click(await screen.findByRole("button", { name: "Review conflict 1: Changed source data, row 7" }));
+    expect(await screen.findByText("Kind:")).toBeVisible();
+    expect(await screen.findAllByText("Pending review")).toHaveLength(3);
+    expect(screen.getByText("SOURCE_PAYLOAD")).not.toBeVisible();
+    expect(screen.getByText("cnf_source_01")).not.toBeVisible();
+    expect(screen.getByText("prv_01")).not.toBeVisible();
+    expect(screen.getByText(/Existing value SHA-256:/)).not.toBeVisible();
+    expect(screen.getByText(sourceConflict.created_at)).not.toBeVisible();
     expect(screen.getByText(/does not link feedback to a product, supplier, or batch/i)).toBeVisible();
     expect(screen.queryByText("UNSAFE_RAW_FEEDBACK_SENTINEL")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Apply incoming reference" })).not.toBeInTheDocument();
     expect(calls.filter((call) => call.url.endsWith("/resolve"))).toHaveLength(0);
+
+    await user.click(screen.getByText("Technical details"));
+    expect(screen.getByText("SOURCE_PAYLOAD")).toBeVisible();
+    expect(screen.getByText("cnf_source_01")).toBeVisible();
+    expect(screen.getByText("prv_01")).toBeVisible();
+    expect(screen.getByText("a".repeat(64))).toBeVisible();
+    expect(screen.getByText(sourceConflict.created_at)).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Keep existing" }));
     expect(await screen.findByRole("dialog", { name: "Confirm Keep existing" })).toBeVisible();
@@ -179,8 +260,12 @@ describe("Admin conflict review", () => {
 
     render(<App />);
     await user.click(await screen.findByRole("button", { name: "Conflict Review" }));
-    await user.click(await screen.findByRole("button", { name: "Review conflict cnf_reference_01" }));
-    expect(await screen.findByText("Mapping key: product_id:p-01")).toBeVisible();
+    await user.click(await screen.findByRole("button", { name: "Review conflict 1: Conflicting reference mapping, row 7" }));
+    expect(await screen.findByText("Reference mapping: product_id:p-01")).toBeVisible();
+    expect(await screen.findAllByText("Conflicting reference mapping")).toHaveLength(2);
+    expect(screen.getByText(/Existing value SHA-256:/)).not.toBeVisible();
+    await user.click(screen.getByText("Technical details"));
+    expect(screen.getByText("a".repeat(64))).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Apply incoming reference" }));
     await user.type(screen.getByRole("textbox", { name: "Resolution note" }), "Apply the reviewed reference row");
     await user.click(screen.getByRole("button", { name: "Confirm decision" }));
@@ -194,7 +279,9 @@ describe("Admin conflict review", () => {
       expected_existing_value_hash: "a".repeat(64),
     });
     await waitFor(() => expect(calls.filter((call) => call.url === "/admin/reconciliation/conflicts/cnf_reference_01").length).toBeGreaterThanOrEqual(2));
-    expect(screen.getByText(`Existing value SHA-256: ${"c".repeat(64)}`)).toBeVisible();
+    expect(screen.getByText("c".repeat(64))).not.toBeVisible();
+    await user.click(screen.getByText("Technical details"));
+    expect(screen.getByText("c".repeat(64))).toBeVisible();
   });
 
   it("disables decisions when refreshed details fail and only stale details remain", async () => {
@@ -216,7 +303,7 @@ describe("Admin conflict review", () => {
 
     render(<App />);
     await user.click(await screen.findByRole("button", { name: "Conflict Review" }));
-    await user.click(await screen.findByRole("button", { name: "Review conflict cnf_reference_01" }));
+    await user.click(await screen.findByRole("button", { name: "Review conflict 1: Conflicting reference mapping, row 7" }));
     expect(await screen.findByRole("button", { name: "Apply incoming reference" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Apply incoming reference" }));
     await user.type(screen.getByRole("textbox", { name: "Resolution note" }), "Reviewed before stale refresh");
@@ -248,11 +335,112 @@ describe("Admin conflict review", () => {
     await user.click(await screen.findByRole("button", { name: "Conflict Review" }));
     expect(await screen.findByText(/Loading conflict queue/)).toBeVisible();
     finishList?.(conflictPage([]));
-    await waitFor(() => expect(screen.getByText("No conflicts match these filters.")).toBeVisible());
+    await waitFor(() => expect(screen.getByText("No records match the current filters. Other conflicts may be available under different filters.")).toBeVisible());
 
     denied = true;
     await user.click(screen.getByRole("button", { name: "Refresh queue" }));
     expect(await screen.findByText("You do not have permission to review conflicts.")).toBeVisible();
     expect(screen.queryByRole("button", { name: /Review conflict/ })).not.toBeInTheDocument();
+  });
+
+  it("gives same-kind conflicts on the same row distinct plain-language review names", async () => {
+    const user = userEvent.setup();
+    const anotherPreviewConflict = {
+      ...sourceConflict,
+      conflict_id: "cnf_source_other_preview",
+      preview_id: "prv_other_preview",
+    };
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "/auth/session") return response(200, { user: adminUser, csrf_token: "admin-csrf" });
+      if (url.startsWith("/admin/ingestion/jobs?")) return emptyJobs();
+      if (url.startsWith("/admin/reconciliation/conflicts?")) return conflictPage([sourceConflict, anotherPreviewConflict]);
+      throw new Error(`Unexpected request ${url}`);
+    });
+
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Conflict Review" }));
+    expect(await screen.findByRole("button", { name: "Review conflict 1: Changed source data, row 7" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Review conflict 2: Changed source data, row 7" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /cnf_source_/i })).not.toBeInTheDocument();
+  });
+
+  it("maps conflict kinds and states to human status badges while retaining API enum filters", async () => {
+    const user = userEvent.setup();
+    const calls: string[] = [];
+    let currentConflict = sourceConflict;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      calls.push(url);
+      if (url === "/auth/session") return response(200, { user: adminUser, csrf_token: "admin-csrf" });
+      if (url.startsWith("/admin/ingestion/jobs?")) return emptyJobs();
+      if (url.startsWith("/admin/reconciliation/conflicts?")) {
+        if (url.includes("state=RESOLVED")) currentConflict = { ...sourceConflict, state: "RESOLVED" };
+        else if (url.includes("state=DISMISSED")) currentConflict = { ...referenceConflict, state: "DISMISSED" };
+        else currentConflict = sourceConflict;
+        return conflictPage([currentConflict]);
+      }
+      if (url === `/admin/reconciliation/conflicts/${currentConflict.conflict_id}`) return response(200, currentConflict);
+      throw new Error(`Unexpected request ${url}`);
+    });
+
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Conflict Review" }));
+    const pendingSourceKind = await screen.findByText("Changed source data");
+    expect(pendingSourceKind.closest('[data-status-tone="warning"]')).toBeInTheDocument();
+    expect(screen.getByText("Pending review")).toBeVisible();
+
+    await user.click(screen.getByRole("combobox", { name: "State" }));
+    await user.click(screen.getByRole("option", { name: "Resolved" }));
+    expect(await screen.findByRole("combobox", { name: "State" })).toHaveTextContent("Resolved");
+    expect(await screen.findAllByText("Resolved")).toHaveLength(2);
+    expect(calls).toContain("/admin/reconciliation/conflicts?state=RESOLVED&page=1&page_size=50");
+    await user.click(await screen.findByRole("button", { name: "Review conflict 1: Changed source data, row 7" }));
+    expect(await screen.findByText("This conflict has already been reviewed; no further decision is available.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Keep existing" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Apply incoming reference" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Dismiss conflict" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("combobox", { name: "State" }));
+    await user.click(screen.getByRole("option", { name: "Dismissed" }));
+    expect(await screen.findByText("Conflicting reference mapping")).toBeVisible();
+    expect(await screen.findByRole("combobox", { name: "State" })).toHaveTextContent("Dismissed");
+    expect(await screen.findAllByText("Dismissed")).toHaveLength(2);
+    expect(calls).toContain("/admin/reconciliation/conflicts?state=DISMISSED&page=1&page_size=50");
+  });
+
+  it("offers Reset filters for an empty narrowed page and state, restoring page one and Pending", async () => {
+    const user = userEvent.setup();
+    const calls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      calls.push(url);
+      if (url === "/auth/session") return response(200, { user: adminUser, csrf_token: "admin-csrf" });
+      if (url.startsWith("/admin/ingestion/jobs?")) return emptyJobs();
+      if (url.startsWith("/admin/reconciliation/conflicts?")) {
+        if (url.includes("page=2") || url.includes("state=RESOLVED")) return conflictPage([], 2, 51, 2);
+        return conflictPage([sourceConflict], 1, 51, 2);
+      }
+      throw new Error(`Unexpected request ${url}`);
+    });
+
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Conflict Review" }));
+    await user.click(await screen.findByRole("button", { name: "Next page" }));
+    expect(await screen.findByText("No records match the current filters. Other conflicts may be available under different filters.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Reset filters" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Reset filters" }));
+    expect(await screen.findByRole("button", { name: "Previous page" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Review conflict 1: Changed source data, row 7" })).toBeVisible();
+    expect(calls).toContain("/admin/reconciliation/conflicts?state=PENDING&page=2&page_size=50");
+    expect(calls).toContain("/admin/reconciliation/conflicts?state=PENDING&page=1&page_size=50");
+
+    await user.click(screen.getByRole("combobox", { name: "State" }));
+    await user.click(screen.getByRole("option", { name: "Resolved" }));
+    expect(await screen.findByRole("button", { name: "Reset filters" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Reset filters" }));
+    expect(await screen.findByRole("button", { name: "Review conflict 1: Changed source data, row 7" })).toBeVisible();
+    expect(calls).toContain("/admin/reconciliation/conflicts?state=RESOLVED&page=1&page_size=50");
+    expect(calls.filter((url) => url === "/admin/reconciliation/conflicts?state=PENDING&page=1&page_size=50").length).toBeGreaterThanOrEqual(2);
   });
 });

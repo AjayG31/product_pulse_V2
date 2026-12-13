@@ -37,6 +37,23 @@ const targetUser: ManagedUser = {
   email: "target@example.test",
   must_change_password: false,
 };
+const originalMatchMedia = window.matchMedia;
+
+function setViewport(width: number) {
+  Object.defineProperty(window, "matchMedia", { configurable: true, writable: true, value: vi.fn((query: string) => {
+    const maxWidth = Number(query.match(/max-width:\s*([\d.]+)px/)?.[1]);
+    return {
+      matches: Number.isFinite(maxWidth) && width <= maxWidth,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(() => true),
+    } as MediaQueryList;
+  }) });
+}
 
 function response(status: number, payload: unknown) {
   return { ok: status >= 200 && status < 300, status, json: async () => payload } as Response;
@@ -51,9 +68,40 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
+  if (originalMatchMedia) Object.defineProperty(window, "matchMedia", { configurable: true, writable: true, value: originalMatchMedia });
+  else Reflect.deleteProperty(window, "matchMedia");
 });
 
 describe("Admin user management", () => {
+  it("renders narrow user account cards and keeps account actions keyboard-operable", async () => {
+    setViewport(390);
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "/auth/session") return response(200, { user: adminUser, csrf_token: "admin-csrf" });
+      if (url.startsWith("/admin/ingestion/jobs?")) return emptyJobs();
+      if (url.startsWith("/admin/users?")) return response(200, page([targetUser]));
+      throw new Error(`Unexpected request ${url}`);
+    });
+
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Overview Dashboard" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Open navigation" }));
+    await user.click(await screen.findByRole("button", { name: "User Management" }));
+    const accountCards = await screen.findByRole("list", { name: "User accounts" });
+    expect(screen.queryByRole("table", { name: "User accounts" })).not.toBeInTheDocument();
+    const accountCard = within(accountCards).getByRole("listitem");
+    expect(within(accountCard).getByRole("heading", { name: "target@example.test" })).toBeVisible();
+    expect(within(accountCard).getByText("Role: Business User")).toBeVisible();
+    expect(within(accountCard).getByText("Active")).toBeVisible();
+    expect(within(accountCard).getByText("Must change password: No")).toBeVisible();
+    expect(within(accountCard).getByText(/Created \(UTC\): 2026-11-24T10:00:00.000Z/)).toBeVisible();
+    const resetButton = within(accountCard).getByRole("button", { name: "Reset password for target@example.test" });
+    resetButton.focus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("dialog", { name: "Reset temporary password" })).toBeVisible();
+  });
+
   it("keeps management Admin-only and does not request the user API for a Business User", async () => {
     const calls: string[] = [];
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {

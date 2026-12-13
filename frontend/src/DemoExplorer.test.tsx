@@ -256,6 +256,11 @@ describe("demo product and feedback explorers", () => {
     }
 
     render(<ControlledFeedbackExplorer />);
+    const resultsScroller = await screen.findByRole("region", { name: "Scrollable feedback results" });
+    expect(resultsScroller).toHaveAttribute("tabindex", "0");
+    expect(within(resultsScroller).getByRole("table", { name: "Feedback results" })).toBeVisible();
+    resultsScroller.focus();
+    expect(resultsScroller).toHaveFocus();
     const recordButton = await screen.findByRole("button", { name: "review-focus" });
     await user.click(recordButton);
     expect(await screen.findByRole("heading", { name: "Feedback review-focus" })).toBeVisible();

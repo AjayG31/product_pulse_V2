@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import {
   Alert,
   Box,
@@ -22,13 +22,14 @@ import {
   TableHead,
   TableRow,
   Typography,
+  useMediaQuery,
 } from "@mui/material";
 
 import { useAuth } from "./auth";
 import { apiFetch } from "./api";
 import { ActionButton } from "./components/ui/ActionButton";
 import { JobIdentifierLink } from "./components/ui/JobIdentifierLink";
-import { RefreshIcon } from "./components/ui/AccessibilityFoundation";
+import { RefreshIcon, useAnnounce, visuallyHiddenStyle } from "./components/ui/AccessibilityFoundation";
 import { StatusBadge } from "./components/ui/StatusBadge";
 import { DisabledControlReason } from "./components/ui/DisabledControlReason";
 
@@ -80,6 +81,8 @@ type AdminIngestionJob = {
   status: string;
   processing_mode: ProcessingMode | null;
   created_at: string;
+  started_at?: string | null;
+  completed_at?: string | null;
   counts: {
     total_rows: number;
     accepted_rows: number;
@@ -122,12 +125,65 @@ function processingModeLabel(mode: ProcessingMode | null | ""): string {
   if (mode === "LOCAL_DEMO") return "Local Classification";
   if (mode === "LOCAL_HYBRID") return "Local Hybrid Classification";
   if (mode === "HISTORICAL_BATCH") return "Historical batch";
-  if (mode === "INCREMENTAL_RESPONSES") return "Incremental processing";
+  if (mode === "INCREMENTAL_RESPONSES") return "Incremental responses";
   return "Not applicable";
 }
 
 function stateLabel(state: string): string {
   return state.replaceAll("_", " ").toLowerCase().replace(/^./, (letter) => letter.toUpperCase());
+}
+
+function uploadKindLabel(kind: UploadKind | undefined): string {
+  return KINDS.find((item) => item.value === kind)?.label ?? "Unknown CSV type";
+}
+
+function ingestionStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    QUEUED: "Queued",
+    RUNNING: "In progress",
+    COMPLETED: "Completed",
+    PARTIAL: "Partially completed",
+    FAILED: "Failed",
+  };
+  return labels[status] ?? "Status unavailable";
+}
+
+const RETRY_REASON_COPY: Record<string, { label: string; nextStep: string }> = {
+  ELIGIBLE: { label: "Retry available", nextStep: "Select Retry to ask the server to check eligibility again." },
+  NOT_FAILED: { label: "No retry needed", nextStep: "Review the current status before taking action." },
+  WORK_IN_PROGRESS: { label: "Still processing", nextStep: "Refresh Processing History after processing completes." },
+  NO_RETRYABLE_WORK: { label: "No retryable work", nextStep: "Review the preview outcomes and rejection report, if available." },
+  BLOCKING_CAUSE_UNRESOLVED: { label: "A blocking cause remains", nextStep: "Review the job details and contact support before taking action." },
+  RETRY_POLICY_BLOCKED: { label: "Retry limit reached", nextStep: "Review the error details and contact support for next steps." },
+  PERMANENT_FAILURE: { label: "Not retryable", nextStep: "Review the preview outcomes and rejection report, if available, before taking further action." },
+  OUTCOME_UNKNOWN: { label: "Outcome is unknown", nextStep: "Do not retry. Review the job details before taking action." },
+  NOT_RETRYABLE: { label: "Not retryable", nextStep: "Review the job details and contact support for next steps." },
+};
+
+function retryReasonCopy(reasonCode: string): { label: string; nextStep: string } {
+  return RETRY_REASON_COPY[reasonCode] ?? {
+    label: "Eligibility unavailable",
+    nextStep: "Review technical details and contact support for next steps.",
+  };
+}
+
+function formatHistoryTime(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const timestamp = new Date(value);
+  if (!Number.isFinite(timestamp.getTime())) return null;
+  return new Intl.DateTimeFormat(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "UTC",
+    timeZoneName: "short",
+  }).format(timestamp);
+}
+
+function formatBytes(size: number): string {
+  return `${new Intl.NumberFormat("en").format(size)} ${size === 1 ? "byte" : "bytes"}`;
 }
 
 function parseFirstCsvRecord(source: string): string[] {
@@ -172,6 +228,73 @@ function parseFirstCsvRecord(source: string): string[] {
   return values;
 }
 
+async function readCsvHeader(file: File): Promise<string[]> {
+  const chunkSize = 4096;
+  const headerChunks: Uint8Array[] = [];
+  let headerLength = 0;
+  let offset = 0;
+  let quoted = false;
+  let atFieldStart = true;
+  let skipEscapedQuoteAtNextChunkStart = false;
+  let recordEnded = false;
+
+  while (offset < file.size && !recordEnded) {
+    const length = Math.min(chunkSize, file.size - offset);
+    const bytes = new Uint8Array(await file.slice(offset, offset + length + (offset + length < file.size ? 1 : 0)).arrayBuffer());
+    let consumed = 0;
+    let index = skipEscapedQuoteAtNextChunkStart ? 1 : 0;
+    skipEscapedQuoteAtNextChunkStart = false;
+
+    // A UTF-8 BOM belongs to the header but is not a CSV field character.
+    if (offset === 0 && bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+      index = 3;
+    }
+
+    for (; index < length; index += 1) {
+      const byte = bytes[index];
+      if (quoted) {
+        if (byte === 34) {
+          if (index + 1 < length && bytes[index + 1] === 34) {
+            index += 1;
+          } else if (index + 1 === length && bytes[index + 1] === 34) {
+            skipEscapedQuoteAtNextChunkStart = true;
+          } else {
+            quoted = false;
+          }
+        }
+      } else if (byte === 34 && atFieldStart) {
+        quoted = true;
+        atFieldStart = false;
+      } else if (byte === 44) {
+        atFieldStart = true;
+      } else if (byte === 10 || byte === 13) {
+        recordEnded = true;
+        consumed = index + 1;
+        break;
+      } else {
+        atFieldStart = false;
+      }
+      consumed = index + 1;
+    }
+
+    if (!recordEnded && consumed < length) consumed = length;
+    if (consumed > 0) {
+      const headerPart = bytes.slice(0, consumed);
+      headerChunks.push(headerPart);
+      headerLength += headerPart.length;
+    }
+    offset += length;
+  }
+
+  const headerBytes = new Uint8Array(headerLength);
+  let outputOffset = 0;
+  for (const chunk of headerChunks) {
+    headerBytes.set(chunk, outputOffset);
+    outputOffset += chunk.length;
+  }
+  return parseFirstCsvRecord(new TextDecoder("utf-8", { fatal: true }).decode(headerBytes));
+}
+
 async function safeProblem(response: Response): Promise<string> {
   try {
     const problem = (await response.json()) as { detail?: string };
@@ -184,6 +307,8 @@ async function safeProblem(response: Response): Promise<string> {
 
 export function AdminIngestion() {
   const { csrfToken } = useAuth();
+  const isNarrow = useMediaQuery("(max-width: 767.95px)");
+  const announce = useAnnounce();
   const [kind, setKind] = useState<UploadKind>("REVIEWS");
   const [file, setFile] = useState<File | null>(null);
   const [headers, setHeaders] = useState<string[]>([]);
@@ -204,6 +329,10 @@ export function AdminIngestion() {
   const [jobsTotalPages, setJobsTotalPages] = useState(1);
   const [retryingJobId, setRetryingJobId] = useState("");
   const [jobMessage, setJobMessage] = useState("");
+  const [recoveryRunIds, setRecoveryRunIds] = useState<Record<string, string>>({});
+  const [fileDragActive, setFileDragActive] = useState(false);
+  const [resourcesExpanded, setResourcesExpanded] = useState(false);
+  const [technicalDetailsOpen, setTechnicalDetailsOpen] = useState<Set<string>>(() => new Set());
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const retryKeys = useRef<Record<string, string>>({});
   const [page, setPage] = useState(1);
@@ -266,31 +395,20 @@ export function AdminIngestion() {
         headers: { "X-CSRF-Token": csrfToken, "Idempotency-Key": key },
       });
       if (!response.ok) {
-        let message: string;
         if (response.status === 409) {
-          try {
-            const problem = (await response.json()) as {
-              detail?: string;
-              retry_eligibility?: RetryEligibility;
-            };
-            message = problem.detail ?? "The recovery request is no longer eligible.";
-            if (problem.retry_eligibility?.reason_code) {
-              message = `${message} Current eligibility: ${problem.retry_eligibility.reason_code}.`;
-            }
-          } catch {
-            message = "The recovery request is no longer eligible.";
-          }
           delete retryKeys.current[jobId];
           await loadJobs();
+          setJobMessage("The server no longer allows this retry. Refresh Processing History to check the current status.");
+          return;
         } else {
-          message = await safeProblem(response);
+          throw new Error(await safeProblem(response));
         }
-        throw new Error(message);
       }
       const result = (await response.json()) as { run: { background_job_id: string } };
+      setRecoveryRunIds((current) => ({ ...current, [jobId]: result.run.background_job_id }));
       delete retryKeys.current[jobId];
-      setJobMessage(`Recovery queued as run ${result.run.background_job_id}.`);
       await loadJobs();
+      setJobMessage("Recovery was queued. Processing History has been refreshed.");
     } catch (cause) {
       setJobMessage(cause instanceof Error ? cause.message : "The recovery request could not be completed.");
     } finally {
@@ -298,8 +416,7 @@ export function AdminIngestion() {
     }
   }
 
-  async function chooseFile(event: ChangeEvent<HTMLInputElement>) {
-    const selected = event.target.files?.[0] ?? null;
+  async function selectFile(selected: File | null) {
     setFile(selected);
     setPreview(null);
     setRows([]);
@@ -310,11 +427,10 @@ export function AdminIngestion() {
     setMappings([]);
     setHeaders([]);
     setError("");
+    setPage(1);
     if (!selected) return;
     try {
-      const bytes = await selected.arrayBuffer();
-      const decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-      const parsed = parseFirstCsvRecord(decoded);
+      const parsed = await readCsvHeader(selected);
       if (!parsed.length || parsed.some((header) => !header)) throw new Error("The CSV header must name every source column.");
       setHeaders(parsed);
       setMappings(parsed.map(() => ""));
@@ -322,6 +438,45 @@ export function AdminIngestion() {
       setFile(null);
       setError(cause instanceof Error ? cause.message : "The CSV header could not be read.");
     }
+  }
+
+  async function chooseFile(event: ChangeEvent<HTMLInputElement>) {
+    const selected = event.currentTarget.files?.[0] ?? null;
+    event.currentTarget.value = "";
+    await selectFile(selected);
+  }
+
+  function handleFileDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setFileDragActive(false);
+    if (confirming) return;
+    const selected = event.dataTransfer.files?.[0] ?? null;
+    if (selected) void selectFile(selected);
+  }
+
+  function clearFile() {
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    void selectFile(null);
+    fileInputRef.current?.focus();
+  }
+
+  async function copyJobId(jobId: string) {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is unavailable.");
+      await navigator.clipboard.writeText(jobId);
+      announce("Job ID copied to clipboard.");
+    } catch {
+      announce("Could not copy the Job ID. Open Technical details and select the ID to copy it manually.");
+    }
+  }
+
+  function toggleTechnicalDetails(jobId: string) {
+    setTechnicalDetailsOpen((current) => {
+      const next = new Set(current);
+      if (next.has(jobId)) next.delete(jobId);
+      else next.add(jobId);
+      return next;
+    });
   }
 
   async function createPreview() {
@@ -422,6 +577,24 @@ export function AdminIngestion() {
     }
   }
 
+  const selectedTemplate = KINDS.find((item) => item.value === kind)!;
+  const sampleResources = [
+    { kind: "REVIEWS" as const, label: "Download synthetic Reviews-v2 sample", href: "/samples/local-hybrid-samples-v1/reviews-v2.csv" },
+    { kind: "RETURNS" as const, label: "Download synthetic Returns-v2 sample", href: "/samples/local-hybrid-samples-v1/returns-v2.csv" },
+  ];
+  const primarySample = sampleResources.find((sample) => sample.kind === kind);
+  const additionalSamples = sampleResources.filter((sample) => sample.kind !== kind);
+  const previewDisabled = !file || !mappingValid || loading || confirming;
+  const previewReason = loading
+    ? "Preview validation is in progress."
+    : confirming
+      ? "Import confirmation is in progress."
+      : !file
+        ? "Choose a CSV file before creating a preview."
+        : !mappingValid
+          ? "Map every required source column before creating a preview."
+          : "Your file and required mappings are ready for server validation.";
+
   return (
     <>
     <Card variant="outlined" sx={{ mt: 3 }}>
@@ -431,21 +604,53 @@ export function AdminIngestion() {
           <Stepper activeStep={activeStep} alternativeLabel sx={{ px: { xs: 0, sm: 1 }, overflowX: "auto", "& .MuiStepLabel-label": { fontSize: { xs: 10, sm: 12 } } }}>
             {["Select file", "Map columns", "Validate preview", "Confirm import", "Processing status"].map((label) => <Step key={label}><StepLabel>{label}</StepLabel></Step>)}
           </Stepper>
-          <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
-            {KINDS.map((item) => (
-              <ActionButton key={item.value} component="a" href={`/admin/ingestion/templates/${item.value}`} intent="tertiary" disabled={confirming} disabledReason="Finish import confirmation before opening a template download.">
-                Download {item.label} template
+          <Box aria-label="Resources for selected CSV type">
+            <Typography component="h3" variant="subtitle1">Resources for {selectedTemplate.label}</Typography>
+            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+              <ActionButton component="a" href={`/admin/ingestion/templates/${kind}`} intent="tertiary" disabled={confirming} disabledReason="Finish import confirmation before opening a template download.">
+                Download {selectedTemplate.label} template
               </ActionButton>
-            ))}
-          </Stack>
-          <Box>
-            <Typography component="h3" variant="subtitle1">Synthetic LOCAL_HYBRID samples</Typography>
-            <Typography variant="body2" color="text.secondary">These versioned examples contain synthetic feedback only. Reviews and Returns can be previewed independently.</Typography>
-            <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", mt: 0.5 }}>
-              <ActionButton component="a" href="/samples/local-hybrid-samples-v1/reviews-v2.csv" download intent="tertiary">Download synthetic Reviews-v2 sample</ActionButton>
-              <ActionButton component="a" href="/samples/local-hybrid-samples-v1/returns-v2.csv" download intent="tertiary">Download synthetic Returns-v2 sample</ActionButton>
-              <ActionButton component="a" href="/samples/local-hybrid-samples-v1/manifest.json" download intent="tertiary">Download sample manifest</ActionButton>
+              {primarySample && (
+                <ActionButton component="a" href={primarySample.href} download intent="tertiary" disabled={confirming} disabledReason="Finish import confirmation before opening a sample download.">
+                  {primarySample.label}
+                </ActionButton>
+              )}
             </Stack>
+            {primarySample && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+              This versioned {kind === "REVIEWS" ? "Reviews" : "Returns"} example contains synthetic feedback only. Acknowledgement does not verify data origin; real customer data is not permitted for Local Hybrid processing.
+            </Typography>}
+            <Box sx={{ mt: 1 }}>
+              <ActionButton
+                intent="tertiary"
+                aria-expanded={resourcesExpanded}
+                aria-controls="ingestion-resource-disclosure"
+                onClick={() => setResourcesExpanded((expanded) => !expanded)}
+              >
+                All templates &amp; sample manifest
+              </ActionButton>
+              <Stack
+                id="ingestion-resource-disclosure"
+                direction="row"
+                spacing={1}
+                useFlexGap
+                hidden={!resourcesExpanded}
+                sx={{ display: resourcesExpanded ? "flex" : "none", flexWrap: "wrap", mt: 1 }}
+              >
+                {KINDS.filter((item) => item.value !== kind).map((item) => (
+                  <ActionButton key={item.value} component="a" href={`/admin/ingestion/templates/${item.value}`} intent="tertiary" disabled={confirming} disabledReason="Finish import confirmation before opening a template download.">
+                    Download {item.label} template
+                  </ActionButton>
+                ))}
+                {additionalSamples.map((sample) => (
+                  <ActionButton key={sample.kind} component="a" href={sample.href} download intent="tertiary" disabled={confirming} disabledReason="Finish import confirmation before opening a sample download.">
+                    {sample.label}
+                  </ActionButton>
+                ))}
+                <ActionButton component="a" href="/samples/local-hybrid-samples-v1/manifest.json" download intent="tertiary" disabled={confirming} disabledReason="Finish import confirmation before opening the sample manifest.">
+                  Download sample manifest
+                </ActionButton>
+              </Stack>
+            </Box>
           </Box>
           <DisabledControlReason disabled={confirming} label="CSV type" reason="Wait for import confirmation to finish before changing the CSV type." fullWidth>
           <FormControl fullWidth sx={{ maxWidth: 460 }} disabled={confirming}>
@@ -469,9 +674,53 @@ export function AdminIngestion() {
             </Select>
           </FormControl>
           </DisabledControlReason>
-          <ActionButton intent="secondary" sx={{ alignSelf: "flex-start" }} onClick={() => fileInputRef.current?.click()} disabled={confirming} disabledReason="Wait for import confirmation to finish before choosing another CSV file.">Choose CSV file</ActionButton>
-          <input ref={fileInputRef} hidden type="file" accept=".csv,text/csv" aria-label="CSV file" disabled={confirming} onChange={chooseFile} />
-          {file && <Chip icon={<span aria-hidden="true">✓</span>} label={`Selected file · ${file.name}`} color="success" variant="outlined" sx={{ alignSelf: "flex-start", maxWidth: "100%" }} />}
+          <Box
+            role="group"
+            aria-labelledby="csv-dropzone-title"
+            aria-disabled={confirming || undefined}
+            onClick={(event) => {
+              const target = event.target;
+              if (target instanceof HTMLElement && target.closest("button, input")) return;
+              if (!confirming) fileInputRef.current?.click();
+            }}
+            onDragEnter={(event) => { event.preventDefault(); if (!confirming) setFileDragActive(true); }}
+            onDragOver={(event) => { event.preventDefault(); if (!confirming) setFileDragActive(true); }}
+            onDragLeave={() => setFileDragActive(false)}
+            onDrop={handleFileDrop}
+            sx={{
+              border: "1px dashed",
+              borderColor: fileDragActive ? "primary.main" : "text.secondary",
+              borderRadius: 2,
+              p: 2,
+              bgcolor: fileDragActive ? "action.hover" : "background.paper",
+              cursor: confirming ? "not-allowed" : "pointer",
+              "&:focus-within": { outline: "3px solid", outlineColor: "primary.main", outlineOffset: 2 },
+            }}
+          >
+            <Typography id="csv-dropzone-title" component="h3" variant="subtitle1">Select a CSV file</Typography>
+            <Typography id="csv-dropzone-instructions" variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              Drop a CSV file here, or use the keyboard-accessible file chooser. Only the header is read on this step.
+            </Typography>
+            {file && <Typography variant="body2" sx={{ overflowWrap: "anywhere", mb: 1 }}>
+              Selected file: {file.name} · {formatBytes(file.size)}
+            </Typography>}
+            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+              <ActionButton intent="secondary" onClick={() => fileInputRef.current?.click()} disabled={confirming} disabledReason="Wait for import confirmation to finish before choosing another CSV file.">
+                {file ? "Replace file" : "Choose CSV file"}
+              </ActionButton>
+              {file && <ActionButton intent="tertiary" onClick={clearFile} disabled={confirming} disabledReason="Wait for import confirmation to finish before clearing the selected file.">Clear file</ActionButton>}
+            </Stack>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv,text/csv"
+              aria-label="CSV file"
+              aria-describedby="csv-dropzone-instructions"
+              disabled={confirming}
+              onChange={chooseFile}
+              style={visuallyHiddenStyle}
+            />
+          </Box>
           {headers.length > 0 && (
             <Box>
               <Typography component="h3" variant="h6" sx={{ mb: 1 }}>Map source columns</Typography>
@@ -517,9 +766,12 @@ export function AdminIngestion() {
             </Box>
           )}
           {error && <Alert role="alert" severity="error">{error}</Alert>}
-          <ActionButton intent="primary" onClick={createPreview} disabled={!file || !mappingValid || loading || confirming} disabledReason={loading ? "Preview validation is in progress." : confirming ? "Import confirmation is in progress." : !file ? "Choose a CSV file before creating a preview." : "Map all required source columns before creating a preview."} sx={{ alignSelf: "flex-start" }}>
+          <ActionButton intent="primary" onClick={createPreview} disabled={previewDisabled} disabledReason={previewReason} aria-describedby="preview-readiness-help" sx={{ alignSelf: "flex-start" }}>
             {loading ? "Validating preview…" : "Validate and create preview"}
           </ActionButton>
+          <Typography id="preview-readiness-help" variant="body2" color="text.secondary" aria-live="polite">
+            {previewReason}
+          </Typography>
           {preview && (
             <Box>
               <Stack spacing={1.25}>
@@ -541,6 +793,37 @@ export function AdminIngestion() {
                   Download rejection report
                 </ActionButton>
               )}
+              {isNarrow ? (
+                <Stack role="list" aria-label="Preview row outcomes" spacing={1} sx={{ minWidth: 0, mt: 1.5 }}>
+                  {rows.map((row) => (
+                    <Card key={row.row_number} role="listitem" variant="outlined">
+                      <CardContent>
+                        <Stack spacing={1} sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                          <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}>
+                            <Typography component="h3" variant="subtitle1">Row {row.row_number}</Typography>
+                            <Chip size="small" label={stateLabel(row.row_status)} color={row.row_status === "ACCEPTED" ? "success" : row.row_status === "REJECTED" || row.row_status === "CONFLICT" ? "warning" : "default"} variant="outlined" />
+                          </Stack>
+                          <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}><strong>Source identity:</strong> {row.source_record_id ?? "—"}</Typography>
+                          <Box sx={{ minWidth: 0 }}>
+                            <Typography variant="body2"><strong>Reference outcomes:</strong></Typography>
+                            {row.reference_outcomes?.length ? (
+                              <Stack spacing={0.25} sx={{ mt: 0.25 }}>
+                                {row.reference_outcomes.map((outcome) => (
+                                  <Typography key={`${outcome.reference_type}-${outcome.source_identifier ?? "missing"}`} variant="body2" sx={{ overflowWrap: "anywhere" }}>
+                                    {outcome.reference_type}: {stateLabel(outcome.outcome)}{outcome.source_identifier ? ` · ${outcome.source_identifier}` : ""}
+                                  </Typography>
+                                ))}
+                              </Stack>
+                            ) : <Typography variant="body2">—</Typography>}
+                          </Box>
+                          <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}><strong>Reason:</strong> {(row.rejection_detail ?? row.rejection_codes.join(", ")) || "—"}</Typography>
+                        </Stack>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  {rows.length === 0 && <Typography role="status">No preview rows are available on this page.</Typography>}
+                </Stack>
+              ) : (
               <TableContainer sx={{ mt: 1.5 }}><Table size="small" aria-label="Preview row outcomes">
                 <TableHead><TableRow><TableCell>Row</TableCell><TableCell>Status</TableCell><TableCell>Source identity</TableCell><TableCell>Reference outcomes</TableCell><TableCell>Reason</TableCell></TableRow></TableHead>
                 <TableBody>
@@ -565,6 +848,7 @@ export function AdminIngestion() {
                   ))}
                 </TableBody>
               </Table></TableContainer>
+              )}
               <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
                 <ActionButton intent="secondary" onClick={() => void changePage(page - 1)} disabled={page <= 1 || loading || confirming} disabledReason={loading || confirming ? "Wait for the current import step to finish." : "You are already on the first preview page."}>Previous</ActionButton>
                 <Typography sx={{ alignSelf: "center" }}>Page {page}</Typography>
@@ -625,8 +909,8 @@ export function AdminIngestion() {
               {confirmedJob && (
                 <Alert severity="success" sx={{ mt: 2 }}>
                   {needsProcessingMode(preview.upload_kind)
-                    ? `Import confirmed. Job ${confirmedJob.job_id} is ${confirmedJob.status.toLowerCase()} with ${confirmedJob.counts.persisted_feedback} feedback records persisted.`
-                    : `Reference import confirmed. Job ${confirmedJob.job_id} is ${confirmedJob.status.toLowerCase()}.`}
+                    ? "Import confirmed. Job status is available in Processing History."
+                    : "Reference import confirmed. Job status is available in Processing History."}
                 </Alert>
               )}
             </Box>
@@ -644,33 +928,159 @@ export function AdminIngestion() {
             </ActionButton>
           </Stack>
           {jobsError && <Alert role="alert" severity="error">{jobsError}</Alert>}
-          {jobMessage && <Alert role="status" severity={jobMessage.startsWith("Recovery queued") ? "success" : "info"}>{jobMessage}</Alert>}
+          {jobMessage && <Alert role="status" severity={jobMessage.startsWith("Recovery was queued.") ? "success" : "info"}>{jobMessage}</Alert>}
+          {isNarrow ? (
+            <Stack role="list" aria-label="Processing History" spacing={1} sx={{ minWidth: 0 }}>
+              {jobs.map((job) => (
+                <Card key={job.job_id} role="listitem" variant="outlined">
+                  <CardContent>
+                    <Stack spacing={1.25} sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                      <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap" }}>
+                        <Typography component="h3" variant="subtitle1">{uploadKindLabel(job.upload_kind)}</Typography>
+                        <StatusBadge tone={job.status === "COMPLETED" ? "success" : job.status === "FAILED" ? "error" : job.status === "PARTIAL" ? "warning" : "neutral"}>{ingestionStatusLabel(job.status)}</StatusBadge>
+                      </Stack>
+                      <Typography variant="body2"><strong>Processing mode:</strong> {processingModeLabel(job.processing_mode)}</Typography>
+                      <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
+                        <strong>Progress:</strong> {job.upload_kind?.endsWith("_REFERENCE")
+                          ? `${job.counts.accepted_rows} of ${job.counts.total_rows} reference rows accepted`
+                          : `${job.counts.persisted_feedback} of ${job.counts.total_rows} feedback rows persisted`}
+                      </Typography>
+                      <Stack spacing={0.25}>
+                        <Typography variant="body2">Created: {formatHistoryTime(job.created_at) ?? "Time unavailable"}</Typography>
+                        {job.started_at && <Typography variant="body2">Started: {formatHistoryTime(job.started_at) ?? "Time unavailable"}</Typography>}
+                        {job.completed_at && <Typography variant="body2">Completed: {formatHistoryTime(job.completed_at) ?? "Time unavailable"}</Typography>}
+                      </Stack>
+                      <Box>
+                        <Typography variant="subtitle2">{retryReasonCopy(job.retry_eligibility.reason_code).label}</Typography>
+                        <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>{retryReasonCopy(job.retry_eligibility.reason_code).nextStep}</Typography>
+                      </Box>
+                      <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { xs: "stretch", sm: "flex-start" } }}>
+                        <ActionButton component="a" href={`/admin/ingestion/previews/${encodeURIComponent(job.preview_id)}`} intent="tertiary">
+                          View preview
+                        </ActionButton>
+                        {job.rejection_report?.available && job.rejection_report.href && (
+                          <ActionButton component="a" href={job.rejection_report.href} download intent="secondary">Rejection report</ActionButton>
+                        )}
+                        {job.retry_eligibility.eligible ? (
+                          <ActionButton
+                            intent="secondary"
+                            onClick={() => void retryJob(job.job_id)}
+                            disabled={retryingJobId === job.job_id}
+                            disabledReason="A recovery request for this job is already in progress."
+                          >
+                            {retryingJobId === job.job_id ? "Retrying…" : "Retry"}
+                          </ActionButton>
+                        ) : <Typography variant="body2" sx={{ alignSelf: "center" }}>No retry</Typography>}
+                      </Stack>
+                      <Box>
+                        <ActionButton
+                          size="small"
+                          intent="tertiary"
+                          aria-expanded={technicalDetailsOpen.has(job.job_id)}
+                          aria-controls={`ingestion-mobile-technical-details-${encodeURIComponent(job.job_id)}`}
+                          onClick={() => toggleTechnicalDetails(job.job_id)}
+                        >
+                          Technical details
+                        </ActionButton>
+                        <Stack
+                          id={`ingestion-mobile-technical-details-${encodeURIComponent(job.job_id)}`}
+                          spacing={0.25}
+                          hidden={!technicalDetailsOpen.has(job.job_id)}
+                          sx={{ display: technicalDetailsOpen.has(job.job_id) ? "flex" : "none", mt: 0.5, overflowWrap: "anywhere" }}
+                        >
+                          <Typography variant="caption">Job ID: <JobIdentifierLink href={`/admin/ingestion/previews/${encodeURIComponent(job.preview_id)}`}>{job.job_id}</JobIdentifierLink></Typography>
+                          {recoveryRunIds[job.job_id] && <Typography variant="caption">Latest recovery run ID: <code>{recoveryRunIds[job.job_id]}</code></Typography>}
+                          <ActionButton size="small" intent="tertiary" aria-label={`Copy Job ID ${job.job_id}`} onClick={() => void copyJobId(job.job_id)}>
+                            Copy Job ID
+                          </ActionButton>
+                          <Typography variant="caption">Upload kind: <code>{job.upload_kind ?? "null"}</code></Typography>
+                          <Typography variant="caption">Processing mode: <code>{job.processing_mode ?? "null"}</code></Typography>
+                          <Typography variant="caption">Status: <code>{job.status}</code></Typography>
+                          <Typography variant="caption">Retry eligible: <code>{String(job.retry_eligibility.eligible)}</code></Typography>
+                          <Typography variant="caption">Retry reason: <code>{job.retry_eligibility.reason_code}</code></Typography>
+                          {job.last_error_code && <Typography variant="caption">Error code: <code>{job.last_error_code}</code></Typography>}
+                          <Typography variant="caption">Created at: <code>{job.created_at}</code></Typography>
+                          {job.started_at && <Typography variant="caption">Started at: <code>{job.started_at}</code></Typography>}
+                          {job.completed_at && <Typography variant="caption">Completed at: <code>{job.completed_at}</code></Typography>}
+                        </Stack>
+                      </Box>
+                    </Stack>
+                  </CardContent>
+                </Card>
+              ))}
+              {jobs.length === 0 && !jobsLoading && <Typography role="status">No imports yet. Confirm an import to see its status and next steps here.</Typography>}
+            </Stack>
+          ) : (
           <TableContainer><Table size="small" aria-label="Processing History">
             <TableHead>
               <TableRow>
-                <TableCell>Job</TableCell><TableCell>Upload kind</TableCell><TableCell>Mode</TableCell>
-                <TableCell>Status</TableCell><TableCell>Imported / total</TableCell><TableCell>Created</TableCell><TableCell>Error code</TableCell>
-                <TableCell>Retry eligibility</TableCell><TableCell>Action</TableCell>
+                <TableCell>Job</TableCell><TableCell>Import type</TableCell><TableCell>Processing mode</TableCell>
+                <TableCell>Status</TableCell><TableCell>Progress</TableCell><TableCell>Timeline (UTC)</TableCell>
+                <TableCell>Retry and next step</TableCell><TableCell>Action</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {jobs.map((job) => (
                 <TableRow key={job.job_id}>
                   <TableCell>
-                    <JobIdentifierLink href={`/admin/ingestion/previews/${encodeURIComponent(job.preview_id)}`}>{job.job_id}</JobIdentifierLink>
+                    <ActionButton component="a" href={`/admin/ingestion/previews/${encodeURIComponent(job.preview_id)}`} intent="tertiary">
+                      View preview
+                    </ActionButton>
                     {job.rejection_report?.available && job.rejection_report.href && (
-                      <ActionButton component="a" size="small" href={job.rejection_report.href} download intent="secondary">Report</ActionButton>
+                      <ActionButton component="a" size="small" href={job.rejection_report.href} download intent="secondary">Rejection report</ActionButton>
                     )}
+                    <Box sx={{ mt: 0.5 }}>
+                      <ActionButton
+                        size="small"
+                        intent="tertiary"
+                        aria-expanded={technicalDetailsOpen.has(job.job_id)}
+                        aria-controls={`ingestion-technical-details-${encodeURIComponent(job.job_id)}`}
+                        onClick={() => toggleTechnicalDetails(job.job_id)}
+                      >
+                        Technical details
+                      </ActionButton>
+                      <Stack
+                        id={`ingestion-technical-details-${encodeURIComponent(job.job_id)}`}
+                        spacing={0.25}
+                        hidden={!technicalDetailsOpen.has(job.job_id)}
+                        sx={{ display: technicalDetailsOpen.has(job.job_id) ? "flex" : "none", mt: 0.5, overflowWrap: "anywhere" }}
+                      >
+                        <Typography variant="caption">Job ID: <JobIdentifierLink href={`/admin/ingestion/previews/${encodeURIComponent(job.preview_id)}`}>{job.job_id}</JobIdentifierLink></Typography>
+                        {recoveryRunIds[job.job_id] && <Typography variant="caption">Latest recovery run ID: <code>{recoveryRunIds[job.job_id]}</code></Typography>}
+                        <ActionButton size="small" intent="tertiary" aria-label={`Copy Job ID ${job.job_id}`} onClick={() => void copyJobId(job.job_id)}>
+                          Copy Job ID
+                        </ActionButton>
+                        <Typography variant="caption">Upload kind: <code>{job.upload_kind ?? "null"}</code></Typography>
+                        <Typography variant="caption">Processing mode: <code>{job.processing_mode ?? "null"}</code></Typography>
+                        <Typography variant="caption">Status: <code>{job.status}</code></Typography>
+                        <Typography variant="caption">Retry eligible: <code>{String(job.retry_eligibility.eligible)}</code></Typography>
+                        <Typography variant="caption">Retry reason: <code>{job.retry_eligibility.reason_code}</code></Typography>
+                        {job.last_error_code && <Typography variant="caption">Error code: <code>{job.last_error_code}</code></Typography>}
+                        <Typography variant="caption">Created at: <code>{job.created_at}</code></Typography>
+                        {job.started_at && <Typography variant="caption">Started at: <code>{job.started_at}</code></Typography>}
+                        {job.completed_at && <Typography variant="caption">Completed at: <code>{job.completed_at}</code></Typography>}
+                      </Stack>
+                    </Box>
                   </TableCell>
-                  <TableCell>{job.upload_kind ?? "—"}</TableCell>
+                  <TableCell>{uploadKindLabel(job.upload_kind)}</TableCell>
                   <TableCell>{processingModeLabel(job.processing_mode)}</TableCell>
-                  <TableCell><StatusBadge tone={job.status === "COMPLETED" ? "success" : job.status === "FAILED" ? "error" : job.status === "PARTIAL" ? "warning" : "neutral"}>{stateLabel(job.status)}</StatusBadge></TableCell>
+                  <TableCell><StatusBadge tone={job.status === "COMPLETED" ? "success" : job.status === "FAILED" ? "error" : job.status === "PARTIAL" ? "warning" : "neutral"}>{ingestionStatusLabel(job.status)}</StatusBadge></TableCell>
                   <TableCell>
-                    {(job.upload_kind?.endsWith("_REFERENCE") ? job.counts.accepted_rows : job.counts.persisted_feedback)}/{job.counts.total_rows}
+                    {job.upload_kind?.endsWith("_REFERENCE")
+                      ? `${job.counts.accepted_rows} of ${job.counts.total_rows} reference rows accepted`
+                      : `${job.counts.persisted_feedback} of ${job.counts.total_rows} feedback rows persisted`}
                   </TableCell>
-                  <TableCell>{job.created_at}</TableCell>
-                  <TableCell>{job.last_error_code ?? "—"}</TableCell>
-                  <TableCell>{job.retry_eligibility.reason_code}</TableCell>
+                  <TableCell>
+                    <Stack spacing={0.25}>
+                      <Typography variant="body2">Created: {formatHistoryTime(job.created_at) ?? "Time unavailable"}</Typography>
+                      {job.started_at && <Typography variant="body2">Started: {formatHistoryTime(job.started_at) ?? "Time unavailable"}</Typography>}
+                      {job.completed_at && <Typography variant="body2">Completed: {formatHistoryTime(job.completed_at) ?? "Time unavailable"}</Typography>}
+                    </Stack>
+                  </TableCell>
+                  <TableCell>
+                    <Typography variant="subtitle2">{retryReasonCopy(job.retry_eligibility.reason_code).label}</Typography>
+                    <Typography variant="body2" color="text.secondary">{retryReasonCopy(job.retry_eligibility.reason_code).nextStep}</Typography>
+                  </TableCell>
                   <TableCell>
                     {job.retry_eligibility.eligible && (
                       <ActionButton
@@ -683,15 +1093,16 @@ export function AdminIngestion() {
                         {retryingJobId === job.job_id ? "Retrying…" : "Retry"}
                       </ActionButton>
                     )}
-                    {!job.retry_eligibility.eligible && "—"}
+                    {!job.retry_eligibility.eligible && <Typography variant="body2">No retry</Typography>}
                   </TableCell>
                 </TableRow>
               ))}
               {jobs.length === 0 && !jobsLoading && (
-                <TableRow><TableCell colSpan={9}>No ingestion jobs found.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={8}>No imports yet. Confirm an import to see its status and next steps here.</TableCell></TableRow>
               )}
             </TableBody>
           </Table></TableContainer>
+          )}
           <Stack direction="row" spacing={1}>
             <ActionButton intent="secondary" onClick={() => void loadJobs(jobsPage - 1)} disabled={jobsPage <= 1 || jobsLoading} disabledReason={jobsLoading ? "Processing history is loading." : "You are already on the first jobs page."}>Previous jobs</ActionButton>
             <Typography sx={{ alignSelf: "center" }}>Page {jobsPage} of {jobsTotalPages}</Typography>

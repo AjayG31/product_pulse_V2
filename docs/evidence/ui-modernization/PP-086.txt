@@ -1,0 +1,43 @@
+PP-086 — Narrow-screen Admin summaries and responsive audit
+Date: 13 December 2026
+Source baseline: `1203bbf` (merged Phase 3 PP-083)
+Ticket status: Done
+
+## Responsive implementation
+
+- `frontend/src/conflicts.tsx`: below 768 CSS px, the Conflict Review table becomes labeled summary cards with kind/state badges, source or mapping key, import row, compact UTC creation time, and the existing review action. The desktop table stays in the wide branch and includes the same compact UTC creation time. Full ISO creation time remains in Technical details.
+- `frontend/src/users.tsx`: below 768 CSS px, User Management becomes account cards showing email, role, status, temporary-password-change state, creation time, and the existing reset/deactivate actions. The desktop table stays in the wide branch.
+- `frontend/src/ingestion.tsx`: below 768 CSS px, Ingestion Preview outcomes become cards showing row number, status, source identity, each reference outcome, and reason. Processing History becomes cards showing import kind/mode, status, progress counts, timeline, retry guidance, existing actions, and the expandable Technical details with Job ID/copy/recovery run ID. The desktop tables stay in the wide branch.
+- Conflict Review, User Management, and Ingestion share the existing 1024 CSS-px analytical/shell narrow behavior. Product Intelligence and Feedback Explorer already render their narrow single-pane/detail layouts below 1024 CSS px; this ticket keeps those routes and selected detail/back behavior intact.
+- Sign-In remains the existing full-width form within a responsive MUI container; no authentication behavior changed.
+
+## Acceptance checks
+
+| Criterion | Automated evidence | Result |
+|---|---|---|
+| AC1 — Responsive Admin data | RTL sets `matchMedia` to 390 CSS px. `ConflictReview.test.tsx` checks labeled conflict cards, essential values, badges, compact UTC creation times, and keyboard activation of Review; the desktop case also checks the compact time while full ISO stays hidden until Technical details opens. `UserManagement.test.tsx` checks user cards and keyboard activation of Reset password. `App.test.tsx` follows the five-step preview flow and checks preview-outcome and Processing History cards, summary counts/times/actions, and keyboard Technical details. Existing desktop tests still exercise table branches. | Pass |
+| AC2 — No page-level overflow at required viewports | Branches select cards below 768 CSS px and preserve desktop tables at 1024/1440. Browser measurements compare `document.documentElement.scrollWidth` with `clientWidth` for all seven screens at all four viewport equivalents; each had 0px page-level overflow. Feedback Explorer’s 667px table remains inside its 341px horizontal scroller at 390px. | Pass |
+| AC3 — Analytical continuity and Sign-In | `App.test.tsx` checks the 390px Sign-In Email → Password → Sign In focus order. `DemoExplorer.test.tsx` covers narrow Product Intelligence/Feedback Explorer detail selection, Back/focus return, and routes. Browser checks verified the Feedback Explorer scroller takes keyboard focus and ArrowRight changes `scrollLeft` from 0 to 40; Sign-In fits all tested widths and its keyboard focus reaches Sign In. | Pass |
+| AC4 — Scope | Presentation and RTL changes only. No API, role authorization, route/privacy, ingestion confirmation, conflict decision, user lifecycle, authentication, or gated-feature logic changed. Independent review found and corrected the missing Conflict Review timestamp; final source review found no remaining issue. | Pass |
+
+## Focused commands and results
+
+- `npm.cmd test -- --run frontend/src/ConflictReview.test.tsx frontend/src/UserManagement.test.tsx frontend/src/App.test.tsx frontend/src/DemoExplorer.test.tsx --reporter=dot` — **Pass**, 4 files and 46/46 tests (32.88 seconds, final run after the conflict timestamp fix).
+- `npm.cmd run build` — **Pass**, TypeScript and Vite production build succeeded; 1,389 modules transformed. Main minified JS asset: 1,187.87 kB (345.69 kB gzip). Vite emitted its existing >500 kB chunk advisory; the build passed.
+- `git diff --check` — **Pass**, exit 0, with only the unrelated `skills-lock.json` LF-to-CRLF notice.
+
+## Manual browser matrix — 13 December 2026
+
+The user supplied `http://localhost:5173/?classifier_provider=LOCAL_HYBRID&taxonomy_version_id=tax_local_demo_apparel_v1` and confirmed the synthetic demo data is already ingested. The Admin role was confirmed by the Admin-only Conflict Review and User Management navigation entries. All six authenticated screens showed 0px page-level horizontal overflow at every viewport. Sign-In showed 0px page-level overflow at every viewport. At 390×844, the Feedback Explorer table has a 341px contained results wrapper and a 667px table (`overflow-x:auto`); its `role=region`, accessible name **Scrollable feedback results**, `tabIndex=0`, and visible focus style were verified after hot reload. Keyboard ArrowRight focused the region and moved `scrollLeft` from 0 to 40. The Sign-In tab order at 390×844 is Email → Password → Sign In. No credentials or customer feedback text were collected or recorded.
+
+| Screen | Role to review | 1440×900 | 1024×768 | 390×844 | 200% zoom / 720×450 equivalent |
+|---|---|---|---|---|---|
+| Overview Dashboard | Admin | 0px page overflow | 0px page overflow | 0px page overflow | 0px page overflow |
+| Product Intelligence | Admin | 0px page overflow | 0px page overflow | 0px page overflow | 0px page overflow |
+| Feedback Explorer | Admin | 0px page overflow | 0px page overflow | 0px page overflow; results wrapper 341px / table 667px | 0px page overflow |
+| Data Ingestion and preview/history | Admin | 0px page overflow | 0px page overflow | 0px page overflow | 0px page overflow |
+| Conflict Review | Admin | 0px page overflow | 0px page overflow | 0px page overflow | 0px page overflow |
+| User Management | Admin | 0px page overflow | 0px page overflow | 0px page overflow | 0px page overflow |
+| Sign-In | Unauthenticated | 0px page overflow | 0px page overflow | 0px page overflow | 0px page overflow; two fields and Sign In action present |
+
+For each browser cell, measurements used `document.documentElement.scrollWidth` against `clientWidth`; all seven screens matched at 1440×900, 1024×768, 390×844, and 720×450. User and feedback data were inspected only for layout/action visibility and are not copied into this report. The Feedback Explorer table is the only contained horizontal scroller observed; it has a keyboard-accessible name, focus, and ArrowRight scroll. Independent review found that `created_at` had been removed from Conflict Review summaries; the implementation now restores compact UTC creation time to both layouts. The final review confirmed no remaining issue.

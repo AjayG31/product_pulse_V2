@@ -19,6 +19,7 @@ import {
   TableRow,
   TextField,
   Typography,
+  useMediaQuery,
 } from "@mui/material";
 
 import { useAuth } from "./auth";
@@ -60,6 +61,39 @@ function safeLabel(value: string | null | undefined): string {
   return value ?? "—";
 }
 
+function formatConflictCreatedAt(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Time unavailable";
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  const hours = String(date.getUTCHours()).padStart(2, "0");
+  const minutes = String(date.getUTCMinutes()).padStart(2, "0");
+  return `${year}-${month}-${day} ${hours}:${minutes} UTC`;
+}
+
+function conflictKindLabel(kind: ConflictKind): string {
+  return kind === "SOURCE_PAYLOAD" ? "Changed source data" : "Conflicting reference mapping";
+}
+
+function conflictKindTone(kind: ConflictKind): "warning" | "neutral" {
+  return kind === "SOURCE_PAYLOAD" ? "warning" : "neutral";
+}
+
+function conflictStateLabel(state: ConflictState): string {
+  switch (state) {
+    case "PENDING": return "Pending review";
+    case "RESOLVED": return "Resolved";
+    case "DISMISSED": return "Dismissed";
+  }
+}
+
+function conflictStateTone(state: ConflictState): "success" | "warning" | "neutral" {
+  if (state === "PENDING") return "warning";
+  if (state === "RESOLVED") return "success";
+  return "neutral";
+}
+
 function decisionLabel(decision: ConflictDecision): string {
   switch (decision) {
     case "KEEP_EXISTING":
@@ -86,6 +120,7 @@ async function apiError(response: Response): Promise<string> {
 
 export function AdminConflictReview() {
   const { csrfToken } = useAuth();
+  const isNarrow = useMediaQuery("(max-width: 767.95px)");
   const [kindFilter, setKindFilter] = useState<"" | ConflictKind>("");
   const [stateFilter, setStateFilter] = useState<ConflictState>("PENDING");
   const [pageNumber, setPageNumber] = useState(1);
@@ -112,6 +147,14 @@ export function AdminConflictReview() {
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+
+  const filtersAreNarrowed = kindFilter !== "" || stateFilter !== "PENDING" || pageNumber !== 1;
+
+  function resetFilters() {
+    setKindFilter("");
+    setStateFilter("PENDING");
+    setPageNumber(1);
+  }
 
   useEffect(() => {
     let active = true;
@@ -255,11 +298,13 @@ export function AdminConflictReview() {
                   labelId="conflict-kind-label"
                   label="Conflict kind"
                   value={kindFilter}
+                  displayEmpty
+                  renderValue={(selected) => selected ? conflictKindLabel(selected as ConflictKind) : "All conflict kinds"}
                   onChange={(event) => { setKindFilter(event.target.value as "" | ConflictKind); setPageNumber(1); }}
                 >
-                  <MenuItem value="">All kinds</MenuItem>
-                  <MenuItem value="SOURCE_PAYLOAD">Source payload</MenuItem>
-                  <MenuItem value="REFERENCE_MAPPING">Reference mapping</MenuItem>
+                  <MenuItem value="">All conflict kinds</MenuItem>
+                  <MenuItem value="SOURCE_PAYLOAD">Changed source data</MenuItem>
+                  <MenuItem value="REFERENCE_MAPPING">Conflicting reference mapping</MenuItem>
                 </Select>
               </FormControl>
               <FormControl size="small" sx={{ minWidth: 220 }}>
@@ -281,14 +326,56 @@ export function AdminConflictReview() {
             {queueError && <Alert severity="error">{queueError}</Alert>}
             {queueStale && <Alert severity="warning">Showing the last successful queue result; it may be stale.</Alert>}
             {!queueLoading && !queueError && conflicts.length === 0 && (
-              <Typography role="status">No conflicts match these filters.</Typography>
+              <Card component="section" variant="outlined" aria-labelledby="conflict-empty-heading">
+                <CardContent>
+                  <Stack spacing={1}>
+                    <Typography id="conflict-empty-heading" component="h3" variant="h6">Conflict review queue</Typography>
+                    <Typography>This Admin queue contains conflicting source or reference values that need review.</Typography>
+                    <Typography role="status">No records match the current filters. Other conflicts may be available under different filters.</Typography>
+                    {filtersAreNarrowed && (
+                      <div>
+                        <ActionButton intent="secondary" onClick={resetFilters}>Reset filters</ActionButton>
+                      </div>
+                    )}
+                  </Stack>
+                </CardContent>
+              </Card>
             )}
             {!queueLoading && conflicts.length > 0 && (
               <>
+                {isNarrow ? (
+                  <Stack role="list" aria-label="Conflict queue" spacing={1} sx={{ minWidth: 0 }}>
+                    {conflicts.map((conflict, index) => (
+                      <Card key={conflict.conflict_id} role="listitem" variant="outlined">
+                        <CardContent>
+                          <Stack spacing={1} sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                            <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap" }}>
+                              <StatusBadge tone={conflictKindTone(conflict.conflict_kind)}>{conflictKindLabel(conflict.conflict_kind)}</StatusBadge>
+                              <StatusBadge tone={conflictStateTone(conflict.state)}>{conflictStateLabel(conflict.state)}</StatusBadge>
+                            </Stack>
+                            <Typography variant="body2"><strong>Source or mapping key:</strong> {safeLabel(conflict.source_record_id ?? conflict.mapping_key)}</Typography>
+                            <Typography variant="body2"><strong>Import row:</strong> {conflict.row_number}</Typography>
+                            <Typography variant="body2"><strong>Created (UTC):</strong> {formatConflictCreatedAt(conflict.created_at)}</Typography>
+                            <ActionButton intent="secondary" onClick={() => {
+                              setSelectedId(conflict.conflict_id);
+                              setDetail(null);
+                              setDetailStale(false);
+                              setSelectedDecision(null);
+                              setResolutionNote("");
+                              setSuccessMessage("");
+                              setActionError("");
+                            }} aria-label={`Review conflict ${index + 1}: ${conflictKindLabel(conflict.conflict_kind)}, row ${conflict.row_number}`}>
+                              Review
+                            </ActionButton>
+                          </Stack>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </Stack>
+                ) : (
                 <Table size="small" aria-label="Conflict queue">
                   <TableHead>
                     <TableRow>
-                      <TableCell>Conflict ID</TableCell>
                       <TableCell>Kind</TableCell>
                       <TableCell>Source or mapping key</TableCell>
                       <TableCell>State</TableCell>
@@ -297,13 +384,12 @@ export function AdminConflictReview() {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {conflicts.map((conflict) => (
+                    {conflicts.map((conflict, index) => (
                       <TableRow key={conflict.conflict_id}>
-                        <TableCell>{conflict.conflict_id}</TableCell>
-                        <TableCell>{conflict.conflict_kind}</TableCell>
+                        <TableCell><StatusBadge tone={conflictKindTone(conflict.conflict_kind)}>{conflictKindLabel(conflict.conflict_kind)}</StatusBadge></TableCell>
                         <TableCell>{safeLabel(conflict.source_record_id ?? conflict.mapping_key)}</TableCell>
-                        <TableCell><StatusBadge tone={conflict.state === "PENDING" ? "warning" : conflict.state === "RESOLVED" ? "success" : "neutral"}>{conflict.state}</StatusBadge></TableCell>
-                        <TableCell>{conflict.created_at} (UTC)</TableCell>
+                        <TableCell><StatusBadge tone={conflictStateTone(conflict.state)}>{conflictStateLabel(conflict.state)}</StatusBadge></TableCell>
+                        <TableCell>{formatConflictCreatedAt(conflict.created_at)}</TableCell>
                         <TableCell>
                           <ActionButton intent="secondary" onClick={() => {
                             setSelectedId(conflict.conflict_id);
@@ -313,7 +399,7 @@ export function AdminConflictReview() {
                             setResolutionNote("");
                             setSuccessMessage("");
                             setActionError("");
-                          }} aria-label={`Review conflict ${conflict.conflict_id}`}>
+                          }} aria-label={`Review conflict ${index + 1}: ${conflictKindLabel(conflict.conflict_kind)}, row ${conflict.row_number}`}>
                             Review
                           </ActionButton>
                         </TableCell>
@@ -321,6 +407,7 @@ export function AdminConflictReview() {
                     ))}
                   </TableBody>
                 </Table>
+                )}
                 <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                   <ActionButton intent="secondary" onClick={() => setPageNumber((value) => Math.max(1, value - 1))} disabled={queueLoading || pageInfo.page <= 1} disabledReason={queueLoading ? "Wait for the conflict queue to finish loading." : "You are already on the first page."}>
                     Previous page
@@ -349,22 +436,33 @@ export function AdminConflictReview() {
               {detail && !detailLoading && (
                 <>
                   <Stack spacing={0.5}>
-                    <Typography>Conflict: {detail.conflict_id}</Typography>
-                    <Typography>Kind: {detail.conflict_kind}</Typography>
-                    <Typography>State: {detail.state}</Typography>
-                    <Typography>Preview: {detail.preview_id}</Typography>
+                    <Typography>Kind: <StatusBadge tone={conflictKindTone(detail.conflict_kind)}>{conflictKindLabel(detail.conflict_kind)}</StatusBadge></Typography>
+                    <Typography>State: <StatusBadge tone={conflictStateTone(detail.state)}>{conflictStateLabel(detail.state)}</StatusBadge></Typography>
                     <Typography>Row: {detail.row_number}</Typography>
-                    <Typography>Source type: {safeLabel(detail.source_type)}</Typography>
-                    <Typography>Source record ID: {safeLabel(detail.source_record_id)}</Typography>
-                    <Typography>Existing feedback ID: {safeLabel(detail.existing_feedback_id)}</Typography>
-                    <Typography>Mapping key: {safeLabel(detail.mapping_key)}</Typography>
-                    <Typography>Existing value SHA-256: {safeLabel(detail.existing_value_hash)}</Typography>
-                    <Typography>Incoming value SHA-256: {safeLabel(detail.incoming_value_hash)}</Typography>
-                    <Typography>Created: {detail.created_at} (UTC)</Typography>
+                    {detail.source_record_id && <Typography>Source record: {detail.source_record_id}</Typography>}
+                    {detail.mapping_key && <Typography>Reference mapping: {detail.mapping_key}</Typography>}
+                    {detail.source_type && <Typography>Source type: {detail.source_type === "REVIEW" ? "Review" : detail.source_type === "RETURN" ? "Return" : detail.source_type}</Typography>}
                     {detail.resolution_note && <Typography>Resolution note: {detail.resolution_note}</Typography>}
-                    {detail.resolved_by && <Typography>Reviewed by: {detail.resolved_by}</Typography>}
-                    {detail.resolved_at && <Typography>Reviewed at: {detail.resolved_at} (UTC)</Typography>}
                   </Stack>
+                  <details>
+                    <summary>Technical details</summary>
+                    <Stack spacing={0.5} sx={{ mt: 1 }}>
+                      <Typography>Conflict ID: <code>{detail.conflict_id}</code></Typography>
+                      <Typography>Preview ID: <code>{detail.preview_id}</code></Typography>
+                      <Typography>Conflict kind: <code>{detail.conflict_kind}</code></Typography>
+                      <Typography>State: <code>{detail.state}</code></Typography>
+                      {detail.source_type && <Typography>Source type: <code>{detail.source_type}</code></Typography>}
+                      {detail.source_record_id && <Typography>Source record ID: <code>{detail.source_record_id}</code></Typography>}
+                      {detail.existing_feedback_id && <Typography>Existing feedback ID: <code>{detail.existing_feedback_id}</code></Typography>}
+                      {detail.mapping_key && <Typography>Mapping key: <code>{detail.mapping_key}</code></Typography>}
+                      <Typography>Row number: <code>{detail.row_number}</code></Typography>
+                      <Typography>Existing value SHA-256: <code>{safeLabel(detail.existing_value_hash)}</code></Typography>
+                      <Typography>Incoming value SHA-256: <code>{safeLabel(detail.incoming_value_hash)}</code></Typography>
+                      <Typography>Created at: <code>{detail.created_at}</code></Typography>
+                      {detail.resolved_by && <Typography>Reviewed by: <code>{detail.resolved_by}</code></Typography>}
+                      {detail.resolved_at && <Typography>Reviewed at: <code>{detail.resolved_at}</code></Typography>}
+                    </Stack>
+                  </details>
                   <Alert severity="info">
                     Conflict resolution records a decision about this import row. It does not link feedback to a product, supplier, or batch.
                     Use the separate linkage reconciliation workflow for linkage changes.

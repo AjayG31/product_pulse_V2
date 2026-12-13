@@ -19,6 +19,7 @@ import {
   TableRow,
   TextField,
   Typography,
+  useMediaQuery,
 } from "@mui/material";
 
 import { useAuth, type PublicUser } from "./auth";
@@ -65,6 +66,7 @@ function statusLabel(status: UserStatus): string {
 
 export function AdminUserManagement() {
   const { user, csrfToken } = useAuth();
+  const isNarrow = useMediaQuery("(max-width: 767.95px)");
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [pageInfo, setPageInfo] = useState<UserPage["page"]>({
     page: 1,
@@ -314,6 +316,35 @@ export function AdminUserManagement() {
             {!loading && !loadError && users.length === 0 && <Typography role="status">No user accounts match these filters.</Typography>}
             {users.length > 0 && (
               <>
+                {isNarrow ? (
+                  <Stack role="list" aria-label="User accounts" spacing={1} sx={{ minWidth: 0 }}>
+                    {users.map((managedUser) => (
+                      <Card key={managedUser.user_id} role="listitem" variant="outlined">
+                        <CardContent>
+                          <Stack spacing={1} sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                            <Typography component="h3" variant="subtitle1" sx={{ overflowWrap: "anywhere" }}>{managedUser.email}</Typography>
+                            <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
+                              <Typography variant="body2">Role: {roleLabel(managedUser.role)}</Typography>
+                              <StatusBadge tone={managedUser.status === "ACTIVE" ? "success" : "neutral"}>{statusLabel(managedUser.status)}</StatusBadge>
+                            </Stack>
+                            <Typography variant="body2">Must change password: {managedUser.must_change_password ? "Yes" : "No"}</Typography>
+                            <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>Created (UTC): {managedUser.created_at}</Typography>
+                            <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+                              <ActionButton intent="secondary" onClick={() => openReset(managedUser)} disabled={actionsDisabled} disabledReason={actionsDisabledReason} aria-label={`Reset password for ${managedUser.email}`}>
+                                Reset password
+                              </ActionButton>
+                              {managedUser.status === "ACTIVE" && (
+                                <ActionButton intent="destructive" onClick={() => { setDeactivateTarget(managedUser); setDeactivateError(""); }} disabled={actionsDisabled} disabledReason={actionsDisabledReason} aria-label={`Deactivate ${managedUser.email}`}>
+                                  Deactivate
+                                </ActionButton>
+                              )}
+                            </Stack>
+                          </Stack>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </Stack>
+                ) : (
                 <Table size="small" aria-label="User accounts">
                   <TableHead>
                     <TableRow>
@@ -349,6 +380,7 @@ export function AdminUserManagement() {
                     ))}
                   </TableBody>
                 </Table>
+                )}
                 <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                   <ActionButton intent="secondary" onClick={() => setPageNumber((value) => Math.max(1, value - 1))} disabled={loading || pageInfo.page <= 1} disabledReason={loading ? "User accounts are loading." : "You are already on the first page."}>Previous page</ActionButton>
                   <Typography aria-live="polite">Page {pageInfo.page} of {Math.max(1, pageInfo.total_pages)} ({pageInfo.total_items} users)</Typography>

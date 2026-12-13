@@ -51,10 +51,10 @@ On 11 December 2026, the Product Owner directed removal of the static â€œLocal Â
 
 The review found no API or authorization changes, new security issue, or gated surface activation. Admin/Business User separation remains enforced by existing role/backend behavior; provider/taxonomy isolation, LOCAL_HYBRID synthetic-only boundaries, Phase 1B 401 handling, five-step CSV preview/confirmation, and out-of-band temporary-password handoff remain in place. Alerts & Incidents, lifecycle actions, detection triggers, notifications, and unexposed Admin settings remain absent. The client does not derive unverified rates, render feedback as raw HTML, or serialize feedback text into URLs.
 
-No test was skipped in the automated suites. Authenticated 200% zoom/table overflow review and complete responsive WCAG 2.2 AA QA remain open for the later acceptance scope. `docs/evidence/security/PP-074.txt` remains the source for the separate PP-074 backend-auth check, which was unavailable; this milestone does not infer it passed.
+No test was skipped in the automated suites. At the Phase 2 close on 11 December, authenticated 200% zoom/table overflow review and complete responsive WCAG 2.2 AA QA remained for the later acceptance scope; PP-086 and PP-087 completed that Phase 4 work, recorded in [Phase 4 QA](phase-4-admin-workbench-qa.md). `docs/evidence/security/PP-074.txt` remains the source for the separate PP-074 backend-auth check, which was unavailable; this milestone does not infer it passed.
 
-## Hold point
+## Phase 2 handoff to Phase 3
 
-PP-077 is Done with automated and manual acceptance evidence. Phase 3 may proceed under the separately authorized milestone; stop for its visual review before Phase 4.
+PP-077 was Done with automated and manual acceptance evidence at Phase 2 close. Phase 3 proceeded under its separately authorized milestone; its planned visual review hold was cleared on 13 December before Phase 4 was authorized. See [Phase 4 QA](phase-4-admin-workbench-qa.md).
 
 The requested optional tooling root-cause follow-up is limited to a proposal: consider adding a repository-owned axe accessibility check and a CI guard for feature color literals. `jest-axe` is absent and no a11y lint check was found; this milestone used equivalent tests and source guards, and did not change dependencies, lint rules, build scripts, or CI.

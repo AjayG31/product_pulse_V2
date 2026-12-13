@@ -1,0 +1,35 @@
+PP-085 — Conflict Review defaults, empty states, labels, and technical disclosure
+Date: 13 December 2026
+Source baseline: `1203bbf` (merged Phase 3 PP-083)
+Ticket status: Done
+
+## Scope delivered
+
+- `frontend/src/conflicts.tsx` now displays an explicit **All conflict kinds** default while keeping Pending as the default state. The default list request omits `conflict_kind`; narrowed requests use the existing `SOURCE_PAYLOAD` / `REFERENCE_MAPPING` enum values.
+- The empty queue explains that it is the Admin review queue for conflicting source or reference values, says that no records match current filters, and avoids claiming that no conflicts exist globally. **Reset filters** appears for narrowed kind, state, or page selection and restores Pending, all kinds, and page 1.
+- Conflict kinds and states in both the queue and detail panel use `<StatusBadge />` with plain-language labels. Each queue action has a distinguishable accessible name built from its visible-page position, plain kind label, and row number; technical IDs stay in the disclosure. A regression fixture confirms two same-kind conflicts at the same row still have distinct names. Existing API enum values and reconciliation behavior are unchanged.
+- Conflict and preview IDs, raw kind/state enums, source and feedback identifiers, hashes, and full timestamps are in a native, collapsed-by-default **Technical details** disclosure. The summary keeps the readable conflict label, current state badge, row, safe source/mapping detail, resolution note, and existing permitted actions.
+- No feedback payload comparison/diff was created. The Phase 1A constraint remains: field-level comparison data is unavailable; full hashes remain technical details.
+
+## Acceptance evidence
+
+| Criterion | Evidence | Result |
+|---|---|---|
+| AC1 — Clear defaults and API values | RTL verifies displayed **All conflict kinds**, initial `state=PENDING&page=1&page_size=50` request with no `conflict_kind`, and narrowed `conflict_kind=REFERENCE_MAPPING` request. State narrowing also retains exact `RESOLVED` / `DISMISSED` query values. | Pass |
+| AC2 — Structured empty state and reset | RTL verifies Admin queue explanation, current-filter-specific empty copy, no global-zero claim, reset for narrowed conflict kind/state/page, and reset to Pending/all kinds/page 1. | Pass |
+| AC3 — Human status labels | RTL verifies queue and detail `<StatusBadge />` semantics for both conflict kinds and all three states (Changed source data, Conflicting reference mapping, Pending review, Resolved, Dismissed); filters remain backend enum values. Queue review buttons expose distinct page-position, kind, and row accessible names without technical IDs, including two same-kind conflicts on the same row. | Pass |
+| AC4 — Technical disclosure | RTL verifies raw enum values, full conflict/preview IDs, hashes, and full timestamps are visually hidden while disclosure is collapsed and visible after expansion. It also verifies the refreshed stale hash remains hidden until the disclosure is reopened. | Pass |
+| AC5 — Reconciliation guardrails | Existing and focused tests verify Admin-only access, source conflicts cannot apply an incoming reference, reference application includes the expected existing hash, resolved conflicts expose no decision actions, and a stale 409 reloads details and requires renewed review without an automatic retry. | Pass |
+
+## Commands and results
+
+- `npm.cmd test -- --run frontend/src/ConflictReview.test.tsx` — **Pass**, 1 file and 8/8 tests passed (20.31 seconds, final run after accessible-name uniqueness fix).
+- `npm.cmd run build` — **Pass**, TypeScript and Vite production build succeeded; 1,389 modules transformed. Main minified JS bundle: 1,178.87 kB (344.90 kB gzip). Vite emitted its >500 kB chunk advisory; it did not fail the build.
+- `git diff --check` — **Pass**, exit code 0. Git emitted a non-fatal LF-to-CRLF notice for the pre-existing unrelated `skills-lock.json` worktree change; PP-085 did not edit that file.
+
+## Review and limits
+
+- No API/backend behavior, enum, request schema, authorization, resolution decision, hash guard, linkage rule, or source payload handling changed.
+- Independent code review findings were fixed: queue conflict kinds now use `<StatusBadge />`, and repeated Review buttons include a visible-page position, kind, and row so same-kind/same-row conflicts across previews remain distinguishable. Final independent review passed with no remaining findings.
+- RTL uses synthetic fixtures and mocked requests. It verifies native disclosure visibility and UI action gating but does not measure viewport layout or test against live conflict records; responsive and authenticated real-data review remains in PP-086/PP-087.
+- No conflict was resolved during this work.

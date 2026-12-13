@@ -428,7 +428,7 @@ function ProductPulseWorkspace() {
       </Box>
       <Divider sx={{ borderColor: tokens.navigation.railDivider }} />
       <Box component="nav" id="productpulse-navigation" aria-label="Main navigation" sx={{ px: collapsed && !mobile ? 0.5 : 1.25, py: 1.75 }}>
-        <List disablePadding sx={{ display: "grid", gap: 0.5 }}>
+        <List component="div" disablePadding sx={{ display: "grid", gap: 0.5 }}>
           {navigationItems.filter((item) => !item.admin || isAdmin).map((item) => (
             <Tooltip key={item.key} title={collapsed && !mobile ? item.label : ""} placement="right" disableHoverListener={!collapsed || mobile}>
               <ListItemButton

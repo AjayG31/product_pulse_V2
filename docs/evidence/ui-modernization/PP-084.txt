@@ -1,0 +1,70 @@
+PP-084 — Data Ingestion resources and Processing History
+Date: 13 December 2026
+Source baseline: `1203bbf` (merged Phase 3 PP-083)
+Ticket status: Done
+
+## Implemented scope
+
+- `frontend/src/ingestion.tsx`: contextual CSV resources; keyboard-accessible resource and technical disclosures; native file chooser, drop, replace, and clear interactions; incremental header-only decoding; inline preview readiness; readable history labels and next steps; UTC display times; copyable monospace ingestion Job ID with live announcement; concise confirmation and recovery notices; latest audited recovery run ID retained under its ingestion job.
+- `frontend/src/App.test.tsx`: acceptance checks mapped to the six PP-084 criteria and existing ingestion guardrail regressions.
+
+No request or response schema, enum, endpoint, backend authorization, preview identity/hash, mode eligibility, confirmation, or retry command contract changed. The full five-step flow, all five upload kinds, Local Classification eligibility, Local Hybrid acknowledgement/warning, server retry eligibility, and temporary-password handoff behavior remain covered by source review and the focused App suite.
+
+## Acceptance checks
+
+| Criterion | Automated evidence | Result |
+|---|---|---|
+| AC1 — Contextual resources | RTL selects REVIEWS, RETURNS, PRODUCT_REFERENCE, SUPPLIER_REFERENCE, and BATCH_REFERENCE; verifies the matching template, the matching Reviews/Returns sample only, and keyboard expansion/collapse of **All templates & sample manifest** with links reachable by Tab. | Pass |
+| AC2 — Accessible file selection | RTL presses Enter on Choose and Replace; verifies the native input focus, file name/byte size, pointer drag/drop, mapping reset, clear control/focus return, and no preview/confirm request during selection. A quoted header with an escaped quote at the 4096-byte chunk boundary is displayed correctly; an invalid UTF-8 byte after the header/data remains for server validation. A ready preview plus Local Hybrid acknowledgement is cleared, including mode, acknowledgement, preview, and confirmation controls. | Pass |
+| AC3 — Preview affordance | RTL verifies the disabled action before file selection and before required mappings; checks inline readiness copy and its `aria-describedby` association; then verifies the action enables after mappings are valid. All five step labels are asserted. | Pass |
+| AC4 — Plain-language history | Fixtures cover all five upload kinds, all four processing modes plus null, all five ingestion statuses, and all nine API retry reason codes. Checks cover friendly labels, safe next steps, eligibility-driven Retry, refresh after a 409, and hidden raw reason/error codes before disclosure. | Pass |
+| AC5 — Job ID and technical details | RTL verifies technical fields are hidden until the **Technical details** button expands, then reveals the full ingestion Job ID, latest audited recovery run ID, raw enum/error values, and full created/started/completed ISO timestamps. Clipboard success is mocked and the shared polite live region announces the copy. | Pass |
+| AC6 — Guardrail regression | Existing App tests plus PP-084 additions exercise Admin ingestion, the five-step flow, mapping, hash-bound preview and explicit confirmation, Local Classification eligibility, Local Hybrid acknowledgement, retry refresh/recheck behavior, and forced-password handoff without changing API shapes. Source review confirms retry visibility depends only on `retry_eligibility.eligible`. | Pass |
+
+### Processing History enum label map
+
+| API value | User-facing label |
+|---|---|
+| `REVIEWS` | Reviews |
+| `RETURNS` | Returns |
+| `PRODUCT_REFERENCE` | Product reference |
+| `SUPPLIER_REFERENCE` | Supplier reference |
+| `BATCH_REFERENCE` | Batch reference |
+| `HISTORICAL_BATCH` | Historical batch |
+| `INCREMENTAL_RESPONSES` | Incremental responses |
+| `LOCAL_DEMO` | Local Classification |
+| `LOCAL_HYBRID` | Local Hybrid Classification |
+| `null` processing mode | Not applicable |
+| `QUEUED` | Queued |
+| `RUNNING` | In progress |
+| `COMPLETED` | Completed |
+| `PARTIAL` | Partially completed |
+| `FAILED` | Failed |
+
+| Retry reason code | User-facing label | Safe next step |
+|---|---|---|
+| `ELIGIBLE` | Retry available | Select Retry to ask the server to check eligibility again. |
+| `NOT_FAILED` | No retry needed | Review the current status before taking action. |
+| `WORK_IN_PROGRESS` | Still processing | Refresh Processing History after processing completes. |
+| `NO_RETRYABLE_WORK` | No retryable work | Review preview outcomes and the rejection report, if available. |
+| `BLOCKING_CAUSE_UNRESOLVED` | A blocking cause remains | Review job details and contact support before taking action. |
+| `RETRY_POLICY_BLOCKED` | Retry limit reached | Review error details and contact support for next steps. |
+| `PERMANENT_FAILURE` | Not retryable | Review preview outcomes and the rejection report, if available, before taking further action. |
+| `OUTCOME_UNKNOWN` | Outcome is unknown | Do not retry; review job details before taking action. |
+| `NOT_RETRYABLE` | Not retryable | Review job details and contact support for next steps. |
+| Unknown code | Eligibility unavailable | Review technical details and contact support for next steps. |
+
+## Commands and results
+
+- `npm.cmd test -- --run frontend/src/App.test.tsx --reporter=dot` — **Pass**. Vitest: 1 file passed; 24/24 tests passed. Final run duration: 39.93s.
+- `npm.cmd run build` — **Pass**. `tsc --noEmit` and Vite production build succeeded; 1,389 modules transformed. Vite emitted its chunk-size advisory for the 1,176.76 kB minified JS bundle (344.35 kB gzip); it did not fail the build.
+- `git diff --check` — **Pass**, exit code 0. Git printed a non-fatal LF-to-CRLF notice for the pre-existing, out-of-scope `skills-lock.json` worktree change; PP-084 did not edit that file.
+
+Intermediate test runs identified and corrected: duplicate text matches where the visible helper and disabled-reason wrapper shared copy; native disclosure state being toggled twice in a retry test; a live-announcer/status locator ambiguity; and a test expectation that failed to reveal the new recovery run ID because the disclosure had already been expanded earlier. The final exact focused suite subsequently passed 24/24. An independent review also found the success response run ID had been dropped; PP-084 now keeps it inside the job's technical disclosure as required by UI_SPEC §4.9.
+
+## Review findings and limitations
+
+- Raw API enums, job ID, error/retry codes, and full ISO timestamps are rendered only in the technical disclosure. The compact status table uses server-returned counts and timestamps; it does not derive rates or substitute unknown values with zero.
+- File selection decodes the first CSV record only and makes no upload/preview/confirm request. Header parsing preserves quoted and escaped fields, including a doubled quote spanning adjacent scan chunks. The server remains the authority for full-file validation.
+- Interaction checks run in Vitest/jsdom with synthetic fixtures and mocked requests/clipboard. Authenticated browser layout, responsive, 200% zoom, and complete WCAG review are reserved for PP-087; no real import was confirmed.
+- No unresolved PP-084 product, API, or security gate was found during this implementation review.
