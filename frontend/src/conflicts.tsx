@@ -293,7 +293,7 @@ export function AdminConflictReview() {
 
             <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
               <FormControl size="small" sx={{ minWidth: 220 }}>
-                <InputLabel id="conflict-kind-label">Conflict kind</InputLabel>
+                <InputLabel id="conflict-kind-label" shrink>Conflict kind</InputLabel>
                 <Select
                   labelId="conflict-kind-label"
                   label="Conflict kind"

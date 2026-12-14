@@ -1,6 +1,7 @@
 import appSource from "../App.tsx?raw";
 import conflictSource from "../conflicts.tsx?raw";
 import demoSource from "../demo.tsx?raw";
+import overviewSource from "../OverviewStory.tsx?raw";
 import ingestionSource from "../ingestion.tsx?raw";
 import usersSource from "../users.tsx?raw";
 import indexHtmlSource from "../../../index.html?raw";
@@ -23,6 +24,7 @@ const contrastPairs: ContrastPair[] = [
   { name: "Secondary ink on white cards", foreground: tokens.text.secondary, background: tokens.surface.primary, minimum: 4.5 },
   { name: "Secondary ink on subtle surfaces", foreground: tokens.text.secondary, background: tokens.surface.subtle, minimum: 4.5 },
   { name: "Brand action on white cards", foreground: tokens.brand.primary, background: tokens.surface.primary, minimum: 4.5 },
+  { name: "Secondary teal indicator on white cards", foreground: tokens.brand.accent, background: tokens.surface.primary, minimum: 3 },
   { name: "Brand action label on teal", foreground: tokens.brand.onPrimary, background: tokens.brand.primary, minimum: 4.5 },
   { name: "Success status on success surface", foreground: tokens.status.success.foreground, background: tokens.status.success.background, minimum: 4.5 },
   { name: "Warning status on warning surface", foreground: tokens.status.warning.foreground, background: tokens.status.warning.background, minimum: 4.5 },
@@ -58,6 +60,11 @@ const measuredContrastPairs = contrastPairs.map((pair) => ({
 }));
 
 describe("semantic theme tokens", () => {
+  it("provides a shared spacing rhythm for Overview component padding and gaps", () => {
+    expect(Object.values(tokens.space).map((multiplier) => multiplier * 8)).toEqual([2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 28]);
+    expect(overviewSource).not.toMatch(/(?:spacing|gap|p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|rowGap|columnGap):\s*0?\.\d+/);
+  });
+
   it("feeds the single MUI theme from the semantic token source", () => {
     expect(tokens.surface.primary).toBe("#FFFFFF");
     expect(tokens.surface.canvas).toBe("#F4F6F8");
@@ -65,6 +72,13 @@ describe("semantic theme tokens", () => {
     expect(tokens.surface.subtle).toBe("#F8FAFC");
     expect(tokens.text.primary).toBe("#0F172A");
     expect(tokens.text.secondary).toBe("#475569");
+    expect(tokens.text.muted).toBe("#64748B");
+    expect(tokens.brand.accent).toBe("#0D9488");
+    expect(tokens.navigation.rail).toBe("#0B132B");
+    expect(tokens.chart.heatmap).toEqual(["#F1F5F9", "#99F6E4", "#2DD4BF", "#0D9488", "#0F766E"]);
+    expect(tokens.status.success.signal).toBe("#10B981");
+    expect(tokens.status.warning).toMatchObject({ signal: "#F59E0B", background: "#FEF3C7", foreground: "#B45309" });
+    expect(tokens.chart.concern).toEqual(["#0F766E", "#B45309", "#C2410C", "#64748B", "#0D9488"]);
     expect(theme.palette.background.default).toBe(tokens.surface.canvas);
     expect(theme.palette.background.paper).toBe(tokens.surface.primary);
     expect(theme.palette.text.primary).toBe(tokens.text.primary);
@@ -75,6 +89,7 @@ describe("semantic theme tokens", () => {
     expect(theme.palette.success.main).toBe(tokens.status.success.foreground);
     expect(theme.palette.divider).toBe(tokens.surface.hairline);
     expect(theme.palette.action.focus).toBe(tokens.focus.onLight);
+    expect(theme.components?.MuiTooltip?.styleOverrides).toMatchObject({ tooltip: expect.objectContaining({ backgroundColor: tokens.surface.primary, color: tokens.text.primary }) });
   });
 
   it("initializes browser theme-color from the shared navigation token", () => {
@@ -101,6 +116,7 @@ describe("semantic theme tokens", () => {
     const featureSources: Record<string, string> = {
       "App.tsx": appSource,
       "demo.tsx": demoSource,
+      "OverviewStory.tsx": overviewSource,
       "ingestion.tsx": ingestionSource,
       "conflicts.tsx": conflictSource,
       "users.tsx": usersSource,
@@ -111,10 +127,11 @@ describe("semantic theme tokens", () => {
     }
   });
 
-  it("keeps Overview metric cards neutral and returned status text explicit", () => {
+  it("keeps the Overview provisional disclosure compact and its status text explicit", () => {
     expect(demoSource).not.toMatch(/accent\s*:/);
     expect(demoSource).not.toMatch(/borderTop\s*:/);
-    expect(demoSource).toContain("trendLabel(trend.trend_state)");
-    expect(demoSource).toContain("Provisional comparison only.");
+    expect(overviewSource).toContain("Emerging Defect Insights");
+    expect(overviewSource).toContain("demoTrend.trend_state.replaceAll(\"_\", \" \"\)");
+    expect(overviewSource).toContain("demoTrend.normalized_baseline_7d_count ?? \"Unavailable\"");
   });
 });

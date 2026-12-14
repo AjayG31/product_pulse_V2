@@ -15,6 +15,7 @@
 - [Phase 4 Admin workbench and QA acceptance](phase-4-admin-workbench-qa.md) records PP-084–087 completion, automated axe and full-suite results, the authenticated keyboard/viewport matrix, privacy boundaries, and the retro.
 - [Overview Dashboard story planning](overview-dashboard-story-planning.md) records the approved four-part story, revised visual direction, supplier–batch data-source check, and implementation milestone gate from 13 December 2026.
 - [Overview Story milestone brief](../OVERVIEW_STORY_MILESTONE_BRIEF.md) records PP-088 readiness, execution order, acceptance evidence, and the pending milestone authorization.
+- [Targeted control spacing](targeted-control-spacing.md) records PP-090 and PP-091, covering the Product Intelligence, Feedback Explorer, and Conflict Review control fixes requested on 14 December 2026.
 
 ## Security
 
@@ -23,3 +24,6 @@
 ## Workflows
 
 - [Codex workflow and chief-of-staff usage](codex-workflow.md) records the 11 December user preference for explicit chief-of-staff skill use and PP-079 contract review; its next-session handoff was superseded by completed Phases 3 and 4.
+
+- [PP-089 Overview visual craft](pp-089-overview-visual-craft.md) records the 14 December visual-direction approval, API honesty constraints, and the PP-088 supersession/readiness disposition.
+- [Overview Visual Craft milestone brief](../OVERVIEW_VISUAL_CRAFT_MILESTONE_BRIEF.md) records the explicitly authorized PP-089 scope, its readiness check, and execution sequence.

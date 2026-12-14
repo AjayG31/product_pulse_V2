@@ -1,0 +1,5 @@
+# Targeted control spacing
+
+On 14 December 2026, the Product Owner requested three localized presentation fixes: horizontal inset on the Product Intelligence product-name button, horizontal inset on Feedback Explorer Source record buttons, and a non-overlapping default Conflict kind label in Conflict Review. The request explicitly waives an additional viewport matrix for these fixes.
+
+The work is bounded by [PP-090](../../tickets/PP-090.md) and [PP-091](../../tickets/PP-091.md), recorded in the [milestone brief](../TARGETED_CONTROL_SPACING_MILESTONE_BRIEF.md). Both tickets are Done: focused tests passed (6 and 9 tests respectively), the production build passed, and `git diff --check` passed. Each target was inspected once in the current authenticated browser view without resizing. Application behavior and API_SPEC v1.6.1 were preserved. The separate shell/auth and reset-dialog spacing work remains deferred. PP-089's Overview verification status is tracked separately and remains blocked on actual 200% zoom and manual contrast observation.

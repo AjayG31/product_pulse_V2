@@ -70,7 +70,9 @@ describe("demo product and feedback explorers", () => {
     expect(screen.getByRole("textbox", { name: "Search products" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Search products" })).toHaveStyle({ minHeight: "40px", whiteSpace: "nowrap" });
     expect(await screen.findByText("Search complete. 1 product found.")).toBeInTheDocument();
-    await user.click(await screen.findByRole("button", { name: "Trail jacket" }));
+    const productButton = await screen.findByRole("button", { name: "Trail jacket" });
+    expect(productButton).toHaveStyle({ paddingLeft: "8px", paddingRight: "8px" });
+    await user.click(productButton);
 
     expect(await screen.findByRole("heading", { name: "Trail jacket" })).toBeVisible();
     expect(screen.getByRole("region", { name: "Product list" })).toBeVisible();
@@ -211,7 +213,9 @@ describe("demo product and feedback explorers", () => {
     await user.click(screen.getByRole("button", { name: "Apply filters" }));
     expect(await screen.findByText("Active filters: search: private search terms")).toBeVisible();
     expect(calls.some((url) => new URL(url, "http://localhost").searchParams.get("q") === "private search terms")).toBe(true);
-    await user.click(await screen.findByRole("button", { name: "r1" }));
+    const sourceRecordButton = await screen.findByRole("button", { name: "r1" });
+    expect(sourceRecordButton).toHaveStyle({ paddingLeft: "8px", paddingRight: "8px" });
+    await user.click(sourceRecordButton);
 
     expect(await screen.findByRole("heading", { name: "Feedback r1" })).toBeVisible();
     expect(screen.getByRole("alert")).toHaveTextContent("Needs review");

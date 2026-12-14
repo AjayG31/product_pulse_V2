@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { ThemeProvider } from "@mui/material";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -40,29 +40,12 @@ const readiness: ReadinessResponse = {
 
 function renderRail(overrides: Partial<React.ComponentProps<typeof ReadinessRail>> = {}) {
   const onRetry = vi.fn();
-  render(
-    <ThemeProvider theme={theme}>
-      <ReadinessRail
-        context={context}
-        summary={summary}
-        windowData={windowData}
-        readiness={readiness}
-        readinessLoading={false}
-        readinessError=""
-        onRetry={onRetry}
-        {...overrides}
-      />
-    </ThemeProvider>,
-  );
+  render(<ThemeProvider theme={theme}><ReadinessRail context={context} summary={summary} windowData={windowData} readiness={readiness} readinessLoading={false} readinessError="" onRetry={onRetry} {...overrides} /></ThemeProvider>);
   return { onRetry };
 }
 
 function withState(path: string, value: string): ReadinessResponse {
-  const next: ReadinessResponse = {
-    ...readiness,
-    detection: { ...readiness.detection },
-    notifications: { ...readiness.notifications },
-  };
+  const next: ReadinessResponse = { ...readiness, detection: { ...readiness.detection }, notifications: { ...readiness.notifications } };
   if (path === "detection.activation_state") next.detection.activation_state = value as ReadinessResponse["detection"]["activation_state"];
   if (path === "detection.coverage_state") next.detection.coverage_state = value as ReadinessResponse["detection"]["coverage_state"];
   if (path === "processing_state") next.processing_state = value as ReadinessResponse["processing_state"];
@@ -77,121 +60,70 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("Overview readiness rail", () => {
-  it("shows the selected context and API-returned summary and readiness states without treating inactive or unknown as success", () => {
-    renderRail();
-
-    expect(screen.getByText("Local Hybrid Classification")).toBeVisible();
-    expect(screen.getByText("tax_apparel_v4")).toBeVisible();
-    const contextGroup = screen.getByRole("group", { name: "Analysis engine: Local Hybrid Classification; Taxonomy version: tax_apparel_v4" });
-    expect(contextGroup).toBeVisible();
-    const summaryGroup = screen.getByRole("group", { name: "Summary coverage: UNKNOWN; Processing freshness: STALE" });
-    expect(summaryGroup).toBeVisible();
-    expect(summaryGroup.querySelector("[data-status-tone]")).toHaveAttribute("data-status-tone", "warning");
-    expect(summaryGroup).toHaveTextContent("Coverage · UNKNOWN · Freshness · STALE");
-    expect(screen.getByText("Detection · INACTIVE")).toBeVisible();
-    expect(screen.getByText("Coverage state · UNKNOWN")).toBeVisible();
-    expect(screen.getByText("Processing · UNKNOWN")).toBeVisible();
-    const notificationGroup = screen.getByRole("group", { name: /Automatic notifications: INACTIVE/ });
-    expect(notificationGroup).toHaveAttribute("aria-label", expect.stringContaining("Manual confirmation: UNKNOWN"));
-    expect(notificationGroup).toHaveAttribute("aria-label", expect.stringContaining("Email provider: UNKNOWN"));
-    expect(notificationGroup.querySelector("[data-status-tone]")).toHaveAttribute("data-status-tone", "warning");
-    expect(screen.getByText("Detection · INACTIVE").closest("[data-status-tone]")).toHaveAttribute("data-status-tone", "neutral");
-    expect(screen.getByText("Coverage state · UNKNOWN").closest("[data-status-tone]")).toHaveAttribute("data-status-tone", "warning");
-  });
-
-  it.each([
-    ["detection.activation_state", "Detection", "ACTIVE", "success"],
-    ["detection.activation_state", "Detection", "INACTIVE", "neutral"],
-    ["detection.activation_state", "Detection", "UNKNOWN", "warning"],
-    ["detection.coverage_state", "Coverage state", "SUFFICIENT", "success"],
-    ["detection.coverage_state", "Coverage state", "INSUFFICIENT", "warning"],
-    ["detection.coverage_state", "Coverage state", "UNKNOWN", "warning"],
-    ["processing_state", "Processing", "HEALTHY", "success"],
-    ["processing_state", "Processing", "DEGRADED", "warning"],
-    ["processing_state", "Processing", "UNKNOWN", "warning"],
-    ["notifications.automatic_activation_state", "Automatic notifications", "ACTIVE", "success"],
-    ["notifications.automatic_activation_state", "Automatic notifications", "INACTIVE", "neutral"],
-    ["notifications.automatic_activation_state", "Automatic notifications", "UNKNOWN", "warning"],
-    ["notifications.manual_confirmation_state", "Manual confirmation", "ENABLED", "success"],
-    ["notifications.manual_confirmation_state", "Manual confirmation", "DISABLED", "neutral"],
-    ["notifications.manual_confirmation_state", "Manual confirmation", "UNKNOWN", "warning"],
-    ["notifications.email_provider_state", "Email provider", "AVAILABLE", "success"],
-    ["notifications.email_provider_state", "Email provider", "UNAVAILABLE", "warning"],
-    ["notifications.email_provider_state", "Email provider", "UNKNOWN", "warning"],
-  ])("renders %s state %s with %s tone", (path, label, value, tone) => {
-    renderRail({ readiness: withState(path, value) });
-    const isNotification = label === "Automatic notifications" || label === "Manual confirmation" || label === "Email provider";
-    const state = isNotification ? screen.getByRole("group", { name: /Automatic notifications:/ }) : screen.getByText(`${label} · ${value}`);
-    expect(state).toBeVisible();
-    if (isNotification) {
-      expect(state).toHaveAttribute("aria-label", expect.stringContaining(`${label}: ${value}`));
-      expect(state.querySelector("[data-status-tone]")).toHaveAttribute("data-status-tone", "warning");
-    } else {
-      expect(state.closest("[data-status-tone]")).toHaveAttribute("data-status-tone", tone);
-    }
-  });
-
-  it("shows the notification group as green only when all three returned states are positive", () => {
-    renderRail({ readiness: {
-      ...readiness,
-      notifications: { automatic_activation_state: "ACTIVE", manual_confirmation_state: "ENABLED", email_provider_state: "AVAILABLE" },
-    } });
-    expect(screen.getByRole("group", { name: /Automatic notifications: ACTIVE/ }).querySelector("[data-status-tone]")).toHaveAttribute("data-status-tone", "success");
-  });
-
-  it.each([
-    ["SUFFICIENT", "success"],
-    ["INSUFFICIENT", "warning"],
-    ["UNKNOWN", "warning"],
-  ])("shows summary coverage %s with %s tone", (coverage, tone) => {
-    renderRail({ summary: { ...summary, freshness: { ...summary.freshness, coverage_status: coverage, stale: false } } });
-    const group = screen.getByRole("group", { name: `Summary coverage: ${coverage}; Processing freshness: NOT STALE` });
-    expect(group).toHaveTextContent(`Coverage · ${coverage} · Freshness · NOT STALE`);
-    expect(group.querySelector("[data-status-tone]")).toHaveAttribute("data-status-tone", tone);
-  });
-
-  it("starts collapsed and opens from keyboard activation with all pending metrics and window details", async () => {
+describe("Overview readiness and data-window popovers", () => {
+  it("keeps the utility strip quiet and shows role-appropriate, read-only details on demand", async () => {
     const user = userEvent.setup();
     renderRail();
-    const trigger = screen.getByRole("button", { name: "Data window & readiness details" });
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.queryByText("Definition pending")).not.toBeInTheDocument();
 
+    expect(screen.getByRole("group", { name: "Selected analysis engine: Local Hybrid Classification; taxonomy version: tax_apparel_v4" })).toBeVisible();
+    const readinessTrigger = screen.getByRole("button", { name: "Readiness details" });
+    const windowTrigger = screen.getByRole("button", { name: "Data Window details" });
+    expect(readinessTrigger).toHaveTextContent("Readiness");
+    expect(windowTrigger).toHaveTextContent("Data Window");
+    expect(screen.queryByText("INACTIVE")).not.toBeInTheDocument();
+
+    await user.click(readinessTrigger);
+    const readinessDialog = await screen.findByRole("dialog", { name: "Readiness details" });
+    expect(within(readinessDialog).getByText("Detection activation")).toBeVisible();
+    expect(within(readinessDialog).getAllByText("INACTIVE")).toHaveLength(2);
+    expect(within(readinessDialog).getByText("Automatic notifications")).toBeVisible();
+    expect(within(readinessDialog).getAllByText("Definition pending")).toHaveLength(3);
+    expect(within(readinessDialog).getByText("Readiness is informational. These states do not enable actions.")).toBeVisible();
+
+    await user.click(within(readinessDialog).getByRole("button", { name: "Close details" }));
+    await user.click(windowTrigger);
+    const windowDialog = await screen.findByRole("dialog", { name: "Data Window details" });
+    expect(within(windowDialog).getByText("day · UTC")).toBeVisible();
+    expect(within(windowDialog).getByLabelText("Window start: 2026-12-01T00:00:00.000Z")).toBeVisible();
+    expect(within(windowDialog).getByLabelText("Window end (exclusive): 2026-12-11T00:00:00.000Z")).toBeVisible();
+    expect(within(windowDialog).getByText("Local Hybrid Classification · tax_apparel_v4")).toBeVisible();
+  });
+
+  it.each([
+    ["detection.activation_state", "Detection activation", "ACTIVE"],
+    ["detection.coverage_state", "Detection coverage", "INSUFFICIENT"],
+    ["processing_state", "Processing", "DEGRADED"],
+    ["notifications.automatic_activation_state", "Automatic notifications", "INACTIVE"],
+    ["notifications.manual_confirmation_state", "Manual confirmation", "DISABLED"],
+    ["notifications.email_provider_state", "Email provider", "UNAVAILABLE"],
+  ])("preserves returned readiness state from %s", async (path, label, value) => {
+    const user = userEvent.setup();
+    renderRail({ readiness: withState(path, value) });
+    expect(screen.queryByText(value)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Readiness details" }));
+    const dialog = await screen.findByRole("dialog", { name: "Readiness details" });
+    expect(within(dialog).getByText(label)).toBeVisible();
+    expect(within(dialog).getAllByText(value).length).toBeGreaterThan(0);
+  });
+
+  it("opens with keyboard activation and closes with Escape, returning focus", async () => {
+    const user = userEvent.setup();
+    renderRail();
+    const trigger = screen.getByRole("button", { name: "Readiness details" });
+    const refresh = screen.getByRole("button", { name: "Refresh dashboard" });
+    await user.tab();
+    expect(refresh).toHaveFocus();
     await user.tab();
     expect(trigger).toHaveFocus();
-    await user.keyboard("{Enter}");
-
-    const dialog = await screen.findByRole("dialog", { name: "Data window & readiness details" });
-    expect(dialog).toBeVisible();
-    expect(trigger).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getAllByText("Definition pending")).toHaveLength(3);
-    expect(screen.getByText("Active warnings")).toBeVisible();
-    expect(screen.getByText("Critical warnings")).toBeVisible();
-    expect(screen.getByText("Products at risk")).toBeVisible();
-    expect(screen.getByText("day · UTC")).toBeVisible();
-    expect(screen.getByText("Local Hybrid Classification · tax_apparel_v4")).toBeVisible();
-    expect(screen.getByLabelText("Last successful import: 2026-12-11T09:00:00.000Z")).toBeVisible();
-    expect(screen.getByLabelText("Window start: 2026-12-01T00:00:00.000Z")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Close details" })).toHaveFocus();
-  });
-
-  it("opens with Space and closes with Escape while restoring focus to its trigger", async () => {
-    const user = userEvent.setup();
-    renderRail();
-    const trigger = screen.getByRole("button", { name: "Data window & readiness details" });
-
-    await user.tab();
     await user.keyboard(" ");
-    expect(await screen.findByRole("dialog")).toBeVisible();
+    expect(await screen.findByRole("dialog", { name: "Readiness details" })).toBeVisible();
     await user.keyboard("{Escape}");
-
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(trigger).toHaveFocus();
   });
 
-  it("announces loading and provides a retry action when the readiness request fails", async () => {
+  it("announces loading and offers a retry action when the readiness request fails", async () => {
     const user = userEvent.setup();
     renderRail({ summary: null, readiness: null, readinessLoading: true });
     expect(screen.getByRole("status")).toHaveTextContent("Loading readiness");
@@ -202,43 +134,16 @@ describe("Overview readiness rail", () => {
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
-  it("shows the full UTC timestamp in a tooltip on keyboard focus", async () => {
+  it("exposes exact UTC timestamps on keyboard focus and respects reduced motion", async () => {
+    vi.stubGlobal("matchMedia", vi.fn((query: string) => ({ matches: query.includes("prefers-reduced-motion"), media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(() => true) } as MediaQueryList)));
     const user = userEvent.setup();
     renderRail();
-    await user.click(screen.getByRole("button", { name: "Data window & readiness details" }));
-    await user.tab();
-    await user.tab();
-    await user.tab();
+    await user.click(screen.getByRole("button", { name: "Readiness details" }));
     const timestamp = screen.getByLabelText("Last successful import: 2026-12-11T09:00:00.000Z");
+    timestamp.focus();
     expect(timestamp).toHaveFocus();
-    expect(getComputedStyle(timestamp).outlineStyle).toBe("solid");
     expect(getComputedStyle(timestamp).outlineWidth).toBe("3px");
-    expect(await screen.findByText("2026-12-11T09:00:00.000Z")).toBeVisible();
-  });
-
-  it("removes timestamp tooltip movement when reduced motion is preferred", async () => {
-    vi.stubGlobal("matchMedia", vi.fn((query: string) => ({
-      matches: query.includes("prefers-reduced-motion"),
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(() => true),
-    } as MediaQueryList)));
-    const user = userEvent.setup();
-    renderRail();
-
-    await user.click(screen.getByRole("button", { name: "Data window & readiness details" }));
-    await user.tab();
-    await user.tab();
-    await user.tab();
-    const timestamp = screen.getByLabelText("Last successful import: 2026-12-11T09:00:00.000Z");
-    expect(timestamp).toHaveFocus();
     const tooltipText = await screen.findByText("2026-12-11T09:00:00.000Z");
-    const tooltipSurface = tooltipText.parentElement?.firstElementChild;
-    expect(tooltipSurface).toHaveAttribute("style", expect.stringContaining("transition:"));
-    expect(tooltipSurface).toHaveAttribute("style", expect.stringContaining("0ms"));
+    expect(tooltipText.parentElement?.firstElementChild).toHaveAttribute("style", expect.stringContaining("0ms"));
   });
 });

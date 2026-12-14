@@ -69,3 +69,13 @@ The planning sketch proposes a 220px maximum for the Pulse/Calendar/Table visual
 The Product Owner subsequently settled the denominator label and helper: inline **Eligible records**, with an accessible hover/focus info control reading “Eligible records are validated feedback records in the selected UTC date range and filters. Coverage = classified ÷ eligible.” The backend applies the selected date window and relevant filters before computing the denominator. This resolves the prior copy gate and is recorded in Decision Register v2.9 and UI_SPEC v0.5.2. No application code has been authorized; the implementation milestone still requires explicit approval.
 
 The implementation-ready scope is tracked as [PP-088](../../tickets/PP-088.md) with the one-ticket [Overview Story milestone brief](../OVERVIEW_STORY_MILESTONE_BRIEF.md). The user approved the design and data decisions; the milestone awaits its separate bounded implementation approval under `AGENTS.md`.
+
+## Superseding visual direction — 14 December 2026
+
+On 14 December 2026, the Product Owner authorized PP-089 to supersede the 13 December Overview visuals: two executive KPI cards; an API-returned date-bucket Heatmap default with separate Pulse and paginated Table modes; a Visual/Table investigation workbench with Products, Defect Categories, and Supplier–Batch Pairs views; and a filter-scoped Matching Evidence drawer. This changes presentation only and preserves API_SPEC v1.6.1, the provider/taxonomy filters, null/unavailable semantics, WCAG 2.2 AA, and gated detection/notification behavior. See [UI_SPEC §13.5](../UI_SPEC.md), [Decision Register PP-089 disposition](../DECISION_REGISTER.md), [PP-089 ticket](../../tickets/PP-089.md), and [PP-089 milestone brief](../OVERVIEW_VISUAL_CRAFT_MILESTONE_BRIEF.md).
+
+As of 14 December 2026, PP-088 had no completion evidence file and remained Planned. PP-089 is therefore authorized but not implementation-ready until PP-088's required checks and authenticated browser observations pass. This gate was recorded in the ticket and brief; approval does not bypass it.
+
+## Product Owner verification clarification — 14 December 2026
+
+Later on 14 December 2026, the Product Owner clarified that a separate Business User browser check is not needed before the shared Overview redesign because the Admin session uses the same synthetic data. Automated axe/RTL role coverage for both roles remains in PP-089. The old visual viewport checks were deferred to PP-089. PP-088 is superseded for visual acceptance and is not marked Done; see [PP-089](../../tickets/PP-089.md) and the [milestone brief](../OVERVIEW_VISUAL_CRAFT_MILESTONE_BRIEF.md).

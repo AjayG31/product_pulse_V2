@@ -3,16 +3,16 @@ import { apiFetch } from "./api";
 import { tokens } from "./theme/tokens";
 import { ActionButton } from "./components/ui/ActionButton";
 import { StatusBadge, type StatusTone } from "./components/ui/StatusBadge";
-import { RefreshIcon, useAnnounce } from "./components/ui/AccessibilityFoundation";
+import { useAnnounce } from "./components/ui/AccessibilityFoundation";
 import { DisabledControlReason } from "./components/ui/DisabledControlReason";
 import { ReadinessRail, type ReadinessResponse } from "./ReadinessRail";
 import { AnalyticsChartCard, type AnalyticsChartPoint, type ChartPointInteractions, type ChartVisualizationMode } from "./AnalyticsChartCard";
+import { OverviewStory } from "./OverviewStory";
 import { DEFAULT_FEEDBACK_ROUTE_STATE, DEFAULT_PRODUCT_PAGE_SIZE, DEFAULT_PRODUCT_SORT_BY, DEFAULT_PRODUCT_SORT_ORDER, overviewFilterEntries, type FeedbackRouteState, type OverviewRouteFilters, type ProductListRouteState } from "./routeState";
 import {
   Alert,
   Box,
   Card,
-  CardContent,
   Chip,
   Divider,
   FormControl,
@@ -35,14 +35,11 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Line,
-  LineChart,
   Legend,
   ResponsiveContainer,
   XAxis,
   YAxis,
   type BarShapeProps,
-  type DotItemDotProps,
 } from "recharts";
 
 export type DemoContext = {
@@ -54,7 +51,7 @@ export const DEMO_TAXONOMY_VERSION_ID = "tax_local_demo_apparel_v1";
 const DEMO_TAXONOMY_LABEL = "Apparel quality taxonomy v1";
 
 type Kpi = { value: number | null; unit: string; definition_status: string; numerator?: number | null; denominator?: number | null };
-type DashboardSummary = {
+export type DashboardSummary = {
   generated_at: string;
   applied_filters: { classifier_provider: string; taxonomy_version_id: string };
   kpis: Record<string, Kpi>;
@@ -70,7 +67,7 @@ type DashboardSummary = {
     windows_awaiting_coverage: number;
   };
 };
-type TrendPoint = {
+export type TrendPoint = {
   bucket_start_utc: string;
   bucket_end_utc: string;
   series_key: string | null;
@@ -80,7 +77,7 @@ type TrendPoint = {
   coverage_state: string;
   linkage_status: string;
 };
-type TrendResponse = {
+export type TrendResponse = {
   metric: string;
   bucket: string;
   unit: string;
@@ -88,7 +85,7 @@ type TrendResponse = {
   applied_filters: { from_utc?: string | null; to_utc?: string | null };
   points: TrendPoint[];
 };
-type DemoTrend = {
+export type DemoTrend = {
   label: string;
   classifier_provider: string;
   taxonomy_version_id: string;
@@ -107,7 +104,7 @@ type DemoTrend = {
   trend_state: string;
   feedback_ids: string[];
 };
-type Product = {
+export type Product = {
   product_id: string;
   taxonomy_version_id: string;
   classifier_provider: string;
@@ -261,31 +258,10 @@ export function DemoContextSelector({ value, onChange }: { value: DemoContext; o
   );
 }
 
-type MetricField = { key: string; label: string; icon: string; helper: string };
-const PRIMARY_METRICS: MetricField[] = [
-  { key: "feedback_records_analyzed", label: "Feedback records analyzed", icon: "records", helper: "Eligible source records" },
-  { key: "classification_coverage", label: "Classification coverage", icon: "coverage", helper: "Classified eligible records" },
-  { key: "unique_defect_feedback_records", label: "Defect-bearing feedback", icon: "defects", helper: "Unique feedback records" },
-  { key: "unclassified_feedback_records", label: "Unclassified feedback", icon: "unclassified", helper: "Selected taxonomy version" },
-  { key: "return_records", label: "Return records", icon: "returns", helper: "Distinct return records" },
-  { key: "returned_units", label: "Returned units", icon: "units", helper: "Units, not records" },
-];
-function displayKpi(metric: Kpi | undefined): string {
-  if (!metric) return "Unavailable";
-  if (metric.value === null) return metric.definition_status === "PENDING_DEFINITION" ? "Definition pending" : "Unavailable";
-  if (metric.unit === "fraction") return `${(metric.value * 100).toFixed(1)}%`;
-  return new Intl.NumberFormat().format(metric.value);
-}
-
 function formatUtc(value: string | null | undefined): string {
   if (!value) return "Not available";
   const time = Date.parse(value);
   return Number.isNaN(time) ? value : `${new Date(time).toISOString().replace("T", " ").replace(".000Z", " UTC").replace("Z", " UTC")}`;
-}
-
-function dayLabel(value: string): string {
-  const time = Date.parse(value);
-  return Number.isNaN(time) ? value : new Intl.DateTimeFormat(undefined, { timeZone: "UTC", month: "short", day: "numeric" }).format(time);
 }
 
 function utcWindow(days: number) {
@@ -294,188 +270,8 @@ function utcWindow(days: number) {
   return { from_utc: start.toISOString(), to_utc: end.toISOString() };
 }
 
-function trendLabel(state: string): string {
-  const labels: Record<string, string> = {
-    PROVISIONAL_INCREASE: "Provisional increase",
-    PROVISIONAL_DECREASE: "Provisional decrease",
-    PROVISIONAL_NO_CHANGE: "Provisional no change",
-    ZERO_BASELINE: "No prior complaints in the baseline window",
-    INSUFFICIENT_COVERAGE: "Insufficient source coverage",
-    INCOMPLETE_CLASSIFICATION: "Classification coverage is incomplete",
-  };
-  return labels[state] ?? "Trend status unavailable";
-}
-
-function coverageLabel(state: string): string {
-  if (state === "COMPLETE" || state.startsWith("SUFFICIENT")) return "Complete";
-  if (state === "INCOMPLETE" || state === "INSUFFICIENT") return "Incomplete";
-  return "Unknown";
-}
-
-function statusColor(state: string): "success" | "warning" | "default" {
-  return state === "COMPLETE" || state.startsWith("SUFFICIENT") ? "success" : state === "INCOMPLETE" || state === "INSUFFICIENT" ? "warning" : "default";
-}
-
-type MetricGroup = { title: string; fields: [MetricField, MetricField] };
-const METRIC_GROUPS: MetricGroup[] = [
-  { title: "Analyzed & coverage", fields: [PRIMARY_METRICS[0], PRIMARY_METRICS[1]] },
-  { title: "Defect-bearing vs. unclassified", fields: [PRIMARY_METRICS[2], PRIMARY_METRICS[3]] },
-  { title: "Returns & units", fields: [PRIMARY_METRICS[4], PRIMARY_METRICS[5]] },
-];
-
-function MetricValue({ field, metric }: { field: MetricField; metric: Kpi | undefined }) {
-  const hasCoverageDenominator = field.key === "classification_coverage"
-    && metric?.numerator !== null && metric?.numerator !== undefined
-    && metric.denominator !== null && metric.denominator !== undefined;
-  const helper = hasCoverageDenominator
-    ? `${new Intl.NumberFormat().format(metric.numerator as number)} of ${new Intl.NumberFormat().format(metric.denominator as number)} eligible records`
-    : "";
-  const unit = metric?.unit === "fraction" ? "" : metric?.unit.replaceAll("_", " ") ?? "";
-  return (
-    <Box sx={{ minWidth: 0 }}>
-      <Typography variant="caption" color="text.secondary">{field.label}</Typography>
-      <Stack direction="row" spacing={0.75} sx={{ alignItems: "baseline", flexWrap: "wrap" }}>
-        <Typography component="p" variant="h5" sx={{ fontVariantNumeric: "tabular-nums" }}>{displayKpi(metric)}</Typography>
-        {unit && <Typography variant="caption" color="text.secondary">{unit}</Typography>}
-      </Stack>
-      {helper && <Typography variant="caption" color="text.secondary">{helper}</Typography>}
-    </Box>
-  );
-}
-
-function MetricGroupCard({ group, summary }: { group: MetricGroup; summary: DashboardSummary }) {
-  const headingId = `overview-metric-${group.title.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-")}`;
-  return (
-    <Card component="section" aria-labelledby={headingId} variant="outlined" sx={{ minWidth: 0, minHeight: 148, height: "100%" }}>
-      <CardContent sx={{ display: "flex", flexDirection: "column", gap: 1, height: "100%", p: 1.75, "&:last-child": { pb: 1.75 } }}>
-        <Typography id={headingId} component="h2" variant="subtitle1" sx={{ fontWeight: 650 }}>{group.title}</Typography>
-        <Stack divider={<Divider flexItem />} spacing={0} sx={{ flex: 1, justifyContent: "space-around" }}>
-          {group.fields.map((field) => <Box key={field.key} sx={{ py: 0.75 }}><MetricValue field={field} metric={summary.kpis[field.key]} /></Box>)}
-        </Stack>
-      </CardContent>
-    </Card>
-  );
-}
-
-function ProvisionalChangeCard({ trend, provider, error }: { trend: DemoTrend | null; provider: DemoContext["classifier_provider"]; error: string }) {
-  return (
-    <Card component="section" aria-labelledby="provisional-change-heading" variant="outlined" sx={{ minWidth: 0, minHeight: 148, height: "100%" }}>
-      <CardContent sx={{ display: "flex", flexDirection: "column", gap: 1, height: "100%", p: 1.75, "&:last-child": { pb: 1.75 } }}>
-        <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
-          <Typography id="provisional-change-heading" component="h2" variant="subtitle1" sx={{ fontWeight: 650 }}>Provisional change</Typography>
-          {trend && <Chip size="small" label="Provisional" color="warning" variant="outlined" />}
-        </Stack>
-        {trend ? <>
-          <Typography variant="body2" sx={{ fontWeight: 600 }}>{trendLabel(trend.trend_state)}</Typography>
-          <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: "wrap" }}>
-            <Box><Typography variant="caption" color="text.secondary">Observation · 7 days</Typography><Typography component="p" variant="h6" sx={{ fontVariantNumeric: "tabular-nums" }}>{new Intl.NumberFormat().format(trend.observed_defect_feedback_count)} <Typography component="span" variant="caption" color="text.secondary">feedback records</Typography></Typography></Box>
-            <Box><Typography variant="caption" color="text.secondary">Normalized baseline · 7 days</Typography><Typography component="p" variant="h6" sx={{ fontVariantNumeric: "tabular-nums" }}>{trend.normalized_baseline_7d_count === null ? "Unavailable" : new Intl.NumberFormat().format(trend.normalized_baseline_7d_count)}{trend.normalized_baseline_7d_count !== null && <Typography component="span" variant="caption" color="text.secondary"> feedback records</Typography>}</Typography></Box>
-          </Stack>
-          <Typography variant="caption" color="text.secondary">Preceding 28-day baseline: {new Intl.NumberFormat().format(trend.baseline_defect_feedback_count)} feedback records · contributing feedback: {trend.feedback_ids.length}</Typography>
-          <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap", mt: "auto" }}>
-            <Chip size="small" label={`Source: ${coverageLabel(trend.source_coverage_state)}`} color={statusColor(trend.source_coverage_state)} variant="outlined" />
-            <Chip size="small" label={`Classification: ${coverageLabel(trend.classification_coverage_state)}`} color={statusColor(trend.classification_coverage_state)} variant="outlined" />
-          </Stack>
-        </> : <Typography variant="body2" color="text.secondary">{provider === "LOCAL_DEMO" ? error || "Provisional comparison is unavailable right now." : "Provisional comparison is available for Local Classification only."}</Typography>}
-      </CardContent>
-    </Card>
-  );
-}
-
 function humanizeCode(value: string): string {
   return value.replaceAll("_", " ").replace(/\s+/g, " ").trim().toLowerCase().replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
-}
-
-function chartLabel(label: string | null | undefined, code: string): string {
-  const raw = label?.trim() || code;
-  return raw === code || raw.includes("_") ? humanizeCode(raw) : raw;
-}
-
-function uniqueValues(values: string[]): string {
-  return [...new Set(values.filter(Boolean))].join(", ") || "UNKNOWN";
-}
-
-type TrendChartPoint = AnalyticsChartPoint & { start: string; end: string; coverage: string; linkage: string };
-type TrendBucketRow = Record<string, unknown> & { key: string; label: string; pointsByLinkage: Record<string, AnalyticsChartPoint> };
-type CategoryChartPoint = AnalyticsChartPoint & { coverage: string; linkage: string };
-type ProductChartPoint = AnalyticsChartPoint & { productId: string };
-type BreakdownChartPoint = AnalyticsChartPoint & { linkedCount: number; pendingCount: number };
-
-function linkageLabel(status: string): string {
-  const labels: Record<string, string> = { ALL: "Feedback records", LINKED: "Linked", LINKAGE_PENDING: "Linkage pending", MIXED: "Mixed", NOT_APPLICABLE: "Not applicable" };
-  return labels[status] ?? humanizeCode(status || "");
-}
-
-function complaintRows(points: TrendPoint[]): TrendChartPoint[] {
-  return points.map((point) => ({
-    key: `${point.bucket_start_utc}:${point.linkage_status}:${point.series_key ?? ""}`,
-    label: dayLabel(point.bucket_start_utc),
-    code: point.series_key ?? point.bucket_start_utc,
-    value: point.value,
-    unit: humanizeCode(point.unit),
-    details: [`UTC bucket start: ${point.bucket_start_utc}`, `UTC bucket end: ${point.bucket_end_utc}`, `Coverage: ${point.coverage_state}`, `Linkage: ${point.linkage_status}`],
-    start: point.bucket_start_utc,
-    end: point.bucket_end_utc,
-    coverage: point.coverage_state,
-    linkage: point.linkage_status,
-  })).sort((left, right) => left.start.localeCompare(right.start) || left.linkage.localeCompare(right.linkage));
-}
-
-function trendBucketRows(points: AnalyticsChartPoint[]): { data: TrendBucketRow[]; linkages: string[] } {
-  const trendPoints = points.filter((point): point is TrendChartPoint => "linkage" in point);
-  if (trendPoints.length === 0) {
-    return {
-      data: points.map((point) => ({ key: point.key, label: point.label, value_ALL: point.value, pointsByLinkage: { ALL: point } })),
-      linkages: ["ALL"],
-    };
-  }
-  const buckets = new Map<string, TrendBucketRow>();
-  for (const point of trendPoints) {
-    const row = buckets.get(point.start) ?? { key: point.start, label: dayLabel(point.start), pointsByLinkage: {} };
-    row[`value_${point.linkage}`] = point.value;
-    row.pointsByLinkage[point.linkage] = point;
-    buckets.set(point.start, row);
-  }
-  return {
-    data: [...buckets.values()].sort((left, right) => left.key.localeCompare(right.key)),
-    linkages: [...new Set(trendPoints.map((point) => point.linkage))],
-  };
-}
-
-function categoryRows(points: TrendPoint[], fromUtc: string | null | undefined, toUtc: string | null | undefined): CategoryChartPoint[] {
-  const map = new Map<string, { code: string; label: string; count: number; units: string[]; coverage: string[]; linkage: string }>();
-  for (const point of points) {
-    if (!point.series_key) continue;
-    const key = `${point.series_key}:${point.linkage_status}`;
-    const current = map.get(key) ?? { code: point.series_key, label: point.series_label || point.series_key, count: 0, units: [], coverage: [], linkage: point.linkage_status };
-    current.count += point.value;
-    current.units.push(point.unit);
-    current.coverage.push(point.coverage_state);
-    map.set(key, current);
-  }
-  return [...map.values()].map((row) => {
-    const coverage = uniqueValues(row.coverage);
-    return {
-      key: `${row.code}:${row.linkage}`,
-      code: row.code,
-      label: `${chartLabel(row.label, row.code)} (${linkageLabel(row.linkage)})`,
-      value: row.count,
-      unit: humanizeCode(uniqueValues(row.units)),
-      details: [
-        ...(fromUtc ? [`Window start: ${fromUtc}`] : []),
-        ...(toUtc ? [`Window end (exclusive): ${toUtc}`] : []),
-        `Coverage: ${coverage}`,
-        `Linkage: ${row.linkage}`,
-      ],
-      coverage,
-      linkage: row.linkage,
-      feedbackFilters: {
-        category_code: row.code,
-        ...(fromUtc ? { from_utc: fromUtc } : {}), ...(toUtc ? { to_utc: toUtc } : {}),
-        ...(row.linkage === "LINKED" || row.linkage === "LINKAGE_PENDING" ? { linkage_status: row.linkage as "LINKED" | "LINKAGE_PENDING" } : {}),
-      },
-    };
-  }).sort((left, right) => right.value - left.value);
 }
 
 function FocusableBar({ interactions, valueLabel, pointOverride, ...props }: BarShapeProps & { interactions: ChartPointInteractions; valueLabel?: string; pointOverride?: AnalyticsChartPoint | null }) {
@@ -493,55 +289,11 @@ function FocusableBar({ interactions, valueLabel, pointOverride, ...props }: Bar
   return <rect className="analytics-chart-point" x={props.x} y={props.y} width={props.width} height={props.height} fill={props.fill} rx={4} tabIndex={0} role={canActivate ? "button" : "img"} aria-label={accessibleName} style={{ cursor: canActivate ? "pointer" : "default" }} onClick={() => { if (canActivate) interactions.onActivatePoint(focusedPoint); }} onFocus={() => interactions.onFocusPoint(focusedPoint)} onBlur={interactions.onBlurPoint} onMouseEnter={() => interactions.onFocusPoint(focusedPoint)} onMouseLeave={interactions.onBlurPoint} onKeyDown={activate} />;
 }
 
-function FocusableDot({ interactions, pointOverride, ...props }: DotItemDotProps & { interactions: ChartPointInteractions; pointOverride?: AnalyticsChartPoint | null }) {
-  const point = pointOverride === null ? undefined : pointOverride ?? props.payload as AnalyticsChartPoint;
-  if (!point) return null;
-  const canActivate = Boolean(point.productId && interactions.canActivateProduct || point.feedbackFilters && interactions.canActivateFeedback);
-  const activate = (event: KeyboardEvent<SVGCircleElement>) => {
-    if (!canActivate || (event.key !== "Enter" && event.key !== " ")) return;
-    event.preventDefault();
-    interactions.onActivatePoint(point);
-  };
-  return <circle className="analytics-chart-point" cx={props.cx} cy={props.cy} r={5} fill={tokens.chart.primary} stroke={tokens.text.inverse} strokeWidth={2} tabIndex={0} role={canActivate ? "button" : "img"} aria-label={`${point.label}: ${point.value} ${point.unit}. Code: ${point.code}. ${point.details?.join(". ") ?? ""}${canActivate ? ". Press Enter to open the matching records." : ""}`} style={{ cursor: canActivate ? "pointer" : "default" }} onClick={() => { if (canActivate) interactions.onActivatePoint(point); }} onFocus={() => interactions.onFocusPoint(point)} onBlur={interactions.onBlurPoint} onMouseEnter={() => interactions.onFocusPoint(point)} onMouseLeave={interactions.onBlurPoint} onKeyDown={activate} />;
-}
-
 function chartAxisLabel(value: string, maxLength = 18): string {
   return value.length > maxLength ? `${value.slice(0, maxLength - 1)}…` : value;
 }
 
-function linkageColor(status: string): string {
-  if (status === "LINKAGE_PENDING") return tokens.status.warning.foreground;
-  if (status === "MIXED") return tokens.chart.secondary;
-  if (status === "NOT_APPLICABLE") return tokens.status.neutral.foreground;
-  return tokens.chart.primary;
-}
-
-function TrendChart({ points, mode, interactions, xAxisTitle }: { points: AnalyticsChartPoint[]; mode: ChartVisualizationMode; interactions: ChartPointInteractions; xAxisTitle: string }) {
-  const { data, linkages } = trendBucketRows(points);
-  if (mode === "line") {
-    return <ResponsiveContainer width="100%" height="100%"><LineChart data={data} margin={{ top: 18, right: 18, left: 4, bottom: 22 }}>
-      <CartesianGrid stroke={tokens.chart.grid} strokeDasharray="3 3" vertical={false} />
-      <XAxis dataKey="label" tick={{ fontSize: 11 }} label={{ value: xAxisTitle, position: "insideBottom", offset: -14, fontSize: 11 }} />
-      <YAxis allowDecimals={false} width={48} label={{ value: "Feedback records", angle: -90, position: "insideLeft", fontSize: 11 }} />
-      {linkages.length > 1 && <Legend verticalAlign="top" height={24} />}{linkages.map((linkage) => <Line key={linkage} type="monotone" dataKey={`value_${linkage}`} name={linkageLabel(linkage)} stroke={linkageColor(linkage)} strokeWidth={2.5} strokeDasharray={linkage === "LINKAGE_PENDING" ? "5 4" : undefined} dot={(props) => <FocusableDot {...props} interactions={interactions} pointOverride={(props.payload as TrendBucketRow).pointsByLinkage[linkage] ?? null} />} />)}
-    </LineChart></ResponsiveContainer>;
-  }
-  return <ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{ top: 18, right: 18, left: 4, bottom: 22 }}>
-    <CartesianGrid stroke={tokens.chart.grid} strokeDasharray="3 3" vertical={false} />
-    <XAxis dataKey="label" tick={{ fontSize: 11 }} label={{ value: xAxisTitle, position: "insideBottom", offset: -14, fontSize: 11 }} />
-    <YAxis allowDecimals={false} width={48} label={{ value: "Feedback records", angle: -90, position: "insideLeft", fontSize: 11 }} />
-    {linkages.length > 1 && <Legend verticalAlign="top" height={24} />}{linkages.map((linkage) => <Bar key={linkage} dataKey={`value_${linkage}`} name={linkageLabel(linkage)} fill={linkageColor(linkage)} radius={[5, 5, 0, 0]} shape={(props) => <FocusableBar {...props} interactions={interactions} valueLabel={linkageLabel(linkage)} pointOverride={(props.payload as TrendBucketRow).pointsByLinkage[linkage] ?? null} />} />)}
-  </BarChart></ResponsiveContainer>;
-}
-
-function RankingChart({ points, interactions, dataKey = "value" }: { points: AnalyticsChartPoint[]; interactions: ChartPointInteractions; dataKey?: string }) {
-  return <ResponsiveContainer width="100%" height="100%"><BarChart data={points} layout="vertical" margin={{ top: 12, right: 20, left: 18, bottom: 8 }}>
-    <CartesianGrid stroke={tokens.chart.grid} strokeDasharray="3 3" horizontal={false} />
-    <XAxis type="number" allowDecimals={false} />
-    <YAxis type="category" dataKey="label" width={132} tick={{ fontSize: 11 }} tickFormatter={(value: string) => chartAxisLabel(value)} />
-    <Bar dataKey={dataKey} name="Feedback records" fill={tokens.chart.primary} radius={[0, 5, 5, 0]} shape={(props) => <FocusableBar {...props} interactions={interactions} />} />
-  </BarChart></ResponsiveContainer>;
-}
+type BreakdownChartPoint = AnalyticsChartPoint & { linkedCount: number; pendingCount: number };
 
 function productBreakdownChart(points: BreakdownChartPoint[], mode: ChartVisualizationMode, interactions: ChartPointInteractions): ReactNode {
   if (mode === "ranked-list") return null;
@@ -559,13 +311,18 @@ type InsightContext = { feedback: FeedbackDetail[]; product: ProductDetail | nul
 
 const EMPTY_OVERVIEW_FILTERS: OverviewRouteFilters = {};
 
-export function OverviewDashboard({ context, onExploreFeedback, onProductOpen, filters = EMPTY_OVERVIEW_FILTERS }: { context: DemoContext; onExploreFeedback: (filters?: Partial<FeedbackRouteState>, feedbackIds?: string[]) => void; onProductOpen?: (productId: string) => void; filters?: OverviewRouteFilters }) {
+export function OverviewDashboard({ context, onExploreFeedback, filters = EMPTY_OVERVIEW_FILTERS }: { context: DemoContext; onExploreFeedback: (filters?: Partial<FeedbackRouteState>, feedbackIds?: string[]) => void; onProductOpen?: (productId: string) => void; filters?: OverviewRouteFilters }) {
   const announce = useAnnounce();
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [trend, setTrend] = useState<DemoTrend | null>(null);
   const [complaints, setComplaints] = useState<TrendResponse | null>(null);
   const [categories, setCategories] = useState<TrendResponse | null>(null);
   const [topProducts, setTopProducts] = useState<ProductPage | null>(null);
+  const [supplierBatchTrend, setSupplierBatchTrend] = useState<TrendResponse | null>(null);
+  const [supplierBatchLoading, setSupplierBatchLoading] = useState(false);
+  const [supplierBatchError, setSupplierBatchError] = useState("");
+  const [selectedProductId, setSelectedProductId] = useState(filters.product_id ?? "");
+  const [overviewRange, setOverviewRange] = useState(() => utcWindow(30));
   const [readiness, setReadiness] = useState<ReadinessResponse | null>(null);
   const [readinessLoading, setReadinessLoading] = useState(false);
   const [readinessError, setReadinessError] = useState("");
@@ -573,8 +330,8 @@ export function OverviewDashboard({ context, onExploreFeedback, onProductOpen, f
   const [insightDetailError, setInsightDetailError] = useState("");
   const [error, setError] = useState("");
   const [trendError, setTrendError] = useState("");
+  const [chartError, setChartError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
   const [refreshedAt, setRefreshedAt] = useState("");
   const refreshingRef = useRef(false);
   const hasSummaryRef = useRef(false);
@@ -583,16 +340,17 @@ export function OverviewDashboard({ context, onExploreFeedback, onProductOpen, f
   const refresh = useCallback(async (announceResult = false) => {
     if (!enabled || refreshingRef.current) return;
     refreshingRef.current = true;
-    setRefreshing(true);
     setLoading(!hasSummaryRef.current);
     setError("");
     setTrendError("");
+    setChartError("");
     setReadinessLoading(true);
     setReadinessError("");
     const common = new URLSearchParams({ classifier_provider: context.classifier_provider, taxonomy_version_id: context.taxonomy_version_id });
     const range = { ...utcWindow(30), ...(filters.from_utc ? { from_utc: filters.from_utc } : {}), ...(filters.to_utc ? { to_utc: filters.to_utc } : {}) };
+    setOverviewRange(range);
     const trendFilters = Object.fromEntries(overviewFilterEntries(filters).filter(([key]) => key !== "from_utc" && key !== "to_utc" && key !== "bucket"));
-    const rangeParams = () => new URLSearchParams({ ...Object.fromEntries(common), ...range, bucket: filters.bucket ?? "day", ...trendFilters });
+    const rangeParams = () => new URLSearchParams({ ...Object.fromEntries(common), ...range, bucket: "day", ...trendFilters });
     const summaryParams = new URLSearchParams({ ...Object.fromEntries(common), ...range, ...trendFilters });
     const summaryResult = getJson<DashboardSummary>(`/dashboard/summary?${summaryParams.toString()}`);
     const readinessResult = getJson<ReadinessResponse>("/readiness");
@@ -626,14 +384,14 @@ export function OverviewDashboard({ context, onExploreFeedback, onProductOpen, f
       if (nextProducts.status === "fulfilled") setTopProducts(nextProducts.value);
       else setTopProducts(null);
       const chartsUnavailable = [nextComplaints, nextCategories, nextProducts].some((result) => result.status === "rejected");
-      setTrendError(nextTrend.status === "rejected" ? "Emerging insights are unavailable right now." : chartsUnavailable ? "Some visualizations are unavailable right now." : "");
+      setTrendError(nextTrend.status === "rejected" ? "Emerging insights are unavailable right now." : "");
+      setChartError(chartsUnavailable ? "Some visualizations are unavailable right now." : "");
       if (announceResult) announce(nextReadiness.status === "rejected" ? "Dashboard refreshed. Readiness information could not be loaded." : chartsUnavailable ? "Dashboard refreshed. Some visualizations are unavailable." : "Dashboard refreshed.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Dashboard data could not be loaded.");
       if (announceResult) announce("Dashboard could not be refreshed. See the error message.");
     } finally {
       setLoading(false);
-      setRefreshing(false);
       setReadinessLoading(false);
       refreshingRef.current = false;
     }
@@ -649,6 +407,7 @@ export function OverviewDashboard({ context, onExploreFeedback, onProductOpen, f
     setInsightContext({ feedback: [], product: null });
     setError("");
     setTrendError("");
+    setChartError("");
     setInsightDetailError("");
     hasSummaryRef.current = false;
     if (!enabled) return;
@@ -656,6 +415,58 @@ export function OverviewDashboard({ context, onExploreFeedback, onProductOpen, f
     const timer = window.setInterval(() => void refresh(), 30_000);
     return () => window.clearInterval(timer);
   }, [context.classifier_provider, context.taxonomy_version_id, enabled, refresh]);
+
+  useEffect(() => {
+    setSelectedProductId(filters.product_id ?? "");
+  }, [context.classifier_provider, context.taxonomy_version_id, filters.product_id]);
+
+  useEffect(() => {
+    if (filters.product_id || !topProducts?.items.length) return;
+    setSelectedProductId((current) => topProducts.items.some((item) => item.product_id === current)
+      ? current
+      : topProducts.items[0].product_id);
+  }, [filters.product_id, topProducts]);
+
+  useEffect(() => {
+    if (!enabled || !selectedProductId) {
+      setSupplierBatchTrend(null);
+      setSupplierBatchError("");
+      setSupplierBatchLoading(false);
+      return;
+    }
+    let active = true;
+    const loadSupplierBatchTrend = async () => {
+      setSupplierBatchLoading(true);
+      setSupplierBatchError("");
+      const common = new URLSearchParams({ classifier_provider: context.classifier_provider, taxonomy_version_id: context.taxonomy_version_id });
+      const trendFilters = Object.fromEntries(overviewFilterEntries(filters).filter(([key]) => !["from_utc", "to_utc", "bucket", "product_id"].includes(key)));
+      const params = new URLSearchParams({
+        ...Object.fromEntries(common),
+        ...overviewRange,
+        bucket: "day",
+        ...trendFilters,
+        product_id: selectedProductId,
+        metric: "supplier_batch_comparison",
+      });
+      try {
+        const result = await getJson<TrendResponse>(`/dashboard/trends?${params.toString()}`);
+        if (active) setSupplierBatchTrend(result);
+      } catch {
+        if (active) {
+          setSupplierBatchTrend(null);
+          setSupplierBatchError("Supplier–batch concerns are unavailable right now.");
+        }
+      } finally {
+        if (active) setSupplierBatchLoading(false);
+      }
+    };
+    void loadSupplierBatchTrend();
+    const timer = window.setInterval(() => void loadSupplierBatchTrend(), 30_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [context.classifier_provider, context.taxonomy_version_id, enabled, filters, overviewRange, selectedProductId]);
 
   useEffect(() => {
     let active = true;
@@ -687,53 +498,22 @@ export function OverviewDashboard({ context, onExploreFeedback, onProductOpen, f
   }, [context.classifier_provider, context.taxonomy_version_id, trend]);
 
   if (!enabled) return <ContextPrompt />;
-  const complaintData = complaints ? complaintRows(complaints.points) : [];
-  const categoryData = categories ? categoryRows(categories.points, categories.applied_filters.from_utc, categories.applied_filters.to_utc) : [];
-  const categoryTableRows = (categories?.points ?? []).flatMap((point) => point.series_key ? [[chartLabel(point.series_label, point.series_key), point.series_key, point.bucket_start_utc, point.bucket_end_utc, String(point.value), point.unit, point.coverage_state, point.linkage_status]] : []);
-  const categoryFeedbackActions = (categories?.points ?? []).flatMap((point) => point.series_key ? [{
-    label: point.series_key,
-    filters: { category_code: point.series_key, from_utc: point.bucket_start_utc, to_utc: point.bucket_end_utc, ...(point.linkage_status === "LINKED" || point.linkage_status === "LINKAGE_PENDING" ? { linkage_status: point.linkage_status as "LINKED" | "LINKAGE_PENDING" } : {}) },
-  }] : []);
-  const productData: ProductChartPoint[] = (topProducts?.items ?? []).filter((product) => product.defect_feedback_count > 0).map((product) => ({
-    key: product.product_id,
-    label: product.name || product.product_id,
-    code: product.product_id,
-    value: product.defect_feedback_count,
-    unit: "feedback records",
-    productId: product.product_id,
-    details: [`Linkage-pending defects: ${product.linkage_pending_defect_feedback_count}`],
-  }));
   const insightLabels = [...new Map(insightContext.feedback.flatMap((item) => item.classification?.labels ?? []).map((label) => {
     const name = label.display_name || label.specific_issue_code || label.category_name;
-    return [`${label.category_name}/${name}`, { category: label.category_name, name }];
+    return [label.category_name + "/" + name, { category: label.category_name, name }];
   })).values()];
-  const supplierBatch = insightContext.feedback.map((item) => ({
+  const demoPairs = insightContext.feedback.map((item) => ({
     supplier: item.supplier_id ?? item.reported_supplier_id,
     batch: item.batch_id ?? item.reported_batch_id,
     linkage: item.linkage_status,
   }));
-  const observedWindow = trend ? `${formatUtc(trend.observed_start_utc)} – ${formatUtc(trend.observed_end_utc)}` : "";
-  const baselineWindow = trend ? `${formatUtc(trend.baseline_start_utc)} – ${formatUtc(trend.baseline_end_utc)}` : "";
-  const showBaselineChart = trend?.normalized_baseline_7d_count !== null
-    && trend?.normalized_baseline_7d_count !== undefined
-    && trend.source_coverage_state === "COMPLETE"
-    && trend.classification_coverage_state === "COMPLETE";
-  const baselinePoints: AnalyticsChartPoint[] = trend && showBaselineChart ? [
-    { key: "observed-7d", label: "Observed · 7 days", code: "OBSERVED_7D", value: trend.observed_defect_feedback_count, unit: "feedback records", details: [`UTC bucket start: ${trend.observed_start_utc}`, `UTC bucket end: ${trend.observed_end_utc}`, `Source coverage: ${trend.source_coverage_state}`, `Classification coverage: ${trend.classification_coverage_state}`] },
-    { key: "baseline-7d", label: "Normalized baseline · 7 days", code: "NORMALIZED_BASELINE_7D", value: trend.normalized_baseline_7d_count as number, unit: "feedback records", details: [`UTC bucket start: ${trend.baseline_start_utc}`, `UTC bucket end: ${trend.baseline_end_utc}`, `Source coverage: ${trend.source_coverage_state}`, `Classification coverage: ${trend.classification_coverage_state}`] },
-  ] : [];
+  const demoProductId = insightContext.feedback[0]?.product_id;
+  const demoProduct = insightContext.product
+    ? { productId: insightContext.product.product.product_id, name: insightContext.product.product.name || insightContext.product.product.product_id, category: insightContext.product.product.category || "Category not available" }
+    : demoProductId ? { productId: demoProductId, name: demoProductId, category: "Category not available" } : null;
 
   return (
-    <Stack spacing={2}>
-      <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between" }}>
-        <Box>
-          <Typography variant="body1" sx={{ fontWeight: 600 }}>Quality Overview</Typography>
-          <Typography variant="body2" color="text.secondary">Stored feedback and classification results for the selected taxonomy.</Typography>
-        </Box>
-        <ActionButton intent="tertiary" startIcon={<RefreshIcon />} onClick={() => void refresh(true)} disabled={refreshing} disabledReason="The dashboard is refreshing." aria-label="Refresh dashboard">
-          {refreshing ? "Refreshing…" : "Refresh"}
-        </ActionButton>
-      </Stack>
+    <Stack data-testid="overview-dashboard" spacing={tokens.space.md} sx={{ minWidth: 0, width: "100%", maxWidth: "100%" }}>
       {error && <Alert role="alert" severity="error">{error}</Alert>}
       {loading && !summary && <Typography role="status">Loading dashboard data…</Typography>}
       <ReadinessRail
@@ -745,101 +525,31 @@ export function OverviewDashboard({ context, onExploreFeedback, onProductOpen, f
         readinessError={readinessError}
         onRetry={() => void refresh(true)}
       />
-      {summary && <Box component="section" aria-label="Dashboard signal strip" sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(4, minmax(0, 1fr))" }, gap: 1.25 }}>
-        {METRIC_GROUPS.map((group) => <MetricGroupCard key={group.title} group={group} summary={summary} />)}
-        <ProvisionalChangeCard trend={trend} provider={context.classifier_provider} error={trendError} />
-      </Box>}
-      {complaintData.some((point) => point.coverage.split(", ").some((coverage) => !coverage.startsWith("SUFFICIENT"))) && <Alert severity="warning">Coverage is incomplete or unknown for part of this window; counts reflect stored records and may be incomplete. They do not indicate risk.</Alert>}
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "repeat(2, minmax(0, 1fr))" }, gap: 2 }}>
-        <AnalyticsChartCard
-          title="Complaint trends"
-          description={`Defect-bearing feedback · ${complaints?.bucket ?? "daily"} UTC buckets · ${complaints?.applied_filters.from_utc ? formatUtc(complaints.applied_filters.from_utc) : "window start unavailable"} through ${complaints?.applied_filters.to_utc ? formatUtc(complaints.applied_filters.to_utc) : "window end unavailable"} (end exclusive).`}
-          points={complaintData}
-          chartModes={[{ value: "line", label: "Line" }, { value: "bar", label: "Bar" }]}
-          tableHeaders={["UTC bucket start", "UTC bucket end", "Feedback count", "Unit", "Coverage state", "Linkage status"]}
-          tableRows={(complaints?.points ?? []).map((point) => [point.bucket_start_utc, point.bucket_end_utc, String(point.value), point.unit, point.coverage_state, point.linkage_status])}
-          emptyMessage="Complaint trend visualization is unavailable for this selection."
-          renderChart={(mode, interactions) => <TrendChart points={complaintData} mode={mode} interactions={interactions} xAxisTitle="Event date (UTC)" />}
-        />
-        <AnalyticsChartCard
-          title="Defect category breakdown"
-          description="Stored defect feedback by API-returned category for the selected 30-day UTC window."
-          points={categoryData}
-          chartModes={[{ value: "horizontal-bar", label: "Horizontal Bar" }, { value: "ranked-list", label: "Ranked List" }]}
-          tableHeaders={["Category", "Category code", "UTC bucket start", "UTC bucket end", "Feedback count", "Unit", "Coverage state", "Linkage status"]}
-          tableRows={categoryTableRows}
-          tableFeedbackActions={categoryFeedbackActions}
-          emptyMessage="No category breakdown is available for this selection."
-          onFeedbackOpen={(nextFilters) => onExploreFeedback(nextFilters)}
-          renderChart={(_mode, interactions) => <RankingChart points={categoryData} interactions={interactions} />}
-        />
-        <AnalyticsChartCard
-          title="Top affected products"
-          description="Defect-bearing feedback records sorted by the backend for the selected 30-day UTC window."
-          points={productData}
-          chartModes={[{ value: "horizontal-bar", label: "Horizontal Bar" }, { value: "ranked-list", label: "Ranked List" }]}
-          tableHeaders={["Product", "Product ID", "Linked defect count", "Pending-link defect count", "Unit"]}
-          tableRows={productData.map((row) => [row.label, row.code, String(row.value), row.details?.[0].replace("Linkage-pending defects: ", "") ?? "0", row.unit])}
-          tableProductActions={productData.map((row) => ({ label: row.label, productId: row.productId }))}
-          emptyMessage="No affected products were returned for this time window."
-          onProductOpen={onProductOpen}
-          renderChart={(_mode, interactions) => <RankingChart points={productData} interactions={interactions} />}
-        />
-      </Box>
-      {(trendError || insightDetailError) && <Alert severity="warning">{trendError || insightDetailError}</Alert>}
-      {trend && <Stack component="section" aria-labelledby="emerging-defect-insights-title" spacing={2}>
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between" }}>
-              <Box><Typography id="emerging-defect-insights-title" component="h2" variant="h5">Emerging Defect Insights</Typography><Typography variant="body2" color="text.secondary">Read-only local trend evidence from synthetic source data.</Typography></Box>
-              <Stack direction="row" spacing={1}><Chip label="Provisional" color="warning" variant="outlined" /><Chip size="small" label={trendLabel(trend.trend_state)} /></Stack>
-            </Stack>
-            <Alert severity="warning">Provisional comparison only. It does not assign severity or risk, activate production detection, create incidents, or send notifications.</Alert>
-            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" }, gap: 1.5 }}>
-              <Box sx={{ p: 1.75, bgcolor: tokens.surface.subtle, borderRadius: 2 }}>
-                <Typography variant="overline" color="text.secondary">Product</Typography>
-                <Typography sx={{ fontWeight: 650 }}>{insightContext.product?.product.name || insightContext.feedback[0]?.product_id || "Not available"}</Typography>
-                <Typography variant="body2" color="text.secondary">{insightContext.product?.product.category || "Category not available"}</Typography>
-                {insightLabels.length > 0 ? <Typography variant="body2" sx={{ mt: 1 }}>Defect category and issue: {insightLabels.map((item) => `${item.category} / ${item.name}`).join(" · ")}</Typography> : <Typography variant="body2" sx={{ mt: 1 }} color="text.secondary">Defect category and issue not available from contributing records.</Typography>}
-              </Box>
-              <Box sx={{ p: 1.75, bgcolor: tokens.surface.subtle, borderRadius: 2 }}>
-                <Typography variant="overline" color="text.secondary">Supplier and batch</Typography>
-                {supplierBatch.length > 0 ? supplierBatch.map((item, index) => {
-                  const association = insightContext.product?.associations.find((row) => row.supplier_id === item.supplier && row.batch_id === item.batch);
-                  const supplier = association?.supplier_name || item.supplier || "Not available";
-                  const batch = item.batch || "Not available";
-                  return <Typography key={`${item.supplier}-${item.batch}-${index}`} variant="body2">{supplier} · batch {batch}{item.linkage === "LINKAGE_PENDING" ? " · reported linkage pending" : ""}</Typography>;
-                }) : <Typography variant="body2" color="text.secondary">Supplier and batch details not available.</Typography>}
-                <Typography variant="body2" sx={{ mt: 1 }}>Local ruleset: {trend.local_ruleset_version}</Typography>
-              </Box>
-            </Box>
-            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" }, gap: 1.25 }}>
-              <Box sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 2 }}><Typography variant="caption" color="text.secondary">Observation · 7 days</Typography><Typography variant="h5">{trend.observed_defect_feedback_count}</Typography><Typography variant="caption">{observedWindow}</Typography></Box>
-              <Box sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 2 }}><Typography variant="caption" color="text.secondary">Baseline · preceding 28 days</Typography><Typography variant="h5">{trend.baseline_defect_feedback_count}</Typography><Typography variant="caption">{baselineWindow}</Typography></Box>
-              <Box sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 2 }}><Typography variant="caption" color="text.secondary">Normalized baseline · 7 days</Typography><Typography variant="h5">{trend.normalized_baseline_7d_count === null ? "Unavailable" : trend.normalized_baseline_7d_count}</Typography><Typography variant="caption">Contributing feedback: {trend.feedback_ids.length}</Typography></Box>
-            </Box>
-            <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }}>
-              <Chip label={`Source coverage: ${coverageLabel(trend.source_coverage_state)}`} color={statusColor(trend.source_coverage_state)} variant="outlined" />
-              <Chip label={`Classification coverage: ${coverageLabel(trend.classification_coverage_state)}`} color={statusColor(trend.classification_coverage_state)} variant="outlined" />
-              <Typography variant="caption" color="text.secondary">Local Classification Engine · as of {formatUtc(trend.as_of_utc)}</Typography>
-            </Stack>
-            {showBaselineChart ? <AnalyticsChartCard
-              title="Observation and baseline"
-              description="Provisional local comparison with source and classification coverage complete. Counts remain separate from production detection."
-              points={baselinePoints}
-              chartModes={[{ value: "line", label: "Line" }, { value: "bar", label: "Bar" }]}
-              tableHeaders={["Window", "UTC start", "UTC end", "Feedback count", "Unit", "Source coverage", "Classification coverage"]}
-              tableRows={baselinePoints.map((point) => [point.label, point.details?.[0].replace("UTC bucket start: ", "") ?? "", point.details?.[1].replace("UTC bucket end: ", "") ?? "", String(point.value), point.unit, trend.source_coverage_state, trend.classification_coverage_state])}
-              emptyMessage="Baseline comparison is unavailable because source or classification coverage is incomplete or unknown."
-              renderChart={(mode, interactions) => <TrendChart points={baselinePoints} mode={mode} interactions={interactions} xAxisTitle="Comparison window" />}
-            /> : <Alert severity="warning">Baseline comparison is unavailable because source or classification coverage is incomplete or unknown. Counts remain visible; no ratio is shown.</Alert>}
-            <ActionButton intent="secondary" onClick={() => onExploreFeedback({ product_id: insightContext.feedback[0]?.product_id }, trend.feedback_ids)} disabled={!trend.feedback_ids.length} disabledReason="No contributing feedback is available for this insight.">
-              View contributing feedback ({trend.feedback_ids.length})
-            </ActionButton>
-          </Stack>}
+      {summary && <OverviewStory
+        context={context}
+        summary={summary}
+        complaints={complaints}
+        categories={categories}
+        products={topProducts?.items ?? []}
+        supplierBatch={supplierBatchTrend}
+        supplierBatchLoading={supplierBatchLoading}
+        supplierBatchError={supplierBatchError}
+        selectedProductId={selectedProductId}
+        onSelectedProductChange={setSelectedProductId}
+        filters={filters}
+        chartError={chartError}
+        demoTrend={trend}
+        demoTrendError={trendError}
+        demoDetailError={insightDetailError}
+        demoProduct={demoProduct}
+        demoLabels={insightLabels}
+        demoPairs={demoPairs}
+        onExploreFeedback={onExploreFeedback}
+      />}
       {summary && <Typography variant="caption" color="text.secondary">Updated from stored records at {formatUtc(refreshedAt || summary.generated_at)} · automatic refresh every 30 seconds.</Typography>}
     </Stack>
   );
 }
-
 export function ProductExplorer({ context, initialProductId, onExploreFeedback, productListState, onProductListStateChange, onProductSelect }: {
   context: DemoContext;
   initialProductId?: string;
@@ -1000,7 +710,7 @@ export function ProductExplorer({ context, initialProductId, onExploreFeedback, 
                             intent="secondary"
                             aria-pressed={isSelected}
                             onClick={() => void selectProduct(product)}
-                            sx={{ px: 0, minWidth: 0, minHeight: 36, justifyContent: "flex-start", textAlign: "left", whiteSpace: "normal", overflowWrap: "anywhere", flex: 1 }}
+                            sx={{ px: tokens.space.sm, minWidth: 0, minHeight: 36, justifyContent: "flex-start", textAlign: "left", whiteSpace: "normal", overflowWrap: "anywhere", flex: 1 }}
                           >{product.name || product.product_id}</ActionButton>
                           {isSelected && <Chip label="Selected" size="small" color="primary" variant="outlined" />}
                         </Stack>
@@ -1280,7 +990,7 @@ export function FeedbackExplorer({ context, initialFeedbackIds, routeState = DEF
           >
             <Table size="small" aria-label="Feedback results"><TableHead><TableRow><TableCell>Source record</TableCell><TableCell>Type</TableCell><TableCell>Event time (UTC)</TableCell><TableCell>Product</TableCell><TableCell>Linkage</TableCell><TableCell>Classification</TableCell></TableRow></TableHead>
               <TableBody>{items.map((item) => <TableRow key={item.feedback_id} hover selected={routeState.feedbackId === item.feedback_id} aria-selected={routeState.feedbackId === item.feedback_id}>
-                <TableCell><ActionButton ref={routeState.feedbackId === item.feedback_id || lastSelectedFeedbackId.current === item.feedback_id ? selectedButton : undefined} intent="secondary" aria-pressed={routeState.feedbackId === item.feedback_id} onClick={() => selectFeedback(item.feedback_id)} sx={{ px: 0, justifyContent: "flex-start" }}>{item.source_record_id}</ActionButton></TableCell>
+                <TableCell><ActionButton ref={routeState.feedbackId === item.feedback_id || lastSelectedFeedbackId.current === item.feedback_id ? selectedButton : undefined} intent="secondary" aria-pressed={routeState.feedbackId === item.feedback_id} onClick={() => selectFeedback(item.feedback_id)} sx={{ px: tokens.space.sm, justifyContent: "flex-start" }}>{item.source_record_id}</ActionButton></TableCell>
                 <TableCell>{statusLabel(item.source_type)}</TableCell><TableCell>{formatUtc(item.event_time_utc)}</TableCell>
                 <TableCell><ActionButton intent="secondary" size="small" onClick={() => onProductOpen(item.product_id)}>{item.product_id}</ActionButton></TableCell>
                 <TableCell><StatusBadge tone={statusTone(item.linkage_status)}>{statusLabel(item.linkage_status)}</StatusBadge></TableCell>

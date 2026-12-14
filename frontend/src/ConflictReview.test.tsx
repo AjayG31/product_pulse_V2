@@ -183,6 +183,7 @@ describe("Admin conflict review", () => {
     expect(referenceKindBadge.closest('[data-status-tone="neutral"]')).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Review conflict 2: Conflicting reference mapping, row 7" })).toBeVisible();
     expect(screen.getByRole("combobox", { name: "Conflict kind" })).toHaveTextContent("All conflict kinds");
+    expect(screen.getByText("Conflict kind", { exact: true, selector: "label" })).toHaveClass("MuiInputLabel-shrink");
     const firstFilterCall = calls.find((call) => call.url.startsWith("/admin/reconciliation/conflicts?"));
     expect(firstFilterCall?.url).toBe("/admin/reconciliation/conflicts?state=PENDING&page=1&page_size=50");
     expect(firstFilterCall?.url).not.toContain("conflict_kind=");

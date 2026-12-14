@@ -31,6 +31,7 @@ export const theme = createTheme({
     MuiCssBaseline: { styleOverrides: { body: { fontVariantNumeric: tokens.typography.numerals } } },
     MuiTypography: { styleOverrides: { root: { fontVariantNumeric: tokens.typography.numerals } } },
     MuiCard: { styleOverrides: { root: { borderColor: tokens.surface.hairline, boxShadow: tokens.elevation.card } } },
+    MuiTooltip: { styleOverrides: { tooltip: { backgroundColor: tokens.surface.primary, color: tokens.text.primary, border: `1px solid ${tokens.surface.hairline}`, boxShadow: tokens.elevation.card, fontSize: "0.75rem", maxWidth: 340, padding: "8px 10px" }, arrow: { color: tokens.surface.primary, "&::before": { border: `1px solid ${tokens.surface.hairline}` } } } },
     MuiCardContent: { styleOverrides: { root: { padding: 22, "&:last-child": { paddingBottom: 22 } } } },
     MuiButton: { styleOverrides: { root: { borderRadius: 8, minHeight: 40 } } },
     MuiIconButton: { styleOverrides: { root: { minWidth: 40, minHeight: 40 } } },

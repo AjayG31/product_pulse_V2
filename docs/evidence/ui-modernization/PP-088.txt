@@ -1,0 +1,50 @@
+PP-088 — Overview Story evidence
+Date: 14 December 2026
+
+Status: SUPERSEDED FOR VISUAL ACCEPTANCE BY PP-089 — automated checks and read-only Admin /readiness smoke are recorded. The Product Owner deferred the Business User browser check and old visual viewport matrix to PP-089 on 14 December 2026. PP-088 is not reported Done.
+
+Scope integrity:
+- The existing PP-088 implementation remains unstaged/untracked in the working tree; no files were staged or reset.
+- No productpulse/ or docs/API_SPEC.yaml changes were made. No auth/session or gated detection/notification behavior was changed.
+- The user-approved PP-089 specification/ticket/wiki planning documents are prepared, but PP-089 application implementation has not begun because PP-088 is a predecessor gate.
+
+Automated checks:
+- Command: npm.cmd test -- --run --configLoader runner frontend/src/DemoDashboard.test.tsx frontend/src/AnalyticsChartCard.test.tsx frontend/src/QAAccessibility.test.tsx
+- Result: PASS — 3 files, 21 tests. JSDOM printed nonfatal HTMLCanvasElement.getContext notices.
+- Initial full command: npm.cmd test -- --run --configLoader runner
+- Result: FAIL — 10 files passed, 2 files failed; 138 passed, 2 failed. One failure found hard-coded color literals in OverviewStory.tsx; one Admin axe test hit its 5-second timeout under parallel load.
+- Scoped correction: replaced the OverviewStory hard-coded color literals with existing shared theme tokens. No behavior/data mapping changed.
+- Follow-up command: npm.cmd test -- --run --configLoader runner frontend/src/theme/tokens.test.ts
+- Result: PASS — 1 file, 21 tests.
+- Follow-up command: npm.cmd test -- --run --configLoader runner frontend/src/QAAccessibility.test.tsx -t "scans all six authenticated Admin screens"
+- Result: PASS — 1 targeted test; 2 tests skipped by the name filter. JSDOM printed nonfatal Canvas notices.
+- Full suite command: npm.cmd test -- --run --configLoader runner --maxWorkers=1
+- Result: PASS — 12 files, 140 tests. The single worker avoided the parallel-load timeout. JSDOM printed nonfatal Canvas notices.
+- Build command: npm.cmd run build
+- Result: PASS — TypeScript and production build completed; 1,390 modules transformed. Vite emitted a large-chunk advisory (1,196.58 kB minified, 349.31 kB gzip).
+- Diff check: first git diff --check reported a trailing blank line at docs/wiki/index.md, introduced during PP-089 wiki indexing; the trailing blank was removed. A second git diff --check passed. Git emitted only LF-to-CRLF working-copy notices.
+
+Manual browser acceptance:
+- Business User browser observation deferred by Product Owner on 14 December 2026 because the Overview is shared and PP-089 redesigns its visuals. Automated axe/RTL role coverage remains required. No credentials were requested or retained.
+- Required observations still outstanding: 1440×900, 1024×768, 390×844, 720×450 or actual 200% zoom; keyboard/tooltips; drawer focus entry/return; role-appropriate Admin /readiness read-only smoke. No axe or automated test result substitutes for these browser observations.
+
+Review findings and limitations:
+- The Overview component's token literals were the only automated regression fixed in this verification pass.
+- Full-suite parallel execution hit one load-sensitive timeout; serial-worker full suite passed.
+- No code review or authenticated rendered-layout review has been recorded yet.
+
+Manual Admin observation (read-only, 14 December 2026):
+- Browser page: local ProductPulse at 127.0.0.1:5173, LOCAL_HYBRID/Apparel v1. Profile menu identified the current session as Administrator.
+- Readiness details opened from the Overview utility rail. The panel showed Active warnings, Critical warnings, and Products at risk as Definition pending; exact UTC start/end window; provider/taxonomy; coverage UNKNOWN; detection INACTIVE; processing UNKNOWN; automatic notifications INACTIVE; manual confirmation UNKNOWN; email provider UNKNOWN. No configuration or write action was used.
+- Opening readiness moved focus to Close details. Closing returned focus to the Readiness/Data Window trigger.
+- Eligible-record helper was available by keyboard focus and displayed the approved helper copy.
+- Heatmap/Calendar-equivalent view, Pulse, trend Table, and investigation Table were switched using their keyboard-operable controls. Current PP-088 Table mode presented two rows on page 1 and full UTC bounds; PP-089 will change this to four rows per page and humanized canvas dates.
+- Product, category, and supplier–batch table tabs exposed corresponding returned values. Opening a supplier–batch row showed applied product/supplier/batch, UTC window, provider and taxonomy context and matching-filter results. No feedback text was copied or retained.
+- Evidence drawer opened from an event; focus entered the dialog. Tab moved from Close to the Feedback Explorer action and cycled back to Close. Escape closed the event drawer and restored focus to its trigger; closing the pair drawer also returned focus to its triggering Open button.
+- The available in-app browser rendering was narrow (screenshot approximately 314×845 px); an adjustable CSS viewport was not exposed by the browser surface. Exact requested 1440×900, 1024×768, 390×844, and 720×450/200% viewport checks remain outstanding. No rendered contrast measurement was possible.
+- No upload, import, conflict resolution, account change, detection action, incident action, or notification was submitted.
+
+Manual Business User observation: NOT RUN — the authenticated session currently available was Administrator. A separate authorized synthetic Business User sign-in is still required.
+
+
+Disposition update, 14 December 2026: The signed-in Admin session uses the same synthetic data as the shared Overview; the Admin read-only readiness smoke therefore satisfied the retained role smoke for PP-088. The remaining Business User and old visual viewport observations are not PP-088 completion gates; the new viewport/keyboard visual acceptance belongs to PP-089. PP-088 remains superseded, not Done.

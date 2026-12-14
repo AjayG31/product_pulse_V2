@@ -1,0 +1,38 @@
+PP-089 — Overview visual craft and spacing follow-up
+Date: 14 December 2026
+
+Status: BLOCKED — the reference-matched spacing correction is implemented, automated checks pass, and the authenticated Admin viewport walkthrough passed. Actual 200% browser zoom and manual contrast measurement remain unavailable in the in-app browser.
+
+Approved viewport disposition:
+- The Product Owner chose reference-matched spacing at 1440×900 and permits one natural document scroll to reach all Overview rows.
+- No horizontal page overflow, clipped content, or nested card/chart scrollbars are permitted.
+- The authorized scope remains PP-089 Overview presentation. The targeted PP-090/PP-091 controls are tracked and completed separately; broader platform-wide spacing work remains outside both scopes and awaits its own concrete scope approval.
+
+Implementation and contract review:
+- Increased the Overview main-content inset, dashboard/section gaps, hero and workbench card padding, and selected inner table/ranked-card spacing using the existing `tokens.space` rhythm.
+- Preserved the Heatmap/Pulse 184px, trend Table 220px, and radial plot 160px frame baselines.
+- Added focused UI assertions for the desktop card and ranked-card spacing.
+- No authentication/session logic, API behavior, schema, backend, `productpulse/`, or `docs/API_SPEC.yaml` changes were made for this spacing correction.
+- Existing role-aware UI and interaction behavior remain covered by the passing frontend suite.
+
+Automated checks:
+- `npm.cmd test -- --run frontend/src/DemoDashboard.test.tsx frontend/src/AnalyticsChartCard.test.tsx frontend/src/QAAccessibility.test.tsx frontend/src/theme/tokens.test.ts`
+  - PASS — 4 files, 46 tests. JSDOM printed non-fatal `HTMLCanvasElement.getContext()` notices.
+- `npm.cmd test -- --run`
+  - PASS — 12 files, 126 tests. JSDOM printed non-fatal `HTMLCanvasElement.getContext()` notices.
+- `npm.cmd run build`
+  - PASS — TypeScript check and production build completed; 1,390 modules transformed. Vite emitted its existing large-chunk advisory (1,217.79 kB minified, 354.36 kB gzip).
+- `git diff --check`
+  - PASS — exit code 0. Git printed LF-to-CRLF working-copy notices.
+
+Manual browser acceptance:
+- The user provided an already authenticated Admin session at `http://localhost:5173/`, using the current LOCAL_HYBRID synthetic dataset. No authentication bypass was attempted and no credentials were captured.
+- At 1440×900, the document measured 1425px scroll width against 1425px client width, and 1198px document height against the 900px viewport. The hero, change, and investigation cards appear in the intended sequence with one natural document scroll and no nested scrolling surfaces.
+- At 1024×768, the page measured 1009px scroll width against 1009px client width and 1562px document height. At 390×844, it measured 375px scroll width against 375px client width and 2080px document height; the mobile evidence drawer fit the viewport width. Both had no detected nested scrolling surfaces.
+- At 1440×450 and 720×450, the page had no horizontal overflow and no nested vertical scrolling surfaces. Natural document scrolling exposed the remaining content. The 720×900 tablet layout and the 390×844 lower workbench/table states were also inspected.
+- The default Heatmap, Pulse, and trend Table modes were inspected. Products, Defect Categories, and Supplier–Batch Pairs were inspected in Visual and Table modes. Readiness and Data Window popovers were reviewed. The Matching Evidence drawer showed API-backed applied filters/provenance, and Escape restored focus to its triggering action. No feedback text was retained in this evidence.
+- Actual 200% browser zoom was unavailable: the in-app browser exposes no zoom control, and Ctrl+Plus, Ctrl+=, and Ctrl+Shift+Plus did not change `devicePixelRatio` or `visualViewport.scale` from 1. No CSS scaling was substituted. Manual contrast measurement was not available in the in-app browser.
+- The Product Owner's 14 December disposition defers a separate Business User browser session check; automated role coverage remains required and passed with the frontend suite.
+
+Scope integrity:
+- No commit, push, merge, deployment, external publication, or real-data mutation was performed.

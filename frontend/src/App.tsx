@@ -55,7 +55,7 @@ function PageFrame({ children }: { children: ReactNode }) {
 
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
-    <Stack direction="row" spacing={1.25} sx={{ minWidth: 0, alignItems: "center" }}>
+    <Stack direction="row" spacing={tokens.space.comfortable} sx={{ minWidth: 0, alignItems: "center" }}>
       <Box
         aria-hidden="true"
         sx={{
@@ -86,7 +86,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
 
 function AuthBrand() {
   return (
-    <Stack spacing={1.25} sx={{ mb: 3, color: "text.primary", alignItems: "center" }}>
+    <Stack spacing={tokens.space.comfortable} sx={{ mb: tokens.space.xl, color: "text.primary", alignItems: "center" }}>
       <Brand />
     </Stack>
   );
@@ -166,9 +166,9 @@ function LoginPage() {
         <Card variant="outlined">
           <CardContent>
             <Typography ref={headingRef} component="h1" variant="h4" tabIndex={-1} gutterBottom>Sign in</Typography>
-            <Typography color="text.secondary" sx={{ mb: 3 }}>Use your ProductPulse account to continue.</Typography>
+            <Typography color="text.secondary" sx={{ mb: tokens.space.xl }}>Use your ProductPulse account to continue.</Typography>
             <Box component="form" onSubmit={submit} noValidate>
-              <Stack spacing={2}>
+              <Stack spacing={tokens.space.lg}>
                 {sessionExpired && <Alert role="alert" aria-live="assertive" severity="warning">Your session expired. Sign in again to continue.</Alert>}
                 <TextField autoComplete="username" label="Email" name="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required fullWidth />
                 <TextField autoComplete="current-password" label="Password" name="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required fullWidth />
@@ -216,9 +216,9 @@ function ForcedPasswordChangePage() {
         <Card variant="outlined">
           <CardContent>
             <Typography component="h1" variant="h4" gutterBottom>Change your temporary password</Typography>
-            <Typography color="text.secondary" sx={{ mb: 3 }}>Set a new password before opening the application.</Typography>
+            <Typography color="text.secondary" sx={{ mb: tokens.space.xl }}>Set a new password before opening the application.</Typography>
             <Box component="form" onSubmit={submit} noValidate>
-              <Stack spacing={2}>
+              <Stack spacing={tokens.space.lg}>
                 <TextField autoComplete="current-password" label="Temporary password" name="current_password" type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required fullWidth />
                 <TextField autoComplete="new-password" label="New password" name="new_password" type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required fullWidth />
                 {error && <Alert role="alert" severity="error">{error}</Alert>}
@@ -416,7 +416,7 @@ function ProductPulseWorkspace() {
 
   const drawer = (
     <Box sx={{ height: "100%", display: "flex", flexDirection: "column", color: tokens.navigation.railText, bgcolor: tokens.navigation.rail }}>
-      <Box sx={{ px: collapsed && !mobile ? 1.625 : 2.5, py: 2.25, minHeight: 82, display: "flex", alignItems: "center" }}>
+      <Box sx={{ px: collapsed && !mobile ? tokens.space.md : tokens.space.xl20, py: tokens.space.xl18, minHeight: 82, display: "flex", alignItems: "center" }}>
         <Tooltip title="ProductPulse — Product Quality Intelligence" placement="right" disableHoverListener={!collapsed || mobile}>
           <Box><Brand compact={collapsed && !mobile} /></Box>
         </Tooltip>
@@ -427,8 +427,8 @@ function ProductPulseWorkspace() {
         )}
       </Box>
       <Divider sx={{ borderColor: tokens.navigation.railDivider }} />
-      <Box component="nav" id="productpulse-navigation" aria-label="Main navigation" sx={{ px: collapsed && !mobile ? 0.5 : 1.25, py: 1.75 }}>
-        <List component="div" disablePadding sx={{ display: "grid", gap: 0.5 }}>
+      <Box component="nav" id="productpulse-navigation" aria-label="Main navigation" sx={{ px: collapsed && !mobile ? tokens.space.xs : tokens.space.comfortable, py: tokens.space.wide }}>
+        <List component="div" disablePadding sx={{ display: "grid", gap: tokens.space.xs }}>
           {navigationItems.filter((item) => !item.admin || isAdmin).map((item) => (
             <Tooltip key={item.key} title={collapsed && !mobile ? item.label : ""} placement="right" disableHoverListener={!collapsed || mobile}>
               <ListItemButton
@@ -454,11 +454,11 @@ function ProductPulseWorkspace() {
           ))}
         </List>
       </Box>
-      <Box sx={{ mt: "auto", px: 2, py: 2.25 }}>
+      <Box sx={{ mt: "auto", px: tokens.space.lg, py: tokens.space.xl18 }}>
         {(!collapsed || mobile) && <>
-          <Divider sx={{ mb: 1.5, borderColor: tokens.navigation.railDivider }} />
+          <Divider sx={{ mb: tokens.space.md, borderColor: tokens.navigation.railDivider }} />
           <Typography sx={{ color: tokens.navigation.railText, fontSize: 11, fontWeight: 700 }}>LOCAL CLASSIFICATION</Typography>
-          <Typography sx={{ color: tokens.navigation.railMuted, fontSize: 11, mt: 0.5 }}>Rule-based · synthetic source data</Typography>
+          <Typography sx={{ color: tokens.navigation.railMuted, fontSize: 11, mt: tokens.space.xs }}>Rule-based · synthetic source data</Typography>
         </>}
       </Box>
     </Box>
@@ -489,14 +489,14 @@ function ProductPulseWorkspace() {
           {drawer}
         </Drawer>
         <Box sx={{ minWidth: 0, flexGrow: 1, display: "flex", flexDirection: "column" }}>
-          <Box component="header" sx={{ px: { xs: 1.5, sm: 2.5, lg: 3 }, py: 1.5, bgcolor: "background.paper", borderBottom: 1, borderColor: "divider", display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", minHeight: 76 }}>
+          <Box component="header" sx={{ px: { xs: tokens.space.md, sm: tokens.space.xl20, lg: tokens.space.xl }, py: tokens.space.md, bgcolor: "background.paper", borderBottom: 1, borderColor: "divider", display: "flex", alignItems: "center", gap: tokens.space.md, flexWrap: "wrap", minHeight: 76 }}>
             <ActionButton
               intent="tertiary"
               onClick={() => mobile ? setMobileOpen(true) : toggleDesktopNavigation()}
               aria-label={mobile ? "Open navigation" : collapsed ? "Expand navigation" : "Collapse navigation"}
               aria-expanded={mobile ? mobileOpen : !collapsed}
               aria-controls="productpulse-navigation"
-              sx={{ p: 1 }}
+              sx={{ p: tokens.space.sm }}
             >
               <SmallIcon name="menu" />
             </ActionButton>
@@ -517,7 +517,7 @@ function ProductPulseWorkspace() {
                   {(user?.email?.[0] ?? "U").toUpperCase()}
                 </Avatar>
               )}
-              sx={{ minHeight: 40, px: 1.25, flexShrink: 0 }}
+              sx={{ minHeight: 40, px: tokens.space.comfortable, flexShrink: 0 }}
             >
               Profile
             </ActionButton>
@@ -529,7 +529,7 @@ function ProductPulseWorkspace() {
               transformOrigin={{ vertical: "top", horizontal: "right" }}
               slotProps={{ list: { id: "profile-menu-list", "aria-label": "Profile menu" } }}
             >
-              <Box component="li" role="presentation" sx={{ px: 2, py: 1.25, listStyle: "none", minWidth: 220 }}>
+              <Box component="li" role="presentation" sx={{ px: tokens.space.lg, py: tokens.space.comfortable, listStyle: "none", minWidth: 220 }}>
                 <Typography variant="body2" sx={{ fontWeight: 650, overflowWrap: "anywhere" }}>{user?.email}</Typography>
                 <Typography variant="caption" color="text.secondary">{isAdmin ? "Administrator" : "Business User"}</Typography>
               </Box>
@@ -537,8 +537,8 @@ function ProductPulseWorkspace() {
               <MenuItem onClick={() => { setProfileAnchor(null); void logout(); }}>Sign out</MenuItem>
             </Menu>
           </Box>
-          <Box component="main" id="main-content" tabIndex={-1} sx={{ p: { xs: 2, sm: 2.5, lg: 3.5 }, width: "100%", maxWidth: 1640, mx: "auto" }}>
-            {error && <Alert role="alert" severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+          <Box component="main" id="main-content" tabIndex={-1} sx={{ p: page === "overview" ? { xs: tokens.space.md, sm: tokens.space.lg, lg: tokens.space.xl } : { xs: 2, sm: 2.5, lg: 3.5 }, boxSizing: "border-box", width: "100%", maxWidth: 1640, mx: "auto", minWidth: 0 }}>
+            {error && <Alert role="alert" severity="error" sx={{ mb: tokens.space.lg }}>{error}</Alert>}
             {page === "overview" && <OverviewDashboard context={demoContext} filters={overviewFilters} onExploreFeedback={openFeedback} onProductOpen={openProduct} />}
             {page === "products" && <ProductExplorer context={demoContext} initialProductId={productToOpen} productListState={routeState.productList} onProductListStateChange={changeProductList} onProductSelect={(productId) => writeWorkspaceRoute({ ...routeState, productId })} onExploreFeedback={(productId) => openFeedback(productId)} />}
             {page === "feedback" && <FeedbackExplorer key={contributingFeedbackIds?.join(",") ?? "all"} context={demoContext} initialFeedbackIds={contributingFeedbackIds} routeState={routeState.feedback} onRouteChange={(next) => changeFeedbackRoute(next, false, true)} onFeedbackSelect={(feedbackId) => changeFeedbackRoute({ ...routeState.feedback, feedbackId }, false, true)} onProductOpen={openProduct} />}
@@ -555,7 +555,7 @@ function ProductPulseWorkspace() {
 function AuthenticatedContent() {
   const { user, loading } = useAuth();
   if (loading) {
-    return <PageFrame><Container component="main" id="main-content" tabIndex={-1} maxWidth="md" sx={{ py: 5 }}><Stack spacing={2} sx={{ alignItems: "center" }}><AuthBrand /><Typography component="h1" variant="h4">Checking your session</Typography><Typography role="status">Checking your session…</Typography></Stack></Container></PageFrame>;
+    return <PageFrame><Container component="main" id="main-content" tabIndex={-1} maxWidth="md" sx={{ py: 5 }}><Stack spacing={tokens.space.lg} sx={{ alignItems: "center" }}><AuthBrand /><Typography component="h1" variant="h4">Checking your session</Typography><Typography role="status">Checking your session…</Typography></Stack></Container></PageFrame>;
   }
   if (!user) return <LoginPage />;
   if (user.must_change_password) return <ForcedPasswordChangePage />;

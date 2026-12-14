@@ -1,0 +1,26 @@
+PP-091 — Conflict Review default Conflict kind label
+Date: 14 December 2026
+
+Status: Done. Focused automated acceptance, single-view manual acceptance, production build, and diff check passed.
+
+Changes:
+- The Conflict kind InputLabel is now explicitly shrunk while the empty Select value renders “All conflict kinds”.
+- Pending remains the default state. The all-kinds request still omits `conflict_kind`; selecting a kind retains the existing API enum.
+- No conflict review or reconciliation behavior changed.
+
+Automated acceptance:
+- `npm.cmd test -- --run frontend/src/ConflictReview.test.tsx`
+  - PASS — 1 file, 9 tests. The existing filter test asserts that the rendered label has the MUI shrunk state and verifies unchanged default and selected-kind request parameters. The first assertion selector matched both the label and Select text; narrowing it to the label element resolved the test-query ambiguity.
+- `npm.cmd run build`
+  - PASS — production bundle built successfully. Vite emitted its existing advisory that the main minified bundle exceeds 500 kB.
+- `git diff --check`
+  - PASS — exit 0. Git emitted only the working-copy LF-to-CRLF notice.
+
+Manual acceptance:
+- Inspected Conflict Review once at the existing browser view (329×621 CSS px, devicePixelRatio 1.5), without resizing.
+- The Conflict kind label is visibly above “All conflict kinds”. Pending remains selected. No conflict decision was made.
+- The corrected Conflict Review default view remains open in the authenticated Admin browser.
+
+Scope review:
+- No backend, API, conflict resolution, authorization, navigation, or data changes.
+- No additional viewport checks were run, as explicitly requested.

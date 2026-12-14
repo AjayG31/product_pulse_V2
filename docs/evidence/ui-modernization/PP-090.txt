@@ -1,0 +1,27 @@
+PP-090 — Product Intelligence and Feedback Explorer button inset
+Date: 14 December 2026
+
+Status: Done. Focused automated acceptance, single-view manual acceptance, production build, and diff check passed.
+
+Changes:
+- Product Intelligence product-name button now uses 8px left/right padding from `tokens.space.sm`.
+- Feedback Explorer Source record buttons use the same 8px horizontal token.
+- Selection state, keyboard behavior, focus return, route/query behavior, shared button defaults, and API behavior are unchanged.
+
+Automated acceptance:
+- `npm.cmd test -- --run frontend/src/DemoExplorer.test.tsx`
+  - PASS — 1 file, 6 tests. The existing product and feedback tests now assert 8px padding on both sides of the targeted buttons.
+- `npm.cmd run build`
+  - PASS — production bundle built successfully. Vite emitted its existing advisory that the main minified bundle exceeds 500 kB.
+- `git diff --check`
+  - PASS — exit 0. Git emitted only the working-copy LF-to-CRLF notice.
+
+Manual acceptance:
+- Inspected Product Intelligence and Feedback Explorer once at the existing browser view (329×621 CSS px, devicePixelRatio 1.5), without resizing.
+- The product-name button and Source record buttons visibly have even horizontal inset. Selection and record controls remain available.
+- The browser was returned to Overview Dashboard after inspection. No user feedback text, credentials, or private identifiers were retained.
+
+Scope review:
+- No `productpulse/` or `docs/API_SPEC.yaml` changes.
+- No backend, data, route, auth/session, or shared ActionButton behavior changes.
+- No additional viewport checks were run, as explicitly requested.

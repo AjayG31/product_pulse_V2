@@ -1,6 +1,6 @@
 # ProductPulse Decision Register
 
-**Version:** 2.9<br>
+**Version:** 3.1<br>
 **Status:** Partially confirmed; approval state is recorded per decision below.
 **Purpose:** Capture unresolved product, data, security, architecture, operations, and evaluation decisions; approval state is recorded per decision.  
 **Source material:** `AGENTS.md`, `docs/PRD.md` v2.0, the approved architecture/specification baselines, the UI/API/Data Model readiness review findings, and Product Owner confirmations dated 20 November-12 December 2026.
@@ -668,6 +668,21 @@ Each classification remains taxonomy-validated and records source identity, prov
 - **Scope boundary:** This disposition changes Overview presentation only. It does not change PRD calculations, API fields, backend authorization, or the gates for warning/detection results, incidents, and notifications. Preserve current provider/taxonomy scoping and refresh behavior. Do not activate alerts.
 - **Eligible-denominator label and helper:** Use the inline label **Eligible records** with an accessible hover/focus info control. Approved copy: “Eligible records are validated feedback records in the selected UTC date range and filters. Coverage = classified ÷ eligible.” The selected filters remain aligned with the backend denominator; do not alter the API fields or calculation.
 - **Impacted specification:** `docs/UI_SPEC.md` §13.2, v0.5.2. `docs/API_SPEC.yaml` remains unchanged. This product decision and specification amendment do not authorize implementation code or an implementation milestone.
+
+## 14 December 2026 Product Owner disposition — PP-089 visual craft
+
+### Overview visual direction
+
+- **Status:** Approved for the Overview presentation on 14 December 2026.
+- **Approved approach:** Supersede the 13 December PP-088 visual treatment with an executive two-card hero, API-dated Heatmap as the default change view with Pulse and paginated Table alternatives, and a Visual/Table investigation workbench whose Visual mode uses API-bound multi-ring radial arcs with ranked action cards. Use a filter-scoped Matching Evidence slide-over drawer.
+- **Metric placement:** Show the API unique-defect total once as the Quality Signal hero beside API coverage. Show Classified, Eligible records, and Unclassified once each in the supporting row. Do not repeat the unique-defect total in the change card. Keep API nulls, pending values, exact UTC bounds, provider/taxonomy scope, linkage streams, coverage, and freshness honest. No unsupported deltas, missing-day zeros, or invented category codes. The Quality Signal sparkline may use only returned linked defect buckets; do not draw a Returns sparkline without a compatible returned return time series.
+- **Data boundary:** Preserve API_SPEC v1.6.1, backend behavior, authentication/session flows, and all provider/taxonomy filters. Use only API-supported fields and existing filters. Where contributor membership or visual relationships are not returned, describe the drawer as filter-matched records and do not assert exact contribution membership; omit unsupported visuals or expose the available Table view.
+- **Existing pair mapping:** On 14 December 2026, the Product Owner confirmed that PP-088's supplier–batch data plumbing works. PP-089 preserves its existing tested `supplier_batch_comparison` key-to-pair mapping and supplier/batch feedback filters without introducing or broadening key parsing. If an actual response does not match that existing mapping, expose returned Table rows or an unavailable state.
+- **Shell and accessibility:** Preserve the PP-075–077 shell and role-appropriate read-only `/readiness`. Place quiet readiness and data-window popover triggers in the Overview utility strip. Follow the centralized 60:30:10 semantic palette in UI_SPEC §13.5 and target WCAG 2.2 AA, including keyboard/focus parity, touch targets, one document scroll, no horizontal page overflow, and responsive full-width drawer.
+- **Viewport and spacing:** On 14 December 2026, the Product Owner chose reference-matched spacing over fitting every Overview row in the initial 1440×900 viewport. Allow one natural document scroll to reach lower rows; the former one-viewport fit target is superseded. Keep all content reachable without clipping, nested chart/card scrollbars, or horizontal page overflow.
+- **Scope boundary:** Presentation only. No `productpulse/` changes, API_SPEC changes, auth/session changes, schema changes, new data rules, detection/incident/notification changes, real-data mutations, external publications, commits, pushes, merges, or deployments are authorized.
+- **Specification:** `UI_SPEC.md` v0.5.3 §13.5. This disposition does not revise the PRD or API contract and does not waive ticket readiness, dependency, testing, security, or manual acceptance gates.
+- **Verification clarification:** On 14 December 2026, the Product Owner clarified that a separate manual Business User browser check is not required before PP-089 because the Overview is shared and the Admin session uses the same synthetic data. Defer the old PP-088 visual viewport observations to PP-089. Automated axe/RTL coverage for both roles remains in scope; PP-089 manual visual checks require a read-only Admin session. The current local browser has no authenticated session, so those observations remain pending. PP-088 is superseded for visual acceptance and is not reported Done.
 
 ## Approval record
 
