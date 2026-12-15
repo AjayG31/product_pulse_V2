@@ -1,0 +1,16 @@
+PP-092 — Overview tooltip hierarchy
+Date: 15 December 2026
+
+Implementation summary:
+- Heatmap, pulse, and pulse-ribbon visual tooltips now lead with a readable UTC date (where available), returned count/unit, humanized linkage, and coverage meaning.
+- Investigation radial tooltips now lead with count, humanized linkage, and coverage meaning. Exact API identifier and raw states remain in the control's accessible technical description.
+- Exact bucket UTC bounds and raw API linkage/coverage values remain in accessible descriptions for heatmap and pulse controls. The trend table retains its existing technical detail.
+- No API_SPEC, backend, schema, data calculation, provider/taxonomy, or detection behavior changed.
+
+Automated checks:
+- Focused and full frontend tests were not run at the Product Owner's request for this demo hotfix. Results are unavailable; PP-092 remains unverified until the required checks in the ticket are run.
+- `git diff --check` — PASS.
+
+Manual acceptance:
+- Pending Product Owner inspection in the demo browser (hover and keyboard focus, Linked and Pending, unknown and insufficient coverage).
+- PP-089 remains Blocked on its independent actual 200% zoom and manual contrast acceptance.

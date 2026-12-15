@@ -163,6 +163,10 @@ function apiPointDetail(point: TrendPoint): string {
   return `API bucket start: ${point.bucket_start_utc}; API bucket end: ${point.bucket_end_utc}; linkage_status: ${point.linkage_status}; coverage_state: ${point.coverage_state}; value: ${point.value} ${point.unit}.`;
 }
 
+function apiPointTooltip(point: TrendPoint): string {
+  return `${dateLabel(point.bucket_start_utc)} · ${new Intl.NumberFormat().format(point.value)} ${humanize(point.unit)} · ${canvasLinkage(point.linkage_status)} · Coverage ${coverageWord(point.coverage_state).toLowerCase()}.`;
+}
+
 function dayGroups(points: TrendPoint[]): PulseDay[] {
   const map = new Map<string, PulseDay>();
   for (const point of points) {
@@ -605,8 +609,8 @@ function Heatmap({ points, filters, onOpenEvidence }: { points: TrendPoint[]; fi
           return <Stack key={`${weekday}-${weekIndex}`} data-testid="heatmap-returned-cell" data-returned-day={date.getUTCDate()} direction={compactCalendar ? "column" : "row"} spacing={tokens.space.xs} sx={{ minHeight: 24, minWidth: 0, alignItems: "center", justifyContent: "center" }}>
             <Typography aria-hidden="true" variant="caption" sx={{ display: narrowCalendar ? "none" : "block", fontSize: 9, lineHeight: 1, color: "text.secondary", fontVariantNumeric: "tabular-nums" }}>{date.getUTCDate()}</Typography>
             <Stack direction={compactCalendar ? "column" : "row"} spacing={tokens.space.xs}>
-              {returnedPoints.map((point, index) => <Tooltip key={`${point.bucket_start_utc}-${point.linkage_status}-${index}`} describeChild title={apiPointDetail(point)}>
-                <button data-testid="heatmap-tile" data-bucket-start={point.bucket_start_utc} data-returned-value={point.value} data-linkage-status={point.linkage_status} type="button" aria-label={`Inspect ${dateLabel(point.bucket_start_utc)} ${canvasLinkage(point.linkage_status)}: ${point.value} ${humanize(point.unit)}; coverage ${coverageWord(point.coverage_state)}.`} onClick={() => onOpenEvidence(pointFilters(filters, point), `${canvasLinkage(point.linkage_status)} · ${dateLabel(point.bucket_start_utc)}`)} style={{ width: 24, height: 24, minWidth: 24, minHeight: 24, padding: 0, borderRadius: 4, cursor: "pointer", ...pointHeatStyle(point, maxValue) }} />
+              {returnedPoints.map((point, index) => <Tooltip key={`${point.bucket_start_utc}-${point.linkage_status}-${index}`} describeChild title={apiPointTooltip(point)}>
+                <button data-testid="heatmap-tile" data-bucket-start={point.bucket_start_utc} data-returned-value={point.value} data-linkage-status={point.linkage_status} type="button" aria-label={`Inspect ${apiPointTooltip(point)}`} aria-description={`Technical details: ${apiPointDetail(point)}`} onClick={() => onOpenEvidence(pointFilters(filters, point), `${canvasLinkage(point.linkage_status)} · ${dateLabel(point.bucket_start_utc)}`)} style={{ width: 24, height: 24, minWidth: 24, minHeight: 24, padding: 0, borderRadius: 4, cursor: "pointer", ...pointHeatStyle(point, maxValue) }} />
               </Tooltip>)}
             </Stack>
           </Stack>;
@@ -615,7 +619,7 @@ function Heatmap({ points, filters, onOpenEvidence }: { points: TrendPoint[]; fi
     </Box>
     {unplacedPoints.length > 0 && <Stack spacing={tokens.space.xs}>
       <Typography variant="caption" color="text.secondary">Returned buckets with an unavailable UTC date</Typography>
-      {unplacedPoints.map((point, index) => <Tooltip key={`${point.bucket_start_utc}-${point.linkage_status}-${index}`} describeChild title={apiPointDetail(point)}><button data-testid="heatmap-tile" data-bucket-start={point.bucket_start_utc} data-returned-value={point.value} data-linkage-status={point.linkage_status} type="button" aria-label={`Inspect returned bucket with unavailable date; API bucket start ${point.bucket_start_utc}; ${canvasLinkage(point.linkage_status)}: ${point.value} ${humanize(point.unit)}.`} onClick={() => onOpenEvidence(pointFilters(filters, point), `${canvasLinkage(point.linkage_status)} · Returned bucket`)} style={{ width: 24, height: 24, minWidth: 24, minHeight: 24, padding: 0, borderRadius: 4, cursor: "pointer", ...pointHeatStyle(point, maxValue) }} /></Tooltip>)}
+      {unplacedPoints.map((point, index) => <Tooltip key={`${point.bucket_start_utc}-${point.linkage_status}-${index}`} describeChild title={`${new Intl.NumberFormat().format(point.value)} ${humanize(point.unit)} · ${canvasLinkage(point.linkage_status)} · Coverage ${coverageWord(point.coverage_state).toLowerCase()} · Date unavailable`}><button data-testid="heatmap-tile" data-bucket-start={point.bucket_start_utc} data-returned-value={point.value} data-linkage-status={point.linkage_status} type="button" aria-label={`Returned bucket; date unavailable. ${new Intl.NumberFormat().format(point.value)} ${humanize(point.unit)}; ${canvasLinkage(point.linkage_status)}; coverage ${coverageWord(point.coverage_state)}.`} aria-description={`Technical details: ${apiPointDetail(point)}`} onClick={() => onOpenEvidence(pointFilters(filters, point), `${canvasLinkage(point.linkage_status)} · Returned bucket`)} style={{ width: 24, height: 24, minWidth: 24, minHeight: 24, padding: 0, borderRadius: 4, cursor: "pointer", ...pointHeatStyle(point, maxValue) }} /></Tooltip>)}
     </Stack>}
   </Stack>;
 }
@@ -629,7 +633,7 @@ function PulseRibbon({ days, statuses }: { days: PulseDay[]; statuses: string[] 
         {days.map((day) => {
           const point = day.points[status];
           return point
-            ? <Tooltip key={`${status}-${day.start}`} describeChild title={apiPointDetail(point)}><Box tabIndex={0} aria-label={`Coverage ${coverageWord(point.coverage_state)} for ${canvasLinkage(status)} at ${point.bucket_start_utc}; raw coverage_state ${point.coverage_state}.`} sx={{ height: 8, minWidth: 2, borderRadius: 0.5, ...coveragePattern(point.coverage_state), "&:focus-visible": { outline: `3px solid ${tokens.focus.onLight}`, outlineOffset: 1 } }} /></Tooltip>
+            ? <Tooltip key={`${status}-${day.start}`} describeChild title={apiPointTooltip(point)}><Box tabIndex={0} aria-label={`Coverage ${coverageWord(point.coverage_state)} for ${canvasLinkage(status)}. Technical details: ${apiPointDetail(point)}`} sx={{ height: 8, minWidth: 2, borderRadius: 0.5, ...coveragePattern(point.coverage_state), "&:focus-visible": { outline: `3px solid ${tokens.focus.onLight}`, outlineOffset: 1 } }} /></Tooltip>
             : <Box key={`${status}-${day.start}`} aria-hidden="true" sx={{ height: 8 }} />;
         })}
       </Box>
@@ -659,8 +663,8 @@ function PulsePlot({ days, statuses, filters, onOpenEvidence }: { days: PulseDay
                 const x = days.length <= 1 ? 50 : (index / (days.length - 1)) * 100;
                 const y = 46 - (point.value / maxValue) * 30;
                 const style: CSSProperties = { left: `calc(14px + ${x}% - 14px)`, top: `${Math.max(0, y - 14)}px` };
-                return <Tooltip key={`${status}-${point.bucket_start_utc}`} describeChild title={apiPointDetail(point)}>
-                  <button type="button" aria-label={`Inspect ${dateLabel(point.bucket_start_utc)} ${canvasLinkage(status)}: ${point.value} ${humanize(point.unit)}; coverage ${coverageWord(point.coverage_state)}. Raw linkage_status ${status}, coverage_state ${point.coverage_state}.`} onClick={() => onOpenEvidence(pointFilters(filters, point), `${canvasLinkage(status)} · ${dateLabel(point.bucket_start_utc)}`)} style={{ ...style, position: "absolute", width: 28, height: 28, padding: 0, borderRadius: "50%", background: "transparent", border: 0, cursor: "pointer", display: "grid", placeItems: "center" }}>
+                return <Tooltip key={`${status}-${point.bucket_start_utc}`} describeChild title={apiPointTooltip(point)}>
+                  <button type="button" aria-label={`Inspect ${apiPointTooltip(point)}`} aria-description={`Technical details: ${apiPointDetail(point)}`} onClick={() => onOpenEvidence(pointFilters(filters, point), `${canvasLinkage(status)} · ${dateLabel(point.bucket_start_utc)}`)} style={{ ...style, position: "absolute", width: 28, height: 28, padding: 0, borderRadius: "50%", background: "transparent", border: 0, cursor: "pointer", display: "grid", placeItems: "center" }}>
                     <span aria-hidden="true" style={{ width: 13, height: 13, borderRadius: "50%", background: status === "LINKED" ? tokens.chart.primary : tokens.surface.primary, border: status === "LINKED" ? `2px solid ${tokens.chart.primary}` : `2px dashed ${tokens.text.secondary}` }} />
                   </button>
                 </Tooltip>;
@@ -676,8 +680,8 @@ function PulsePlot({ days, statuses, filters, onOpenEvidence }: { days: PulseDay
         {days.flatMap((day) => statuses.flatMap((status) => {
           const point = day.points[status];
           if (!point) return [];
-          return <Tooltip key={`${status}-${day.start}`} describeChild title={apiPointDetail(point)}>
-            <Button type="button" variant="outlined" aria-label={`Inspect ${dateLabel(point.bucket_start_utc)} ${canvasLinkage(status)}: ${point.value} ${humanize(point.unit)}; coverage ${coverageWord(point.coverage_state)}. Raw linkage_status ${status}, coverage_state ${point.coverage_state}.`} onClick={() => onOpenEvidence(pointFilters(filters, point), `${canvasLinkage(status)} · ${dateLabel(point.bucket_start_utc)}`)} sx={{ justifyContent: "space-between", minHeight: 32, px: tokens.space.xs, fontSize: 12, borderStyle: status === "LINKAGE_PENDING" ? "dashed" : "solid" }}>
+          return <Tooltip key={`${status}-${day.start}`} describeChild title={apiPointTooltip(point)}>
+            <Button type="button" variant="outlined" aria-label={`Inspect ${apiPointTooltip(point)}`} aria-description={`Technical details: ${apiPointDetail(point)}`} onClick={() => onOpenEvidence(pointFilters(filters, point), `${canvasLinkage(status)} · ${dateLabel(point.bucket_start_utc)}`)} sx={{ justifyContent: "space-between", minHeight: 32, px: tokens.space.xs, fontSize: 12, borderStyle: status === "LINKAGE_PENDING" ? "dashed" : "solid" }}>
               <span>{dateLabel(point.bucket_start_utc)} · {canvasLinkage(status)}</span><strong>{point.value}</strong>
             </Button>
           </Tooltip>;
@@ -765,7 +769,8 @@ function InvestigationPlot({ rows, total, onOpenEvidence }: { rows: RankedConcer
               const arc = arcCircumference * ratio;
               const coverage = status === "LINKED" ? row.linkedCoverage : row.pendingCoverage;
               const label = `Inspect ${canvasLinkage(status)} evidence for ${row.label}: ${value} feedback records; ${coverageSummary(coverage)}.`;
-              const technicalDetail = `${label} Exact API identifier: ${row.code}; ${apiStatusDetail(status)}${coverage ? `; raw coverage_state: ${coverage}` : ""}.`;
+              const primaryTooltip = `${new Intl.NumberFormat().format(value)} feedback records · ${canvasLinkage(status)} · ${coverageSummary(coverage)}.`;
+              const technicalDetail = `${primaryTooltip} Exact API identifier: ${row.code}; ${apiStatusDetail(status)}${coverage ? `; raw coverage_state: ${coverage}` : ""}.`;
               const activate = () => onOpenEvidence({ ...row.filters, linkage_status: status }, `${canvasLinkage(status)} · ${row.label}`);
               const handleArcKey = (event: KeyboardEvent<SVGGElement>) => {
                 if (event.key === "Enter" || event.key === " ") {
@@ -777,7 +782,7 @@ function InvestigationPlot({ rows, total, onOpenEvidence }: { rows: RankedConcer
               const highlighted = activeArc === arcKey;
               if (status === "LINKAGE_PENDING") {
                 const dashCount = Math.max(1, Math.floor(arc / 7));
-                return <Tooltip key={status} describeChild title={technicalDetail}><g data-testid="radial-arc-control" data-linkage-status={status} role="button" tabIndex={0} aria-label={label} style={{ cursor: "pointer", filter: highlighted ? `drop-shadow(0 0 3px ${tokens.focus.onLight})` : undefined }} onClick={activate} onKeyDown={handleArcKey} onFocus={() => setActiveArc(arcKey)} onBlur={() => setActiveArc("")} onMouseEnter={() => setActiveArc(arcKey)} onMouseLeave={() => setActiveArc("")}>
+                return <Tooltip key={status} describeChild title={primaryTooltip}><g data-testid="radial-arc-control" data-linkage-status={status} role="button" tabIndex={0} aria-label={label} aria-description={`Technical details: ${technicalDetail}`} style={{ cursor: "pointer", filter: highlighted ? `drop-shadow(0 0 3px ${tokens.focus.onLight})` : undefined }} onClick={activate} onKeyDown={handleArcKey} onFocus={() => setActiveArc(arcKey)} onBlur={() => setActiveArc("")} onMouseEnter={() => setActiveArc(arcKey)} onMouseLeave={() => setActiveArc("")}>
                   <circle data-testid="radial-arc-target" cx={center} cy={center} r={arcRadius} fill="none" stroke="transparent" strokeWidth="24" strokeDasharray={`${arc} ${arcCircumference}`} strokeDashoffset={arcCircumference * 0.25} pointerEvents="stroke" aria-hidden="true" />
                   {highlighted && <circle cx={center} cy={center} r={arcRadius} fill="none" stroke={tokens.focus.onLight} strokeWidth="6" strokeDasharray={`${arc} ${arcCircumference}`} strokeDashoffset={arcCircumference * 0.25} pointerEvents="none" />}
                   {Array.from({ length: dashCount }, (_, dashIndex) => {
@@ -788,7 +793,7 @@ function InvestigationPlot({ rows, total, onOpenEvidence }: { rows: RankedConcer
                   })}
                 </g></Tooltip>;
               }
-              return <Tooltip key={status} describeChild title={technicalDetail}><g data-testid="radial-arc-control" data-linkage-status={status} role="button" tabIndex={0} aria-label={label} style={{ cursor: "pointer", filter: highlighted ? `drop-shadow(0 0 3px ${tokens.focus.onLight})` : undefined }} onClick={activate} onKeyDown={handleArcKey} onFocus={() => setActiveArc(arcKey)} onBlur={() => setActiveArc("")} onMouseEnter={() => setActiveArc(arcKey)} onMouseLeave={() => setActiveArc("")}>
+              return <Tooltip key={status} describeChild title={primaryTooltip}><g data-testid="radial-arc-control" data-linkage-status={status} role="button" tabIndex={0} aria-label={label} aria-description={`Technical details: ${technicalDetail}`} style={{ cursor: "pointer", filter: highlighted ? `drop-shadow(0 0 3px ${tokens.focus.onLight})` : undefined }} onClick={activate} onKeyDown={handleArcKey} onFocus={() => setActiveArc(arcKey)} onBlur={() => setActiveArc("")} onMouseEnter={() => setActiveArc(arcKey)} onMouseLeave={() => setActiveArc("")}>
                 <circle data-testid="radial-arc-target" cx={center} cy={center} r={arcRadius} fill="none" stroke="transparent" strokeWidth="24" strokeDasharray={`${arc} ${arcCircumference}`} strokeDashoffset={arcCircumference * 0.25} pointerEvents="stroke" aria-hidden="true" />
                 <circle cx={center} cy={center} r={arcRadius} fill="none" stroke={highlighted ? tokens.focus.onLight : concernColor} strokeWidth={highlighted ? "7" : "3"} strokeLinecap="round" strokeDasharray={`${arc} ${arcCircumference}`} strokeDashoffset={arcCircumference * 0.25} pointerEvents="none" />
               </g></Tooltip>;

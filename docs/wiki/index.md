@@ -16,6 +16,7 @@
 - [Overview Dashboard story planning](overview-dashboard-story-planning.md) records the approved four-part story, revised visual direction, supplier–batch data-source check, and implementation milestone gate from 13 December 2026.
 - [Overview Story milestone brief](../OVERVIEW_STORY_MILESTONE_BRIEF.md) records PP-088 readiness, execution order, acceptance evidence, and the pending milestone authorization.
 - [Targeted control spacing](targeted-control-spacing.md) records PP-090 and PP-091, covering the Product Intelligence, Feedback Explorer, and Conflict Review control fixes requested on 14 December 2026.
+- [Overview tooltip hotfix milestone](../OVERVIEW_TOOLTIP_HOTFIX_MILESTONE_BRIEF.md) and [PP-092 evidence](../evidence/ui-modernization/PP-092.txt) record the 15 December tooltip simplification and its pending verification.
 
 ## Security
 

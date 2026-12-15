@@ -338,7 +338,8 @@ describe("quality overview dashboard", () => {
     expect(blankCalendarSlots.every((slot) => slot.getAttribute("aria-hidden") === "true" && slot.textContent === "" && !slot.hasAttribute("data-returned-day"))).toBe(true);
     tiles[0].focus();
     expect(tiles[0]).toHaveFocus();
-    expect(await screen.findByRole("tooltip", { name: /API bucket start: 2026-12-01T00:00:00Z/ })).toHaveTextContent("API bucket start: 2026-12-01T00:00:00Z; API bucket end: 2026-12-02T00:00:00Z; linkage_status: LINKED;");
+    expect(await screen.findByRole("tooltip", { name: /Dec 1, 2026 · 2 Feedback records · Linked · Coverage sufficient/i })).toBeVisible();
+    expect(tiles[0].getAttribute("aria-description")).toMatch(/Technical details: API bucket start: 2026-12-01T00:00:00Z; API bucket end: 2026-12-02T00:00:00Z; linkage_status: LINKED/);
 
     const firstPendingTile = tiles.find((tile) => tile.getAttribute("data-bucket-start") === "2026-12-01T00:00:00Z" && tile.getAttribute("data-returned-value") === "4");
     expect(firstPendingTile).toBeDefined();
@@ -398,7 +399,8 @@ describe("quality overview dashboard", () => {
       arc.focus();
       expect(arc).toHaveFocus();
       expect(arc.getAttribute("style")).toContain("drop-shadow");
-      expect(await screen.findByRole("tooltip", { name: new RegExp(`raw linkage_status: ${status}`) })).toHaveTextContent(`Exact API identifier: SEAM`);
+      expect(await screen.findByRole("tooltip", { name: /feedback records · .*Coverage/i })).toBeVisible();
+      expect(arc.getAttribute("aria-description")).toMatch(/Technical details: .*Exact API identifier: SEAM/);
     }
     await user.keyboard("{Enter}");
     const drawer = await screen.findByRole("dialog", { name: "Matching Evidence" });
